@@ -3,9 +3,11 @@
 Kept current at each phase. Owner = Robert; agent items need the owner's yes where marked.
 
 ## Blocking the final export (Phase 3)
-- [ ] PR #45 (SCOTUS cron paused) merged and deployed: owner. Check the day after: 0 new `courtlistener_scotus_v1` claims after 12:40 UTC.
+- [ ] PR #45 (SCOTUS cron paused) merged and deployed: owner. Check the day after: 0 new `courtlistener_scotus_v1` claims after 12:40 UTC. (GitHub shows #45 merged 2026-12-23; the export waits for the owner's "merged and deployed".)
+- [ ] Owner has read the export change (`git diff -- scripts/paper/export.ts`, `scripts/paper/export-profile.ts`): the 182 DEPRECATED `uspto_v1` claims are left out and the shipped documents take their counts from the export.
+- [ ] Decide before the export (each changes the release figures; `figures-for-paper.md` corrections log 24 to 26, `LATER.md` §6): undated claims all labelled SETTLED (138,062 against their importer's template); 435 labels that differ from the last history row; BCE dates stored as CE years (154 claims). Fix in the database first (owner's yes, own correction batches), or release as is and state each as a limitation.
 - [ ] Zenodo v1.0.0 dump inspected on the OCI server (`external-facts.md`, risk flag): owner. If personal-data tables have rows, ask Zenodo support to remove the v1.0.0 file.
-- [ ] Final export + `scripts/paper/validate-export.ts`, final file list shown: agent, after both above. Paper figures are taken from that MANIFEST/validation.
+- [ ] Final export + `scripts/paper/validate-export.ts`, final file list shown: agent, after the items above (commit the inputs first, so the MANIFEST records clean inputs). Same day: census SQL re-run (`run-sql.sh`, including `16_release_basis`), `release-figures.ts` on the export, URL liveness on the released set (`url-liveness.ts --export <dir>`, and with `--markers --n 300`), `enquiry.md` set to the released count.
 - [ ] Zenodo new version (draft, then publish): agent, only after the owner's yes on the file list.
 - [ ] Re-enable the SCOTUS cron after the export (re-add the `vercel.json` entry): owner decides when.
 
@@ -21,7 +23,9 @@ Five pipelines above 10,000 claims stay in with a per-row status until resolved:
 
 ## Journal
 - [ ] Send the presubmission enquiry (`enquiry.md`): owner.
-- [ ] Phase 4: human annotation study (≥ 300 of 800 items curated, stratified by axis).
+- [ ] Annotation study, kit built 2026-12-23 (`annotation/guidelines.md`, `scripts/paper/annotation-sample.ts`, `kappa.ts`): owner settles decisions D1 to D4 in the guidelines; agent draws `sample.csv` and `key.csv` from the final export (once); owner and one labmate label independently; `kappa.ts`; adjudication; `kappa.ts --adjudicated`.
+- [ ] AI Declaration and caption disclosure for code-generated figures; owner reviews and verifies the plotting code (`journal-requirements.md`, AI sections).
+- [ ] Confirm the 2027 APC (US$2,790) and whether Rutgers covers any of it (`external-facts.md`): owner.
 - [ ] Phase 5: methods facts, skeleton, figures, checklist; open the paper PR (owner's yes).
 
 ## Site and data (LATER.md §6; each a DB write with its own yes)

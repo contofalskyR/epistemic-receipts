@@ -1,5 +1,8 @@
 # External facts (fetched 2026-10-24, none from memory)
 
+Re-checked 2026-12-23 where a section says so (the Zenodo record and the Rutgers page); the NLM catalog entry was
+not re-fetched.
+
 ## NLM Dataset Catalog ID 0003343544 — **resolves to this dataset**
 
 - Record page: https://datasetcatalog.nlm.nih.gov/dataset?q=0003343544
@@ -34,6 +37,10 @@ Source: https://zenodo.org/api/records/23049992 (public API, no token), page htt
 | **Files** | **1: `epistemic_receipts_backup.dump`, 12,061,415,256 bytes (12.06 GB), md5:8a33f93aefd150aa01160c119e01a94a** |
 | Usage (at fetch) | 16 views, 2 downloads |
 
+Re-fetched 2026-12-23 (the same public record endpoint and the record's version list, with Robert's yes): nothing
+has changed. Still one version (1.0.0, 2026-09-30), last updated 2026-09-30T02:39:11Z, licence cc-by-4.0, open
+access, the same single file with the same size and md5. Usage at that fetch: 49 views, 8 downloads (8 unique).
+
 ### Risk flag: the public file is a whole-database dump
 
 - `epistemic_receipts_backup.dump` is the name STATUS.md gives the dump the production DB was restored from
@@ -65,3 +72,22 @@ Source: https://zenodo.org/api/records/23049992 (public API, no token), page htt
   page, **not covered**. Expect to pay US$2,690 unless a waiver or other funding applies. Confirm with the Rutgers
   scholarly-communication librarian; the page links an "Ask a Librarian" route:
   https://askalibrarian.rutgers.edu/faq/374689
+
+### Re-check 2026-12-23
+
+- The page now lives at
+  https://www.libraries.rutgers.edu/research-support/open-access-scholarship/open-access-publishing-opportunities-rutgers-researchers/open-access-publishing-details
+  (the October URL redirects there).
+- The October quote "100% discount (full APC paid only for hybrid titles)" is no longer on the page. The Springer
+  Nature entry now reads: "This agreement has reached the cap on OA publishing credits for 2026. We expect a new
+  allotment to become available beginning January 1, 2027."
+- A notice at the top of the page: "as of November 17, 2026, we have reached the cap on OA coverage in Springer
+  hybrid journals for 2026. Article processing charges (APCs) will not be covered by the Libraries’ agreement with
+  Springer between November 17th and December 31st. … We expect a new allocation of OA publishing credits for
+  Springer hybrid journals to become available beginning January 1, 2027."
+- Reading: the agreement is still described as covering hybrid journals only, so *Scientific Data* (fully open
+  access) is still not covered on the page's wording. The page no longer states the terms of the agreement, so this
+  rests on the notice's "Springer hybrid journals" and on the October wording. Confirm with the librarian; the page
+  gives ask_research@libraries.rutgers.edu.
+- The APC to plan for is the 2027 price, **US$2,790** (`journal-requirements.md`, "Article processing charge"),
+  because the journal charges the price in force on the acceptance date.

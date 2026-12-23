@@ -2,8 +2,18 @@
  * url-liveness.ts — does a Source.url still resolve? A seeded sample of
  * Source URLs, stratified by the pipeline of the claim they support, checked
  * with HEAD (GET when HEAD is refused). For docs/paper Technical Validation.
- * Reads the DB through app_ro (read-only session); writes only local files.
+ * Writes only local files.
  *
+ * The released dataset (the paper's figures): sample from the files of an export.
+ *   npx tsx scripts/paper/url-liveness.ts --export ~/er-export/<date>                    # 1,000 Edge-linked URLs
+ *   npx tsx scripts/paper/url-liveness.ts --export ~/er-export/<date> --markers --n 300  # transition marker sources
+ *   npx tsx scripts/paper/url-liveness.ts --export ~/er-export/<date> --plan             # print the sample, request nothing
+ *   npx tsx scripts/paper/url-liveness.ts --release --summary [--markers]                # rebuild a summary from its CSV
+ * Output: docs/paper/url-liveness/results-release[-markers].csv + summary-release[-markers].md
+ * (--out-dir <dir> writes elsewhere).
+ *
+ * The corpus (the 2026-10-24 run, before the release rule; kept as the record of that run):
+ * reads the DB through app_ro (read-only session).
  *   npx tsx scripts/paper/url-liveness.ts                 # sample 1,000, seed "er-paper-2026-10"
  *   npx tsx scripts/paper/url-liveness.ts --n 1000 --seed er-paper-2026-10
  *   npx tsx scripts/paper/url-liveness.ts --summary       # rebuild the summary from results.csv
@@ -14,7 +24,9 @@
  * once, for the first pipeline in md5 order). Every pipeline gets min(3, its
  * URLs); the rest of n is split in proportion to each pipeline's URL count.
  * Order within a pipeline is md5(source id || seed), so a rerun with the same
- * seed draws the same rows (until the data change).
+ * seed draws the same rows (until the data change). With --export the same rule
+ * runs over the release files (edges, sources, claims, pipelines), so only released
+ * claims count, and the weights are the released claims of each pipeline.
  *
  * Politeness: one request at a time per host, ≥ 1.5 s apart; 6 hosts at a time;
  * 10 s timeout; a User-Agent naming the project. Redirects are followed and the
@@ -32,6 +44,7 @@
 import { config as loadEnv } from "dotenv";
 import { execSync } from "child_process";
 import * as fs from "fs";
+import * as path from "path";
 import { Pool } from "pg";
 
 loadEnv({ path: ".env.local", quiet: true });
@@ -40,10 +53,14 @@ const argv = process.argv.slice(2);
 const opt = (k: string, d: string) => (argv.includes(`--${k}`) ? argv[argv.indexOf(`--${k}`) + 1] : d);
 const N = Number(opt("n", "1000"));
 const SEED = opt("seed", "er-paper-2026-10");
-const OUT_DIR = "docs/paper/url-liveness";
+const OUT_DIR = opt("out-dir", "docs/paper/url-liveness");
 const MARKERS = argv.includes("--markers");
-const RESULTS = `${OUT_DIR}/results${MARKERS ? "-markers" : ""}.csv`;
-const SUMMARY = `${OUT_DIR}/summary${MARKERS ? "-markers" : ""}.md`;
+const EXPORT = argv.includes("--export") ? opt("export", "") : undefined;
+const RELEASE = EXPORT !== undefined || argv.includes("--release");
+const PLAN = argv.includes("--plan");
+const SUFFIX = `${RELEASE ? "-release" : ""}${MARKERS ? "-markers" : ""}`;
+const RESULTS = `${OUT_DIR}/results${SUFFIX}.csv`;
+const SUMMARY = `${OUT_DIR}/summary${SUFFIX}.md`;
 const TIMEOUT_MS = 10_000;
 const HOST_GAP_MS = 1_500;
 const HOST_PARALLEL = 6;
@@ -116,6 +133,43 @@ function allocate(sizes: Map<string, number>, n: number): Map<string, number> {
   return a;
 }
 
+/** Draw up to N per pipeline, then trim to the allocation. */
+function trim(rows: (Row & { rk: number })[]): Row[] {
+  const sizes = new Map<string, number>();
+  for (const r of rows) sizes.set(r.pipeline, r.pipeline_urls);
+  const alloc = allocate(sizes, N);
+  return rows.filter((r) => r.rk <= (alloc.get(r.pipeline) ?? 0)).map(({ rk: _rk, ...r }) => r);
+}
+
+/** The same sample rule over the files of an export: only released claims, weights from the pipelines file. */
+async function sampleFromExport(dir: string): Promise<Row[]> {
+  const { DuckDBInstance } = await import("@duckdb/node-api");
+  const c = await (await DuckDBInstance.create(":memory:")).connect();
+  const lit = (v: string) => `'${v.replace(/'/g, "''")}'`;
+  const pq = (t: string) => `read_parquet(${lit(path.join(dir, `${t}.parquet`))})`;
+  // Edge-linked Sources, or the Sources on history rows after a claim's first (rowKind 'first' is row 1).
+  const linked = MARKERS
+    ? `SELECT claimId, sourceId FROM ${pq("status_history")} WHERE rowKind <> 'first' AND sourceId IS NOT NULL`
+    : `SELECT claimId, sourceId FROM ${pq("edges")}`;
+  const rows = (await c.runAndReadAll(`
+    WITH linked AS (${linked}), su AS (
+      SELECT DISTINCT ON (s.id) c.ingestedBy AS pipeline, s.id AS source_id, s.url
+      FROM linked l JOIN ${pq("claims")} c ON c.id = l.claimId JOIN ${pq("sources")} s ON s.id = l.sourceId
+      WHERE regexp_matches(s.url, '^https?://[a-z0-9.-]+\\.[a-z]{2,}', 'i')
+      ORDER BY s.id, md5(c.ingestedBy || ${lit(SEED)})
+    ), sized AS (
+      SELECT pipeline, count(*) AS pipeline_urls FROM su GROUP BY 1
+    ), ranked AS (
+      SELECT su.*, sized.pipeline_urls, p.claims AS pipeline_claims,
+             row_number() OVER (PARTITION BY su.pipeline ORDER BY md5(su.source_id || ${lit(SEED)})) AS rk
+      FROM su JOIN sized USING (pipeline) JOIN ${pq("pipelines")} p ON p.pipeline = su.pipeline
+    )
+    SELECT pipeline, source_id, url, pipeline_urls, pipeline_claims, rk FROM ranked WHERE rk <= ${N} ORDER BY pipeline, rk`)).getRows();
+  return trim(rows.map((r) => ({
+    pipeline: String(r[0]), source_id: String(r[1]), url: String(r[2]), pipeline_urls: Number(r[3]), pipeline_claims: Number(r[4]), rk: Number(r[5]),
+  })));
+}
+
 async function sample(): Promise<Row[]> {
   const url = process.env.DATABASE_URL_RO;
   if (!url) throw new Error("DATABASE_URL_RO missing from .env.local");
@@ -125,12 +179,7 @@ async function sample(): Promise<Row[]> {
     try {
       await c.query("SET default_transaction_read_only = on");
       await c.query("SET statement_timeout = 1800000");
-      // Draw up to N per pipeline, then trim to the allocation.
-      const rows = (await c.query(MARKERS ? MARKER_SQL : SAMPLE_SQL, [SEED, N])).rows as (Row & { rk: number })[];
-      const sizes = new Map<string, number>();
-      for (const r of rows) sizes.set(r.pipeline, r.pipeline_urls);
-      const alloc = allocate(sizes, N);
-      return rows.filter((r) => r.rk <= (alloc.get(r.pipeline) ?? 0)).map(({ rk: _rk, ...r }) => r);
+      return trim((await c.query(MARKERS ? MARKER_SQL : SAMPLE_SQL, [SEED, N])).rows as (Row & { rk: number })[]);
     } finally {
       c.release();
     }
@@ -217,8 +266,10 @@ function parseCsv(text: string): Result[] {
 //   resolve      final status 2xx/3xx, except 202
 //   bot-refused  403, 429, 405 (the server refuses this automated client), other 4xx except 404/410,
 //                and 202: the hosts that answer 202 here (courtlistener.com, legislation.govt.nz,
-//                eur-lex.europa.eu, digitallibrary.un.org, pubmed …) serve an empty bot-challenge
-//                page with that status, not the document (checked by hand with curl, 2026-10-24)
+//                eur-lex.europa.eu, digitallibrary.un.org …) serve an empty bot-challenge page with
+//                that status, not the document (checked by hand with curl, 2026-10-24). PubMed is
+//                not one of them: it answered 203, which counts as resolve. The summary lists the
+//                hosts behind each status from the run's own results.
 //   gone         404, 410
 //   unreachable  timeout, network or TLS error, 5xx
 type Bucket = "resolve" | "bot-refused" | "gone" | "unreachable";
@@ -268,6 +319,23 @@ function summarise(results: Result[], meta: string) {
       return `- **${b}:** ${[...m].sort((x, y) => y[1] - x[1]).slice(0, 15).map(([h, n]) => `${h} ${n}`).join(", ") || "none"}`;
     }),
     "",
+    "## Refusing hosts (bot-refused), by final status",
+    "",
+    "| Final status | URLs | Hosts (final host, URLs) |",
+    "|---|---:|---|",
+    ...(() => {
+      const byStatus = new Map<number, Map<string, number>>();
+      for (const r of results.filter((x) => bucket(x) === "bot-refused")) {
+        const m = byStatus.get(r.status!) ?? new Map<string, number>();
+        const h = r.final_host || host(r.url);
+        m.set(h, (m.get(h) ?? 0) + 1);
+        byStatus.set(r.status!, m);
+      }
+      const total = (m: Map<string, number>) => [...m.values()].reduce((a, b) => a + b, 0);
+      return [...byStatus].sort((a, b) => total(b[1]) - total(a[1])).map(([status, m]) =>
+        `| ${status} | ${total(m)} | ${[...m].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])).map(([h, n]) => `${h} ${n}`).join(", ")} |`);
+    })(),
+    "",
     "## By pipeline",
     "",
     `| Pipeline | Pipeline URLs | Sampled | ${BUCKETS.join(" | ")} |`,
@@ -279,11 +347,11 @@ function summarise(results: Result[], meta: string) {
     "",
     "## Hosts that refused or failed most (final host)",
     "",
-    "| Host | Not 2xx/3xx | Of sampled |",
+    "| Host | Did not resolve | Of sampled |",
     "|---|---:|---:|",
     ...(() => {
       const m = new Map<string, { bad: number; n: number }>();
-      for (const r of results) { const h = r.final_host || host(r.url); const x = m.get(h) ?? { bad: 0, n: 0 }; x.n++; if (bucket(r) !== "2xx/3xx") x.bad++; m.set(h, x); }
+      for (const r of results) { const h = r.final_host || host(r.url); const x = m.get(h) ?? { bad: 0, n: 0 }; x.n++; if (bucket(r) !== "resolve") x.bad++; m.set(h, x); }
       return [...m].filter(([, x]) => x.bad > 0).sort((a, b) => b[1].bad - a[1].bad).slice(0, 20).map(([h, x]) => `| ${h} | ${x.bad} | ${x.n} |`);
     })(),
     "",
@@ -298,16 +366,36 @@ async function main() {
   if (argv.includes("--summary")) {
     const results = parseCsv(fs.readFileSync(RESULTS, "utf8"));
     const first = results.map((r) => r.checked_at).sort()[0], last = results.map((r) => r.checked_at).sort().at(-1);
-    summarise(results, `Generated by \`scripts/paper/url-liveness.ts --summary\` from \`results.csv\` (checked ${first} → ${last}; git ${git}).`);
+    summarise(results, `Generated by \`scripts/paper/url-liveness.ts --summary\` from \`${path.basename(RESULTS)}\` (checked ${first} → ${last}; git ${git}).`);
     return;
   }
-  const rows = await sample();
-  console.error(`sampled ${rows.length} URLs across ${new Set(rows.map((r) => r.pipeline)).size} pipelines (seed ${SEED})`);
+  let basis = "the corpus in the database (deleted = false)";
+  let rows: Row[];
+  if (EXPORT !== undefined) {
+    const dir = path.resolve(EXPORT.replace(/^~(?=\/)/, process.env.HOME ?? "~"));
+    const manifest = JSON.parse(fs.readFileSync(path.join(dir, "MANIFEST.json"), "utf8")) as { snapshot: { at: string }; sample: number | null };
+    if (manifest.sample) throw new Error(`${dir} is a sample export; the liveness sample needs the full release`);
+    basis = `the released dataset (export of snapshot ${manifest.snapshot.at}; released claims only)`;
+    rows = await sampleFromExport(dir);
+  } else {
+    rows = await sample();
+  }
+  console.error(`sampled ${rows.length} URLs across ${new Set(rows.map((r) => r.pipeline)).size} pipelines (seed ${SEED}) from ${basis}`);
+  if (PLAN) {
+    const hosts = new Map<string, number>();
+    for (const r of rows) hosts.set(host(r.url), (hosts.get(host(r.url)) ?? 0) + 1);
+    const perPipeline = new Map<string, number>();
+    for (const r of rows) perPipeline.set(r.pipeline, (perPipeline.get(r.pipeline) ?? 0) + 1);
+    console.log(`plan only, nothing requested: ${rows.length} URLs, ${perPipeline.size} pipelines, ${hosts.size} hosts`);
+    console.log(`largest pipelines: ${[...perPipeline].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `${k} ${v}`).join(", ")}`);
+    console.log(`largest hosts: ${[...hosts].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `${k} ${v}`).join(", ")}`);
+    return;
+  }
   const t0 = new Date().toISOString();
   const results = await run(rows);
   results.sort((a, b) => a.pipeline.localeCompare(b.pipeline) || a.source_id.localeCompare(b.source_id));
   fs.writeFileSync(RESULTS, [COLS.join(","), ...results.map((r) => COLS.map((k) => csvCell(r[k])).join(","))].join("\n") + "\n");
-  summarise(results, `Generated by \`scripts/paper/url-liveness.ts --n ${N} --seed ${SEED}\` (git ${git}), checked ${t0} → ${new Date().toISOString()} from one client. Sample: ${rows.length} ${MARKERS ? "transition marker" : "Edge-linked"} Source URLs, stratified by claim pipeline (min 3 per pipeline, the rest proportional to each pipeline's URL count). Timeout ${TIMEOUT_MS / 1000} s, ≥ ${HOST_GAP_MS / 1000} s between requests to one host.`);
+  summarise(results, `Generated by \`scripts/paper/url-liveness.ts${EXPORT !== undefined ? " --export <dir>" : ""}${MARKERS ? " --markers" : ""} --n ${N} --seed ${SEED}\` (git ${git}), checked ${t0} → ${new Date().toISOString()} from one client. Basis: ${basis}. Sample: ${rows.length} ${MARKERS ? "transition marker" : "Edge-linked"} Source URLs, stratified by claim pipeline (min 3 per pipeline, the rest proportional to each pipeline's URL count). Timeout ${TIMEOUT_MS / 1000} s, ≥ ${HOST_GAP_MS / 1000} s between requests to one host.`);
 }
 
 main().catch((e) => {
