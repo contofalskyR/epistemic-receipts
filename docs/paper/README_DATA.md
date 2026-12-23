@@ -4,15 +4,22 @@ A cross-domain corpus of source-linked claims with dated epistemic-status transi
 institutional records (legislatures, courts, regulators, archives, scholarly indexes). Code:
 https://github.com/contofalskyR/epistemic-receipts · Browse: https://epistemic-receipts.vercel.app
 
-Row counts, checksums, the database snapshot and the exact git commit of this release are in `MANIFEST.json`.
-Column definitions are in `DATA_DICTIONARY.md`.
+<!-- template-note: in the code repository this file is a template. Counts are written as double-brace
+     placeholders; scripts/paper/export.ts fills them from the exported files (scripts/paper/export-profile.ts
+     lists the placeholder forms and removes this note). The citation placeholders in angle brackets are filled
+     by scripts/paper/zenodo-version.ts when Zenodo reserves the version DOI. Do not type a count into this file. -->
+
+This release holds {{rows.claims}} claims from {{rows.pipelines}} ingest pipelines. Row counts, checksums, the
+database snapshot and the exact git commit are in `MANIFEST.json`, which also records what was left out
+(`census`, `excludedPipelines`, `excludedClaims`, `excludedTables`) and, under `profile`, the null count of every
+column and the value counts of every categorical column. Column definitions are in `DATA_DICTIONARY.md`.
 
 ## Two layers
 
 1. **Record layer** — every claim (`claims`), generated from one upstream record and linked to the document it
-   came from (`edges` → `sources`). Each claim has an `epistemicAxis` label (RECORDED, SETTLED, CONTESTED, OPEN,
-   UNRESOLVABLE, REVERSED, ABANDONED). For most claims this is the status assigned when the record was ingested.
-   It is not a judgement made later.
+   came from (`edges` → `sources`). Claims carry an `epistemicAxis` label (RECORDED, SETTLED, CONTESTED, OPEN,
+   UNRESOLVABLE, REVERSED, ABANDONED); {{nulls.claims.epistemicAxis}} claims have none. For most claims the label
+   is the status assigned when the record was ingested. It is not a judgement made later.
 2. **Trajectory layer** — claims whose status **changed** at a documented date. In `status_history` a claim's first
    row is its ingest status, never a change. Later rows marked `trajectoryChange = 't1'` are changes with an
    independent dated source on the row. `'t2_only'` marks retraction or repeal changes documented by the claim's own
@@ -90,7 +97,14 @@ Order a claim's history by `seq`, then `occurredAt`, then `createdAt`; `seq` is 
 
 - `epistemicAxis` and `verificationStatus` are set by pipeline code. `verificationStatus` is a pipeline quality-gate
   label, not a review outcome.
-- `claimEmergedAt` is null where the upstream record has no usable date; those claims have no history row.
+- `claimEmergedAt` is null where the upstream record has no usable date ({{nulls.claims.claimEmergedAt}} claims).
+  {{figure.claims.withoutHistory}} claims have no history row: {{figure.claims.withoutHistory.undated}} undated
+  claims, and {{figure.claims.withoutHistory.dated}} dated claims that were ingested after history rows were last
+  written.
+- Dates before the common era are not represented. A claim about a BCE event carries that year as a CE year
+  (an event of 7 BCE is dated 0007-…): {{figure.claims.bceYearStoredAsCe}} claims name a BC(E) year in their text
+  that equals the year of `claimEmergedAt`, all among the curated trajectories. Their history rows are dated the
+  same way. Read dates before 1000 CE on curated trajectories against the claim text.
 - Some source URLs refuse automated clients (HTTP 403/429) though they open in a browser; a few are gone.
 - The corpus covers some jurisdictions and institutions far more than others; `pipelines` gives counts per source.
 - Records of public officials, sanctioned parties and registrants appear as they do in the public source records.
@@ -107,6 +121,10 @@ the Essential Medicines List; FRED; OMIM; the UN resolution and treaty collectio
 data), SIPRI military expenditure (permission needed above 10 % of the data set), and Cypriot legislation from
 CyLaw (redistribution of the compilation reported as prohibited). They are listed, with the terms
 that exclude them, in `MANIFEST.json` → `excludedPipelines`.
+
+Also not included: claims labelled `verificationStatus = DEPRECATED`, the records of an ingester that was retired
+after a failed audit. They stay in the project's database for the audit trail and are listed at
+https://epistemic-receipts.vercel.app/corrections; the count is in `MANIFEST.json` → `excludedClaims`.
 
 ## Citation
 

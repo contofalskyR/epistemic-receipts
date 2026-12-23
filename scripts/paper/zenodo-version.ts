@@ -9,11 +9,20 @@
  *       export's MANIFEST.json) and the exact file list with sizes.
  *
  *   ZENODO_TOKEN=… npx tsx scripts/paper/zenodo-version.ts --export <dir> --execute
- *       Creates the new-version DRAFT (POST actions/newversion on 23049992), deletes
- *       the files the draft inherits from v1.0.0 (the database dump), uploads every
- *       export file through the bucket API, and writes the metadata. It does NOT
- *       publish: review the draft on zenodo.org, then rerun with --publish
- *       (POST actions/publish; permanent). Only after the owner's yes.
+ *       Creates the new-version DRAFT (POST actions/newversion on 23049992), writes the
+ *       version number and the DOI Zenodo reserves for the draft into the citation line
+ *       of the export's README_DATA.md (and its size and checksum, plus a "zenodo" block,
+ *       into MANIFEST.json), deletes the files the draft inherits from v1.0.0 (the
+ *       database dump), uploads every export file through the bucket API, and writes the
+ *       metadata. It does NOT publish: review the draft on zenodo.org, then rerun with
+ *       --publish (POST actions/publish; permanent). Only after the owner's yes.
+ *       Add --draft <id> to continue in a draft that already exists (no second
+ *       newversion call): its files are replaced and the citation refilled.
+ *
+ * The citation line ships as "(version <VERSION>). Zenodo. https://doi.org/<VERSION DOI>"
+ * until then. The DOI is taken from the draft Zenodo returns and must equal
+ * 10.5281/zenodo.<draft id>; if the draft reports no DOI, or another one, the script
+ * stops before changing or uploading any file.
  *
  * Endpoints per https://developers.zenodo.org/ (checked 2026-10-24): newversion,
  * GET deposition, GET/DELETE files, PUT {links.bucket}/{name}, PUT deposition,
@@ -24,6 +33,7 @@
 import { config as loadEnv } from "dotenv";
 import * as fs from "fs";
 import * as path from "path";
+import { README, citationLine, fillCitation, reservedDoi } from "./zenodo-citation";
 
 loadEnv({ path: ".env.local", quiet: true });
 
@@ -90,6 +100,7 @@ async function zenodo(method: string, url: string, body?: unknown, raw?: fs.Read
 
 async function main() {
   if (!EXPORT && !PUBLISH) throw new Error("--export <dir> is required");
+  if (DRAFT_ID !== undefined && !/^\d+$/.test(DRAFT_ID)) throw new Error(`--draft takes the numeric id of a draft, not "${DRAFT_ID}"`);
   const current = JSON.parse(fs.readFileSync(CURRENT, "utf8"));
 
   if (PUBLISH) {
@@ -121,14 +132,35 @@ async function main() {
     console.log(`- ${p.padEnd(34)} ${(bytes / 1e6).toFixed(1).padStart(10)} MB${m?.rows ? `  ${m.rows.toLocaleString("en-US")} rows` : ""}${m ? `  sha256:${m.sha256.slice(0, 16)}…` : ""}`);
   }
   console.log(`\n${uploads.length} files, ${(total / 1e9).toFixed(2)} GB (Zenodo limit: 100 files, 50 GB).`);
-  if (!EXECUTE) { console.log(`\nDry run only: nothing was sent to Zenodo.`); return; }
+  console.log(`\n## Citation line in ${README}`);
+  console.log(`\n- now:       ${citationLine(fs.readFileSync(path.join(dir, README), "utf8"))}`);
+  console.log(`- on upload: (version ${proposed.version}). Zenodo. https://doi.org/10.5281/zenodo.<id Zenodo gives the draft>`);
+  console.log(`\n${README} and MANIFEST.json are rewritten with that line before upload, so their size and checksum above change.`);
+  if (!EXECUTE) { console.log(`\nDry run only: nothing was sent to Zenodo and no file was changed.`); return; }
   if (manifest.sample) throw new Error("refusing to upload a sample export");
 
   // Execute: draft only, never publish here.
-  const nv = await zenodo("POST", `${API}/deposit/depositions/${RECORD_ID}/actions/newversion`);
-  const draftUrl: string = nv.links.latest_draft;
+  let draftUrl: string;
+  if (DRAFT_ID) {
+    draftUrl = `${API}/deposit/depositions/${DRAFT_ID}`;
+  } else {
+    const nv = await zenodo("POST", `${API}/deposit/depositions/${RECORD_ID}/actions/newversion`);
+    draftUrl = nv.links.latest_draft;
+  }
   const draft = await zenodo("GET", draftUrl);
   console.log(`\ndraft ${draft.id}: ${draft.links.html}`);
+  if (draft.submitted) throw new Error(`deposition ${draft.id} is already published; it is not a draft`);
+  if (draft.conceptrecid !== undefined && String(draft.conceptrecid) !== String(current.conceptrecid)) {
+    throw new Error(`deposition ${draft.id} belongs to concept ${draft.conceptrecid}, not ${current.conceptrecid}; nothing was changed`);
+  }
+  let doi: string;
+  try {
+    doi = reservedDoi(draft, [current.doi, current.conceptdoi]);
+  } catch (e) {
+    throw new Error(`${(e as Error).message}. No file was changed or uploaded; the draft is at ${draft.links.html} (continue with --execute --draft ${draft.id} once resolved, or discard it there).`);
+  }
+  fillCitation(dir, proposed.version, doi, current.conceptdoi, draft.links.html);
+  console.log(`  ${README}: (version ${proposed.version}). Zenodo. https://doi.org/${doi}`);
   for (const f of (await zenodo("GET", `${draftUrl}/files`)) as { id: string; filename: string }[]) {
     await zenodo("DELETE", `${draftUrl}/files/${f.id}`);
     console.log(`  removed inherited ${f.filename}`);

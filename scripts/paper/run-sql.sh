@@ -9,6 +9,8 @@
 # forced read-only (default_transaction_read_only=on), so even a mistaken
 # write in a .sql file fails. The pipeline → domain map is
 # docs/paper/domain-map.csv, passed to psql as :domain_map (a VALUES list).
+# The pipelines the release excludes on licence grounds (decision = exclude in
+# docs/paper/upstream-licences.csv) are passed as :excluded, a parenthesised list.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -27,6 +29,14 @@ mkdir -p "$OUT_DIR"
 # (VALUES ('openalex_v1','scholarly_literature'), …) from the CSV, header skipped.
 DOMAIN_MAP="(VALUES $(awk -F, 'NR>1 { gsub(/\047/, "\047\047"); printf "%s(\047%s\047,\047%s\047)", (n++ ? "," : ""), $1, $2 }' docs/paper/domain-map.csv))"
 
+# ('who_gho_v1','fred_v1',…). The licence file has quoted fields, hence a CSV reader.
+EXCLUDED=$(python3 -c '
+import csv, sys
+tags = [r["pipeline"] for r in csv.DictReader(open(sys.argv[1], encoding="utf-8")) if r["decision"] == "exclude"]
+quoted = ",".join("\x27" + t.replace("\x27", "\x27\x27") + "\x27" for t in tags)
+print("(" + (quoted or "\x27\x27") + ")")
+' docs/paper/upstream-licences.csv)
+
 GIT_SHA=$(git rev-parse --short HEAD)
 names=("$@")
 if [ ${#names[@]} -eq 0 ]; then
@@ -42,6 +52,6 @@ for name in "${names[@]}"; do
     echo "-- query: $f"
     echo "-- run:   $(date -u +%Y-%m-%dT%H:%M:%SZ) · git $GIT_SHA · role app_ro (read-only session)"
     echo
-    psql "$DB" -X -q -v ON_ERROR_STOP=1 -v domain_map="$DOMAIN_MAP" -P pager=off -P footer=off -f "$f"
+    psql "$DB" -X -q -v ON_ERROR_STOP=1 -v domain_map="$DOMAIN_MAP" -v excluded="$EXCLUDED" -P pager=off -P footer=off -f "$f"
   } > "$out" 2>&1 || { echo "   FAILED — see $out"; exit 1; }
 done

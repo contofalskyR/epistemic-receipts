@@ -1,6 +1,6 @@
 /**
  * export.ts — the open-format release of the corpus for the Scientific Data
- * Data Descriptor (docs/handoffs/scientific-data-paper.md, Phase 3).
+ * Data Descriptor (docs/handoffs/scientific-data-writing.md, Phase 1).
  *
  *   npx tsx scripts/paper/export.ts --out ~/er-export/2026-10-28          # full export
  *   npx tsx scripts/paper/export.ts --out /tmp/er-sample --sample 2000      # a quick format check
@@ -10,7 +10,8 @@
  * from one snapshot (recorded in MANIFEST.json). Nothing is written to the DB.
  *
  * Files (each as .csv.gz and .parquet, zstd):
- *   claims                     Claim, deleted = false
+ *   claims                     Claim: deleted = false, verificationStatus not DEPRECATED, pipeline not
+ *                              excluded on licence grounds (the release rule; MANIFEST.rules, .census)
  *   status_history             ClaimStatusHistory rows of exported claims, + rowKind, placeholderDate, trajectoryChange
  *   sources                    Sources referenced by an exported edge or history row
  *   edges                      Edge, not deleted, both ends exported
@@ -20,14 +21,21 @@
  *   pipelines                  one row per ingestedBy: domain, claim count, upstream (lib/pipelines/registry.ts),
  *                              upstream licence status (docs/paper/upstream-licences.csv, when present)
  * plus MANIFEST.json, DATA_DICTIONARY.md (docs/paper/data-dictionary.md) and
- * README_DATA.md (docs/paper/README_DATA.md).
+ * README_DATA.md (docs/paper/README_DATA.md). The two documents are templates: every
+ * {{figure}} in them is filled from the exported files (scripts/paper/export-profile.ts;
+ * the same counts are stored in MANIFEST.profile), so they describe the release, not a census.
  *
  * Personal data: only the seven files above are exported; every other table is
  * listed in MANIFEST.excludedTables with the columns that look personal (email,
  * name, ip, token, password, session, key, hash, address, phone). Email addresses
  * inside exported text (claim text, metadata, history reasons, source names,
- * relation context) are replaced by "[email removed]"; the counts are in
- * MANIFEST.redactions (docs/paper/sql/15_pii_scan.sql lists them).
+ * relation context) are replaced by "[email removed]"; MANIFEST.redactions counts the
+ * exported rows that carry the replacement (docs/paper/sql/15_pii_scan.sql lists them).
+ *
+ * Left out of the release, and counted in the same snapshot (MANIFEST.census): the
+ * pipelines excluded on licence grounds (docs/paper/upstream-licences.csv, decision =
+ * exclude), and claims with verificationStatus = 'DEPRECATED' (records retired after a
+ * failed audit; they stay in the database for the audit trail).
  *
  * Derived columns follow docs/paper/numbers.md: placeholder date = occurredAt on
  * 1970-01-01 or after the snapshot time; placeholder rows are dropped before the
@@ -50,6 +58,7 @@ import { pipeline } from "stream/promises";
 import { createGzip } from "zlib";
 import { DuckDBInstance } from "@duckdb/node-api";
 import { PIPELINES } from "../../lib/pipelines/registry";
+import { profileExport, renderTemplate } from "./export-profile";
 
 loadEnv({ path: ".env.local", quiet: true });
 
@@ -84,7 +93,12 @@ const exclList = EXCLUDE.length ? EXCLUDE.map(q).join(",") : "''";
 const LICENCE_VALUES = `(VALUES ${licences.length ? licences.map((l) => `(${q(l.pipeline)},${q(l.licence)},${q(l.status)})`).join(",") : "('', '', '')"})`;
 
 // ── Shared SQL fragments ───────────────────────────────────────────────────────
-const LIVE_CLAIMS = `SELECT id FROM "Claim" WHERE NOT deleted AND "ingestedBy" NOT IN (${exclList})`;
+// The release rule. Records retired after a failed audit keep their rows in the database
+// (verificationStatus = 'DEPRECATED', hidden from the site's default views) and are left out
+// of the release (owner, 2026-12-23). The column is nullable: IS DISTINCT FROM keeps the nulls.
+const RELEASED = (alias = "") =>
+  `NOT ${alias}deleted AND ${alias}"verificationStatus" IS DISTINCT FROM 'DEPRECATED' AND ${alias}"ingestedBy" NOT IN (${exclList})`;
+const LIVE_CLAIMS = `SELECT id FROM "Claim" WHERE ${RELEASED()}`;
 const PLACEHOLDER = (a: string) => `(${a}."occurredAt"::date = DATE '1970-01-01' OR ${a}."occurredAt" > snap.t)`;
 const RETRACTION_REPEAL = `('crossref_retractions_v1','nz_repealed_acts_v1','retraction_watch_v1')`;
 const WAVE1 = `('voteview_v1','congress_votes_v1','uk_commons_v1','openparliament_ca_v1','howtheyvote_eu_v1','eu_parliament_v1','tweedekamer_v1','openfda_labels_v1','canada_bills_v1')`;
@@ -245,7 +259,7 @@ const FILES: FileSpec[] = [
              lic.licence AS "upstreamLicence", lic.status AS "upstreamLicenceStatus", nullif(lic.licence_url, '') AS "upstreamLicenceUrl"
       FROM "Claim" c LEFT JOIN dm ON dm.pipeline = c."ingestedBy" LEFT JOIN reg ON reg.pipeline = c."ingestedBy"
       LEFT JOIN lic ON lic.pipeline = c."ingestedBy"
-      WHERE NOT c.deleted AND c."ingestedBy" NOT IN (${exclList})
+      WHERE ${RELEASED("c.")}
       GROUP BY 1, 2, 4, 5, 6, 7, 8 ORDER BY 3 DESC`,
     types: {
       pipeline: "VARCHAR", domain: "VARCHAR", claims: "BIGINT", upstreamName: "VARCHAR", upstreamUrl: "VARCHAR",
@@ -320,13 +334,16 @@ async function main() {
     `SELECT '${marker}tables|' || string_agg(t.table_name || ':' || coalesce(cols.c, ''), ';' ORDER BY t.table_name) FROM information_schema.tables t
        LEFT JOIN (SELECT table_name, string_agg(column_name, ',' ORDER BY ordinal_position) AS c FROM information_schema.columns WHERE table_schema = 'public' GROUP BY 1) cols USING (table_name)
        WHERE t.table_schema = 'public' AND t.table_type = 'BASE TABLE';`.replace(/\n\s*/g, " "),
-    // Email redaction counts (rows touched per exported column).
-    oneLine(`SELECT '${marker}redactions|' || json_build_object(
-       'claims.text', (SELECT count(*) FROM "Claim" WHERE NOT deleted AND text ~ '${EMAIL_RE}'),
-       'claims.metadata', (SELECT count(*) FROM "Claim" WHERE NOT deleted AND metadata::text ~ '${EMAIL_RE}'),
-       'status_history.reason', (SELECT count(*) FROM "ClaimStatusHistory" h JOIN "Claim" c ON c.id = h."claimId" WHERE NOT c.deleted AND h.reason ~ '${EMAIL_RE}'),
-       'sources.name', (SELECT count(*) FROM "Source" WHERE NOT deleted AND name ~ '${EMAIL_RE}'),
-       'relations.followUpContext', (SELECT count(*) FROM "ClaimRelation" WHERE "followUpContext"::text ~ '${EMAIL_RE}'))::text;`),
+    // What the release leaves out, counted in the same snapshot as the files.
+    oneLine(`SELECT '${marker}census|' || json_build_object(
+       'claimRows', (SELECT count(*) FROM "Claim"),
+       'corpusClaims', (SELECT count(*) FROM "Claim" WHERE NOT deleted),
+       'excludedPipelineClaims', (SELECT coalesce(json_object_agg(p, n), '{}'::json) FROM (
+          SELECT "ingestedBy" AS p, count(*) AS n FROM "Claim" WHERE NOT deleted AND "ingestedBy" IN (${exclList}) GROUP BY 1) x),
+       'deprecatedClaims', (SELECT coalesce(json_object_agg(p, n), '{}'::json) FROM (
+          SELECT "ingestedBy" AS p, count(*) AS n FROM "Claim"
+          WHERE NOT deleted AND "verificationStatus" = 'DEPRECATED' AND "ingestedBy" NOT IN (${exclList}) GROUP BY 1) x),
+       'releasedClaims', (SELECT count(*) FROM "Claim" WHERE ${RELEASED()}))::text;`),
     ...FILES.map((f) => `\\copy (${oneLine(f.sql)}) TO ${q(csvPath(f.name))} WITH (FORMAT csv, HEADER true)\n\\echo ${marker}copied|${f.name}`),
     "COMMIT;",
   ].join("\n");
@@ -349,7 +366,13 @@ async function main() {
   const tableCols = new Map(
     lines.find((l) => l[0] === "tables")![1].split(";").map((x) => { const [t, c] = x.split(":"); return [t, (c ?? "").split(",").filter(Boolean)]; }),
   );
-  const redactions = JSON.parse(lines.find((l) => l[0] === "redactions")![1]);
+  const censusLine = lines.find((l) => l[0] === "census");
+  if (!censusLine) throw new Error(`${snapFile} predates the census block (2026-12-23); rerun without --resume`);
+  const census: {
+    claimRows: number; corpusClaims: number; releasedClaims: number;
+    excludedPipelineClaims: Record<string, number>; deprecatedClaims: Record<string, number>;
+  } = JSON.parse(censusLine.slice(1).join("|"));
+  const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0);
 
   // 2. Parquet (DuckDB, explicit types), gzip the CSVs, hash everything.
   const duck = await (await DuckDBInstance.create(":memory:")).connect();
@@ -379,13 +402,24 @@ async function main() {
     console.error(`  ${f.name}: ${rows.toLocaleString("en-US")} rows`);
   }
 
-  // 3. Docs into the archive.
-  for (const [src, dst] of [["docs/paper/data-dictionary.md", "DATA_DICTIONARY.md"], ["docs/paper/README_DATA.md", "README_DATA.md"]]) {
-    if (fs.existsSync(src)) {
-      fs.copyFileSync(src, path.join(out, dst));
-      const p = path.join(out, dst);
-      files.push({ path: dst, table: "", format: "md", rows: 0, bytes: fs.statSync(p).size, sha256: await sha256(p) });
+  // 3. Count the files, check them against the snapshot's census, and render the two documents.
+  const profile = await profileExport(duck, out);
+  const exportedClaims = profile.tables.claims.rows;
+  if (!SAMPLE) {
+    const expected = census.corpusClaims - sum(census.excludedPipelineClaims) - sum(census.deprecatedClaims);
+    if (census.releasedClaims !== expected || exportedClaims !== census.releasedClaims) {
+      throw new Error(`claims.parquet holds ${exportedClaims} claims; the snapshot counted ${census.releasedClaims} released (corpus ${census.corpusClaims} − licence ${sum(census.excludedPipelineClaims)} − deprecated ${sum(census.deprecatedClaims)} = ${expected})`);
     }
+  }
+  // Rows of each exported text column that carry the email replacement.
+  const redactions: Record<string, number> = {};
+  for (const [t, col] of [["claims", "text"], ["claims", "metadata"], ["status_history", "reason"], ["sources", "name"], ["claim_relations", "followUpContext"], ["claim_relations_context", "followUpContext"]]) {
+    redactions[`${t}.${col}`] = Number((await duck.runAndReadAll(`SELECT count(*) FROM ${t} WHERE contains(${col}, ${q(REDACTED)})`)).getRows()[0][0]);
+  }
+  for (const [src, dst] of [["docs/paper/data-dictionary.md", "DATA_DICTIONARY.md"], ["docs/paper/README_DATA.md", "README_DATA.md"]]) {
+    const p = path.join(out, dst);
+    fs.writeFileSync(p, renderTemplate(fs.readFileSync(src, "utf8"), profile, src, SAMPLE ? "(not in this sample)" : undefined));
+    files.push({ path: dst, table: "", format: "md", rows: 0, bytes: fs.statSync(p).size, sha256: await sha256(p) });
   }
 
   // 4. Manifest.
@@ -396,12 +430,31 @@ async function main() {
     snapshot: { at: snapAt, postgresSnapshot: snapId, postgresVersion: pgVersion, isolation: "REPEATABLE READ READ ONLY", role: "app_ro" },
     git: { commit: gitSha, uncommittedExportInputs: gitDirty },
     sample: SAMPLE,
+    // Counted in the snapshot the files come from: corpus = Claim.deleted = false;
+    // released = corpus − excludedPipelines − excludedClaims.
+    census: {
+      claimRows: census.claimRows,
+      corpusClaims: census.corpusClaims,
+      excludedPipelineClaims: sum(census.excludedPipelineClaims),
+      excludedDeprecatedClaims: sum(census.deprecatedClaims),
+      releasedClaims: census.releasedClaims,
+    },
     excludedPipelines: EXCLUDE.map((p) => {
       const l = LICENCE_EXCLUDED.find((x) => x.pipeline === p);
-      return { pipeline: p, reason: l ? `upstream licence ${l.status}: ${l.licence}` : "--exclude-pipelines", licenceUrl: l?.licence_url ?? null };
+      return {
+        pipeline: p, claims: census.excludedPipelineClaims[p] ?? 0,
+        reason: l ? `upstream licence ${l.status}: ${l.licence}` : "--exclude-pipelines", licenceUrl: l?.licence_url ?? null,
+      };
     }),
+    excludedClaims: [{
+      rule: "verificationStatus = 'DEPRECATED'",
+      claims: sum(census.deprecatedClaims),
+      byPipeline: census.deprecatedClaims,
+      reason: "records retired after a failed audit: kept in the database for the audit trail, hidden from the site's default views, not released",
+      see: ["https://epistemic-receipts.vercel.app/corrections", "scripts/retired/ (code repository)"],
+    }],
     rules: {
-      claims: "Claim.deleted = false",
+      claims: "Claim.deleted = false AND verificationStatus IS DISTINCT FROM 'DEPRECATED' AND ingestedBy not in excludedPipelines",
       status_history: "rows of exported claims; placeholderDate = occurredAt on 1970-01-01 or after snapshot.at",
       sources: "referenced by an exported edge or by a history row of an exported claim",
       edges: "Edge.deleted = false, claim exported, source not deleted",
@@ -409,7 +462,10 @@ async function main() {
       claim_relations_context: "both claims exported; linkKind name_or_text_match | time_window — machine-derived context, not core graph",
     },
     files,
-    redactions: { replacement: REDACTED, pattern: EMAIL_RE, rowsTouched: redactions },
+    // Counted from the files above (scripts/paper/export-profile.ts): rows, nulls per column,
+    // true counts of boolean columns, value counts of categorical columns, named figures.
+    profile,
+    redactions: { replacement: REDACTED, pattern: EMAIL_RE, rowsWithReplacement: redactions },
     excludedTables: [...tableCols.keys()].filter((t) => !exported.has(t)).sort().map((t) => ({
       table: t,
       personalLookingColumns: tableCols.get(t)!.filter((c) => PERSONAL_COL.test(c)),
