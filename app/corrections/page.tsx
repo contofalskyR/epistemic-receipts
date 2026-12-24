@@ -37,6 +37,8 @@ interface AuditEntry {
 const reviewCounts = Object.entries(reviewList.counts as Partial<Record<ReviewGroup, number>>).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0));
 const reviewTotal = reviewList.votes.length;
 
+// The links of the two entries of 2026-12-24 name a commit, not `main`: the scripts, their dry runs and the list in
+// LATER.md are on the branch paper/scientific-data until it is merged. Point them at `main` after that.
 const ENTRIES: AuditEntry[] = [
   {
     date: "2026-12-24",
@@ -55,9 +57,9 @@ const ENTRIES: AuditEntry[] = [
     ],
     recordsAffected: 162628,
     resolutionLinks: [
-      { label: "Correction script", href: "https://github.com/contofalskyR/epistemic-receipts/blob/main/scripts/paper/corrections/2026-12-undated-axis.sql" },
-      { label: "Dry run and sample", href: "https://github.com/contofalskyR/epistemic-receipts/blob/main/scripts/paper/corrections/out/2026-12-undated-axis.dryrun.out" },
-      { label: "What was applied", href: "https://github.com/contofalskyR/epistemic-receipts/blob/main/scripts/paper/corrections/README.md" },
+      { label: "Correction script", href: "https://github.com/contofalskyR/epistemic-receipts/blob/797233cb3edcce00569378aad4f0c045365e88f2/scripts/paper/corrections/2026-12-undated-axis.sql" },
+      { label: "Dry run and sample", href: "https://github.com/contofalskyR/epistemic-receipts/blob/797233cb3edcce00569378aad4f0c045365e88f2/scripts/paper/corrections/out/2026-12-undated-axis.dryrun.out" },
+      { label: "What was applied", href: "https://github.com/contofalskyR/epistemic-receipts/blob/797233cb3edcce00569378aad4f0c045365e88f2/scripts/paper/corrections/README.md" },
     ],
   },
   {
@@ -75,9 +77,9 @@ const ENTRIES: AuditEntry[] = [
     ],
     recordsAffected: 331,
     resolutionLinks: [
-      { label: "Correction script", href: "https://github.com/contofalskyR/epistemic-receipts/blob/main/scripts/paper/corrections/2026-12-axis-restamp.sql" },
-      { label: "Dry run and sample", href: "https://github.com/contofalskyR/epistemic-receipts/blob/main/scripts/paper/corrections/out/2026-12-axis-restamp.dryrun.out" },
-      { label: "The curated trajectories not changed", href: "https://github.com/contofalskyR/epistemic-receipts/blob/main/LATER.md" },
+      { label: "Correction script", href: "https://github.com/contofalskyR/epistemic-receipts/blob/797233cb3edcce00569378aad4f0c045365e88f2/scripts/paper/corrections/2026-12-axis-restamp.sql" },
+      { label: "Dry run and sample", href: "https://github.com/contofalskyR/epistemic-receipts/blob/797233cb3edcce00569378aad4f0c045365e88f2/scripts/paper/corrections/out/2026-12-axis-restamp.dryrun.out" },
+      { label: "The curated trajectories not changed", href: "https://github.com/contofalskyR/epistemic-receipts/blob/797233cb3edcce00569378aad4f0c045365e88f2/LATER.md" },
     ],
   },
   {
