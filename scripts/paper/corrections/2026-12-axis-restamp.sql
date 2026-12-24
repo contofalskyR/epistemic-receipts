@@ -56,7 +56,11 @@
 \set batch 'axis-restamp-2026-12'
 \set by 'scripts/paper/corrections/2026-12-axis-restamp.sql'
 -- Claims per part in the dry run committed under out/ (app_ro). The write stops if the database differs.
-\set expected_a 271
+-- Part A: 271 claims in the dry run of 2026-12-24 00:13 UTC (out/2026-12-axis-restamp.dryrun.out), applied by
+-- the owner on 2026-12-24 at 01:37 UTC: 271 updated. Part B was not switched on in that run, so the count
+-- recorded for part A is now 0 and a run with -v scotus_unlabelled=1 changes part B alone
+-- (out/2026-12-axis-restamp.scotus_unlabelled.dryrun.out).
+\set expected_a 0
 \set expected_b 60
 
 -- ── The claims whose label differs from their latest history row ───────────────

@@ -9,6 +9,8 @@
 # It cannot write: app_ro has no write grants, the session refuses writes, and this
 # wrapper refuses apply. The write is the owner's, by hand, with the app role (README.md).
 # Output: scripts/paper/corrections/out/<name>[.<options>].dryrun.out
+# After the owner's write, DRYRUN_LABEL=after keeps the run beside the earlier one
+# (out/<name>[.<options>].after.out) instead of replacing the output he approved.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 
@@ -30,7 +32,9 @@ DB="${DATABASE_URL_RO%%\?*}?sslmode=require"
 
 # out/<name>.dryrun.out, or out/<name>.<opt>+<opt>.dryrun.out when options are given
 opts=$(printf '%s\n' "$@" | grep -v '^-v$' | sed 's/=1$//' | paste -sd+ - || true)
-out="scripts/paper/corrections/out/$name${opts:+.$opts}.dryrun.out"
+label="${DRYRUN_LABEL:-dryrun}"
+case "$label" in *[!a-z0-9-]*|"") echo "DRYRUN_LABEL: lower-case letters, digits and - only" >&2; exit 2 ;; esac
+out="scripts/paper/corrections/out/$name${opts:+.$opts}.$label.out"
 mkdir -p "$(dirname "$out")"
 modified=$(git diff --quiet HEAD -- "$f" 2>/dev/null && echo "" || echo " (script differs from the commit)")
 
