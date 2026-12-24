@@ -45,6 +45,13 @@ Tests: `npm test` runs the unit suite (no database; the front-door guards live h
 - **Provenance:** every ingestion pipeline is listed with live counts at `/sources`; `lib/pipelines/registry.ts` is the one registry; `/methodology` documents the axis and the transition contract; `/corrections` is the audit log.
 - **Sources include:** OpenAlex · CrossRef retractions · Congress.gov · CourtListener (SCOTUS, circuits, state supreme courts) · Federal Register · UN Security Council · openFDA · ClinicalTrials.gov · NIH RePORTER · NARA · V-Dem · World Bank · SIPRI · UCDP · Nobel Prize · PubChem · 60+ national legislative corpora.
 
+## License
+
+- **Code:** MIT License. See [`LICENSE`](LICENSE). Copyright (c) 2026 Robert Contofalsky.
+- **Data:** the archived release on Zenodo (DOI above) is under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). Upstream records remain subject to their providers' terms: every released claim carries `upstreamLicenceStatus`, and the sources whose terms do not allow redistribution are left out of the release (`MANIFEST.json` → `excludedPipelines`). The live database still holds those sources; CC BY 4.0 does not cover them.
+- **Third-party files in this repository** keep their own terms: the map layers under `public/geo/` state theirs in the `manifest.json` beside them.
+- `legal/LICENSE-community.md` and `legal/LICENSE-commercial.md` are earlier drafts, superseded on 2026-12-23 by the two licences above.
+
 ## Architecture
 
 - **App:** Next.js 16 (App Router), one Vercel deployment. The public site is an exact route list (`lib/publicEdition.ts`); `middleware.ts` puts every other page behind the admin session, and `lib/route-manifest.json` (generated at build) lets unknown paths reach a real 404.

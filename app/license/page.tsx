@@ -1,8 +1,18 @@
 import type { Metadata } from "next";
+import { SITE_URL } from "@/lib/site";
+
+// The data licence is the one the archived release carries on Zenodo (CC BY 4.0); the code licence is the
+// LICENSE file at the root of the repository (MIT). This page states both and nothing stricter. It replaced
+// the draft "ER-Community-1.0" terms on 2026-12-23 (owner's decision), which contradicted the release.
+const ZENODO_DOI = "10.5281/zenodo.23049991"; // concept DOI: resolves to the latest version
+const ZENODO_URL = `https://doi.org/${ZENODO_DOI}`;
+const CC_BY_URL = "https://creativecommons.org/licenses/by/4.0/";
+const CODE_LICENSE_URL = "https://github.com/contofalskyR/epistemic-receipts/blob/main/LICENSE";
 
 export const metadata: Metadata = {
   title: "License — Epistemic Receipts",
-  description: "Community license terms, attribution guide, and commercial licensing information for the Epistemic Receipts database.",
+  description:
+    "The Epistemic Receipts dataset is released under CC BY 4.0 and its code under the MIT License: what that allows, how to attribute and cite, and which upstream terms still apply.",
 };
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
@@ -22,79 +32,119 @@ function Code({ children }: { children: string }) {
   );
 }
 
+function Ext({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <a href={href} rel="noreferrer" className="underline hover:text-gray-200">
+      {children}
+    </a>
+  );
+}
+
+function Mono({ children }: { children: React.ReactNode }) {
+  return <code className="bg-gray-800 px-1 rounded">{children}</code>;
+}
+
 export default function LicensePage() {
   return (
     <div className="max-w-3xl mx-auto">
       <div className="mb-8">
-        {/* TODO(owner): remove this banner once counsel has reviewed */}
         <h1 className="text-2xl font-bold text-gray-100 mb-2">License</h1>
         <p className="text-gray-400 text-sm">
-          Epistemic Receipts is free to use for research and non-commercial purposes under the{" "}
-          <strong className="text-gray-300">ER-Community-1.0</strong> license.
-          Commercial use requires a separate agreement.
+          The Epistemic Receipts dataset is released under the{" "}
+          <strong className="text-gray-300">Creative Commons Attribution 4.0 International</strong> licence (CC BY
+          4.0). The code is released under the <strong className="text-gray-300">MIT License</strong>.
         </p>
       </div>
 
-      <Section id="community" title="Community License (ER-Community-1.0)">
+      <Section id="data" title="Data: CC BY 4.0">
         <p className="text-gray-400 text-sm mb-4">
-          You may freely access, query, and use Epistemic Receipts data for{" "}
-          <strong className="text-gray-300">research, personal, educational, or other non-commercial purposes</strong>,
-          subject to the following conditions.
+          The licensed work is the archived release of the dataset on Zenodo:{" "}
+          <Ext href={ZENODO_URL}>{ZENODO_URL}</Ext>. This site is a browser over the database the release was exported from.
         </p>
 
         <h3 className="text-sm font-semibold text-gray-200 mb-2">What you can do</h3>
         <ul className="text-sm text-gray-400 space-y-1 mb-4 list-disc list-inside">
-          <li>Query the API and use results in research papers, reports, and non-commercial applications.</li>
-          <li>Reproduce small extracts with attribution.</li>
-          <li>Cite individual claims by their canonical URL (URLs are stable identifiers — we commit to maintaining them).</li>
+          <li>Copy and redistribute the data in any medium or format.</li>
+          <li>Adapt the data: transform it, combine it with other data, build on it.</li>
+          <li>Do either for any purpose, including commercial use.</li>
         </ul>
 
         <h3 className="text-sm font-semibold text-gray-200 mb-2">Conditions</h3>
         <ul className="text-sm text-gray-400 space-y-1 mb-4 list-disc list-inside">
-          <li><strong className="text-gray-300">Attribution required</strong> — see the <a href="#attribution" className="underline hover:text-gray-200">attribution section</a> below.</li>
-          <li><strong className="text-gray-300">No bulk redistribution</strong> — you may not redistribute the database as a whole or any substantial extract.</li>
-          <li><strong className="text-gray-300">No training data use</strong> — you may not use this data to train, fine-tune, or pre-train any machine-learning model without a separate written agreement.</li>
-          <li><strong className="text-gray-300">Non-commercial only</strong> — commercial use requires the commercial license (see below).</li>
-          <li><strong className="text-gray-300">Upstream terms apply</strong> — some data originates from third-party sources with their own terms.</li>
+          <li>
+            <strong className="text-gray-300">Attribution</strong>: give credit, link to the licence, and say
+            whether you changed the data. See the <a href="#attribution" className="underline hover:text-gray-200">attribution section</a> below.
+          </li>
+          <li>
+            <strong className="text-gray-300">Upstream terms apply</strong>: some records come from sources whose
+            own terms add a condition. See <a href="#upstream" className="underline hover:text-gray-200">upstream terms</a> below.
+          </li>
         </ul>
 
         <p className="text-xs text-gray-500">
-          Full license text: <code className="bg-gray-800 px-1 rounded">legal/LICENSE-community.md</code> in the repository.
+          This is a summary. The licence itself is at <Ext href={CC_BY_URL}>{CC_BY_URL}</Ext>.
         </p>
       </Section>
 
-      <Section id="attribution" title="Attribution">
+      <Section id="upstream" title="Upstream terms">
         <p className="text-gray-400 text-sm mb-4">
-          When you use data from Epistemic Receipts, include one of the following attributions.
+          The dataset is compiled from the public records of many institutions, and those records remain subject to
+          their providers&rsquo; terms. In the release every claim says where it stands, in the column{" "}
+          <Mono>upstreamLicenceStatus</Mono>:
+        </p>
+        <ul className="text-sm text-gray-400 space-y-1 mb-4 list-disc list-inside">
+          <li><Mono>open</Mono>: the provider&rsquo;s terms allow reuse.</li>
+          <li><Mono>nc</Mono>: the records inherit a non-commercial condition from the provider.</li>
+          <li><Mono>sa</Mono>: the records inherit a share-alike condition from the provider.</li>
+          <li><Mono>unclear</Mono> or <Mono>not_checked</Mono>: the provider&rsquo;s terms are not established.</li>
+        </ul>
+        <p className="text-gray-400 text-sm mb-4">
+          The provider&rsquo;s terms, and the page they were read from, are listed per source in the release&rsquo;s{" "}
+          <Mono>pipelines</Mono> file.
+        </p>
+        <p className="text-gray-400 text-sm">
+          <strong className="text-gray-300">Not in the release:</strong> records from sources whose terms do not
+          allow redistribution in a compiled dataset (the WHO Global Health Observatory, ICD-11 and the WHO
+          Essential Medicines List; FRED; OMIM; the United Nations resolution and treaty collections; Quiver
+          congressional-trading data), SIPRI military expenditure data, and Cypriot legislation from CyLaw. This
+          site shows records from these sources. CC BY 4.0 does not cover them; each provider&rsquo;s terms apply.
+        </p>
+      </Section>
+
+      <Section id="attribution" title="Attribution and citation">
+        <p className="text-gray-400 text-sm mb-4">
+          When you use the data, credit the dataset and link to the licence. Zenodo gives each version of the
+          release its own DOI; cite the version you used.
         </p>
 
-        <h3 className="text-sm font-semibold text-gray-200 mb-2">Plain text / Markdown</h3>
-        <Code>{`Data: [Epistemic Receipts](https://epistemic-receipts.vercel.app)`}</Code>
+        <h3 className="text-sm font-semibold text-gray-200 mb-2">Plain text</h3>
+        <Code>{`Data: Epistemic Receipts (R. Contofalsky), ${ZENODO_URL}, licensed under CC BY 4.0.`}</Code>
 
         <h3 className="text-sm font-semibold text-gray-200 mt-4 mb-2">HTML</h3>
-        <Code>{`<a href="https://epistemic-receipts.vercel.app" rel="noreferrer">Data: Epistemic Receipts</a>`}</Code>
+        <Code>{`Data: <a href="${ZENODO_URL}">Epistemic Receipts</a> (R. Contofalsky), <a href="${CC_BY_URL}">CC BY 4.0</a>`}</Code>
 
-        <h3 className="text-sm font-semibold text-gray-200 mt-4 mb-2">BibTeX (citing the site)</h3>
+        <h3 className="text-sm font-semibold text-gray-200 mt-4 mb-2">BibTeX (the dataset)</h3>
         <Code>{`@misc{epistemic_receipts,
-  title        = {Epistemic Receipts},
-  howpublished = {\\url{https://epistemic-receipts.vercel.app}},
-  note         = {Accessed: \\today},
-  year         = {2025}
+  author    = {Contofalsky, Robert},
+  title     = {Epistemic Receipts},
+  publisher = {Zenodo},
+  doi       = {${ZENODO_DOI}},
+  url       = {${ZENODO_URL}},
+  note      = {Cite the version you used: Zenodo lists each version with its DOI and year}
 }`}</Code>
 
-        <h3 className="text-sm font-semibold text-gray-200 mt-4 mb-2">BibTeX (citing a specific claim)</h3>
+        <h3 className="text-sm font-semibold text-gray-200 mt-4 mb-2">BibTeX (one claim, as shown on this site)</h3>
         <Code>{`@misc{er_claim,
-  title        = {[Claim title]},
-  howpublished = {Epistemic Receipts, \\url{https://epistemic-receipts.vercel.app/claims/[id]}},
-  note         = {Accessed: \\today},
-  year         = {[year]}
+  title        = {[Claim text]},
+  howpublished = {Epistemic Receipts, \\url{${SITE_URL}/claims/[id]}},
+  note         = {Accessed: \\today}
 }`}</Code>
 
         <h3 className="text-sm font-semibold text-gray-200 mt-4 mb-2">JSON metadata</h3>
         <Code>{`{
   "source": "Epistemic Receipts",
-  "source_url": "https://epistemic-receipts.vercel.app",
-  "license": "ER-Community-1.0"
+  "source_url": "${ZENODO_URL}",
+  "license": "CC-BY-4.0"
 }`}</Code>
 
         <p className="text-xs text-gray-500 mt-4">
@@ -102,41 +152,11 @@ export default function LicensePage() {
         </p>
       </Section>
 
-      <Section id="commercial" title="Commercial Licensing">
-        <p className="text-gray-400 text-sm mb-4">
-          Commercial use — including use in products or services that generate revenue, use by for-profit entities
-          for internal business purposes, training data use, and bulk redistribution — requires a separate commercial licence.
-        </p>
-        <p className="text-gray-400 text-sm mb-4">
-          Commercial licences are available for the following use cases:
-        </p>
-        <ul className="text-sm text-gray-400 space-y-1 mb-4 list-disc list-inside">
-          <li>Grounding / RAG — use as a retrieval corpus for AI systems</li>
-          <li>Training data — inclusion in ML training datasets</li>
-          <li>Redistribution — re-publishing extracts in downstream products</li>
-          <li>Enterprise API access — dedicated access with SLA and higher rate limits</li>
-        </ul>
-        <p className="text-gray-400 text-sm mb-4">
-          Pricing is based on use case, volume, and freshness requirements. Flat, per-seat, and per-request models are available.
-        </p>
-        <a
-          href="mailto:commercial@epistemic-receipts.vercel.app"
-          className="inline-block bg-gray-800 hover:bg-gray-700 text-gray-200 text-sm px-4 py-2 rounded transition-colors"
-        >
-          Contact for commercial licensing →
-        </a>
-        <p className="text-xs text-gray-500 mt-3">
-          Skeleton term sheet: <code className="bg-gray-800 px-1 rounded">legal/LICENSE-commercial.md</code> in the repository.
-        </p>
-      </Section>
-
-      <Section id="upstream" title="Upstream Data Sources">
-        <p className="text-gray-400 text-sm mb-4">
-          Epistemic Receipts compiles data from many upstream sources, each with its own terms.
-          Some upstream sources prohibit redistribution or commercial use.
-        </p>
-        <p className="text-xs text-gray-500">
-          Upstream licence audit: <code className="bg-gray-800 px-1 rounded">legal/upstream-licenses.md</code> in the repository.
+      <Section id="code" title="Code: MIT License">
+        <p className="text-gray-400 text-sm">
+          The code that builds the dataset and this site (importers, export, validation, the site itself) is
+          released under the MIT License. The licence text is the <Mono>LICENSE</Mono> file at the root of the
+          repository: <Ext href={CODE_LICENSE_URL}>{CODE_LICENSE_URL}</Ext>.
         </p>
       </Section>
 
@@ -148,7 +168,6 @@ export default function LicensePage() {
           {" · "}
           <a href="/corrections" className="underline hover:text-gray-400">Corrections</a>
         </p>
-        {/* TODO(owner): add reviewed-by-counsel note once approved */}
       </div>
     </div>
   );

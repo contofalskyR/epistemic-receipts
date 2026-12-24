@@ -1,3 +1,5 @@
+> **SUPERSEDED on 2026-12-23. Not in force.** The dataset is released under CC BY 4.0 (the archived release on Zenodo, https://doi.org/10.5281/zenodo.23049991) and the code under the MIT License (`LICENSE` at the repository root). This draft is kept for the record only.
+
 > **DRAFT — not yet reviewed by counsel. Do not publish or rely on this document until a licensed attorney has approved it.**
 
 # Epistemic Receipts Community License — Version 1.0 (ER-Community-1.0)
