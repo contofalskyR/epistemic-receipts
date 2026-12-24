@@ -1,10 +1,10 @@
 -- script:  scripts/paper/corrections/2026-12-axis-restamp.sql
--- run:     2026-12-23T23:59:05Z · git cdc26ea · role app_ro, read-only session · options: none
+-- run:     2026-12-24T00:13:52Z · git b18c69f · role app_ro, read-only session · options: none
 
 == 0. run
   role  | read_only_session |       utc        | apply | scotus_unlabelled |        batch         
 --------+-------------------+------------------+-------+-------------------+----------------------
- app_ro | on                | 2026-12-23 23:59 |     0 |                 0 | axis-restamp-2026-12
+ app_ro | on                | 2026-12-24 00:13 |     0 |                 0 | axis-restamp-2026-12
 
 
 == 1. label against the latest history row, in the two pipelines

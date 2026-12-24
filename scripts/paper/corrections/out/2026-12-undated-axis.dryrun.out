@@ -1,10 +1,10 @@
 -- script:  scripts/paper/corrections/2026-12-undated-axis.sql
--- run:     2026-12-23T23:58:31Z · git cdc26ea · role app_ro, read-only session · options: none
+-- run:     2026-12-24T00:13:18Z · git b18c69f · role app_ro, read-only session · options: none
 
 == 0. run
   role  | read_only_session |       utc        | apply | template_only | unlabelled |        batch         
 --------+-------------------+------------------+-------+---------------+------------+----------------------
- app_ro | on                | 2026-12-23 23:58 |     0 |             0 |          0 | undated-axis-2026-12
+ app_ro | on                | 2026-12-24 00:13 |     0 |             0 |          0 | undated-axis-2026-12
 
 
 == 1. the decision table against the database
