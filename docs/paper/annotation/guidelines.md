@@ -1,7 +1,7 @@
 # Annotation guidelines: status labels
 
 <!-- DRAFT: agent. This is the study instrument and it is Robert's to settle. The definitions are quoted from the
-site. Decisions D1 to D6 were made on 2026-12-23; the wording of the rules and the examples are still proposals.
+site. Decisions D1 to D7 were made on 2026-12-23; the wording of the rules and the examples are still proposals.
 Settle them before the first item is labelled, because changing a rule afterwards means labelling again. -->
 
 ## 0. Decisions
@@ -16,6 +16,7 @@ Sections 1 to 6 are the instrument. This section records the decisions behind it
 | D4 | What the annotator may consult: the listed sources and the open web; not the Epistemic Receipts site, not the dataset (section 2) | **Decided: as proposed** (Robert, 2026-12-23) | The site and the dataset show the label under test. |
 | D5 | The second question, "does the listed source support the claim" (`source_supports`: yes / no / cannot open) | **Decided: add the column** (Robert, 2026-12-23). The rules for answering it (section 4, S1 to S5) are proposed | It measures the source links, which the status label does not. |
 | D6 | Who labels: one annotator, the dataset's author, in one pass. No second annotator, no adjudication, no measure of agreement between annotators | **Decided** (Robert, 2026-12-23; before that day the plan was two annotators) | What the study can show changes with it: how often the dataset's label is the label one person gives under these rules, and how often a listed source supports its claim. It cannot show how far two people would agree on the labels. See the note below. |
+| D7 | How many items: the file is numbered in a nested order, so that the first m items are a stratified sample for every m. The annotator labels from item 1 down and stops at a size he decides; the labelled rows are the sample | **Decided** (Robert, 2026-12-23) | The size is chosen from the margins the design allows (the table below, and `--check`), which no label enters. It must not be chosen from a score: stopping when the figures look good would bias them. See the note below. |
 
 **What one annotator means (D6).** The annotator built the dataset and made decisions D1 to D5, so he knows how the
 importers assign labels. What he does not see while labelling is the label of an item: `sample.csv` carries no
@@ -26,7 +27,36 @@ between annotators. `scripts/paper/kappa.ts`, written for two annotators, stays 
 annotator is added later; it is not part of this study. The paper states the single annotator as a limitation, in
 a sentence that is Robert's to write.
 
-**Time.** At about three minutes an item (rule 4), the 850 items are about 42 hours of work.
+**Where to stop (D7).** The 850 items were drawn once (500 bulk records, 350 curated trajectories; square-root
+allocation with a minimum of 15 per stratum and of 30 per rare status value). On 2026-12-23 the same items were
+numbered again in a nested order: within each of the two parts the strata are interleaved in proportion, and the
+two parts are interleaved in the ratio of 500 to 350. The first m items of the file are then a stratified sample
+for every m, with the allocation of the whole file scaled down: each part's share of m rounded to the nearest
+item, and each stratum within 1.9 items of its exact share (measured over every prefix; `sample-manifest.json`,
+`order`). The minima per stratum and per rare value hold for the whole file and shrink in proportion: OPEN and
+UNRESOLVABLE have three claims each in the frame, so the first 400 items hold one of each.
+
+What a prefix can show, from the design alone (no label enters these figures): the half-width of a 95 % interval
+for a share, in percentage points, for the bulk records and for the curated trajectories, if the share were 50 %
+in every stratum (the widest case) and if it were 90 %. Hours are at three minutes an item (rule 4).
+
+| First n items | Bulk | Curated | Strata with an item | Bulk, ± at 50 % / at 90 % | Curated, ± at 50 % / at 90 % | Hours |
+|---:|---:|---:|---:|---:|---:|---:|
+| 200 | 118 | 82 | 46 of 56 | 12.1 / 7.3 | 17.9 / 10.7 | 10 |
+| 300 | 176 | 124 | 47 of 56 | 9.7 / 5.8 | 14.4 / 8.7 | 15 |
+| 400 | 235 | 165 | 48 of 56 | 8.5 / 5.1 | 12.3 / 7.4 | 20 |
+| 500 | 294 | 206 | 56 of 56 | 7.7 / 4.6 | 11.5 / 6.9 | 25 |
+| 600 | 353 | 247 | 56 of 56 | 7.0 / 4.2 | 10.4 / 6.2 | 30 |
+| 700 | 412 | 288 | 56 of 56 | 6.4 / 3.8 | 9.5 / 5.7 | 35 |
+| 850 | 500 | 350 | 56 of 56 | 5.8 / 3.5 | 8.6 / 5.2 | 42.5 |
+
+The margins are wide for a sample of this size because the allocation spends items on small strata and rare
+values: the weighted share of a part rests on the few strata that hold most of its claims. A single status value
+in one part has far fewer items and a wider margin still; `--plan n` prints the margin of each (section 6).
+Strata with no item in a prefix are not represented in its figures: from 250 to 400 items those are eight or
+nine strata that hold one claim each, and from 500 items on every stratum has an item.
+
+**Time.** At about three minutes an item (rule 4), the 850 items are about 42 hours of work; see the table.
 
 **Expected under D2 (Robert, 2026-12-23).** Old statutes that the dataset labels SETTLED are expected to score low:
 many have since been repealed or replaced, an annotator who checks will answer REVERSED, and the dataset records a
@@ -38,12 +68,12 @@ Also kept (Robert, 2026-12-23): claims already reviewed by a person stay outside
 
 ## 1. What you do
 
-Copy `sample.csv` to `labels.csv` in the same folder and work in the copy (`sample.csv` stays as it was drawn; its
-checksum is in `sample-manifest.json`). The file has one claim per row:
+Copy `sample.csv` to `labels.csv` in the same folder and work in the copy (`sample.csv` stays as it is; its
+checksum is in `sample-manifest.json`). The file has one claim per row, in the order to label them:
 
 | Column | What it is |
 |---|---|
-| `item` | Row number of the study |
+| `item` | Row number of the study, and the order of labelling: start at 1, skip none (D7) |
 | `claim_id` | The claim's identifier. Do not change it |
 | `claim_date` | The date the dataset stores for the claim (blank if none). For ancient events it can be wrong; rely on the text |
 | `claim_text` | The claim |
@@ -65,9 +95,12 @@ that leads nowhere. Spelling in upper or lower case is fine.
 
 ## 2. Rules of the study
 
-1. One annotator, one pass. Label every item once, in the order of the file. Do not open `key.csv` and do not run
-   the scoring (section 6, step 3) until every item has its answers: both show how the dataset labels the items.
-   Checking the file (section 6, step 1) is safe at any time; it compares nothing.
+1. One annotator, one pass. Label the items once, in the order of the file, from item 1 down, skipping none. You
+   may stop after any item: the labelled rows are the sample (D7). Decide where to stop from the margins the
+   design allows (the table in section 0; section 6, step 1), never from a score. Do not open `key.csv` and do not
+   run the scoring (section 6, step 3) before you have stopped for good: both show how the dataset labels the
+   items, and a label given after a score is not blind to it. Checking the file (section 6, step 1) is safe at any
+   time; it compares nothing.
 2. Do not look the claim up on the Epistemic Receipts site or in the dataset. They show the label you are being
    asked to give independently.
 3. You may open the listed sources and search the web. Machine translation is fine for sources in other languages.
@@ -185,17 +218,25 @@ UNRESOLVABLE have one example each, because the release holds four claims of eac
 
 Three steps, in this order.
 
-1. **Check the file.** At any time while labelling, and once more at the end:
+1. **Check the file.** At any time while labelling, and once more when you stop:
 
    ```
    npx tsx scripts/paper/annotation-score.ts --labels docs/paper/annotation/labels.csv --check
    ```
 
-   It reads the file against the item list and says which rows have no label or no source answer yet, which
-   spellings it does not know, and how many items carry each answer. It compares nothing with the dataset's
-   labels and writes nothing.
+   It reads the file against the item list and says which rows before the last labelled one have no label or no
+   source answer yet, which spellings it does not know, and how many items carry each answer. When the labelled
+   rows run from item 1 without a gap it also prints what a sample of that size can show: the half-width of a
+   95 % interval for a share, for each part and for each status value in it. Those margins come from the design
+   alone. It compares nothing with the dataset's labels and writes nothing. The same margins for any size,
+   without a labels file:
 
-2. **Commit the finished file**, so that its history shows it was final before it was scored.
+   ```
+   npx tsx scripts/paper/annotation-score.ts --plan 400
+   ```
+
+2. **Stop, and commit the file**, so that its history shows it was final before it was scored. The rows after
+   your last label stay empty.
 
 3. **Score it, once:**
 
@@ -203,16 +244,19 @@ Three steps, in this order.
    npx tsx scripts/paper/annotation-score.ts --labels docs/paper/annotation/labels.csv --annotator RC
    ```
 
-   It writes `results.md` and `results.json` beside the key: for each status value, precision and recall of the
-   dataset's label against yours, weighted to the release, with 95 % intervals; the overall agreement of the
-   dataset's label with yours; the count matrix; and the share of claims whose listed source supports them, with
-   the share whose source could not be opened. Each is given for all items, for the bulk records (with the
+   The labelled rows are the sample, whatever their number: an item stands for the claims of its stratum divided
+   by the labelled items of that stratum, and the report opens with the size of the sample, the strata it does
+   not represent and its margins. It writes `results.md` and `results.json` beside the key: for each status
+   value, precision and recall of the dataset's label against yours, weighted to the release, with 95 %
+   intervals; the overall agreement of the dataset's label with yours; the count matrix; and the share of claims
+   whose listed source supports them, with the share whose source could not be opened. Each is given for all items, for the bulk records (with the
    enriched claims, without them, and for them alone) and for the curated trajectories. Items answered
    CANNOT_JUDGE are counted and left out of the comparison. No figure describes agreement between annotators,
    because there is one annotator.
 
-The score shows how the dataset's labels compare with yours, so the labels have to be final before step 3. If the
-labels file is changed after it was scored, the script refuses to score it again unless it is told to
-(`--rescore`), and the report then says that the labels changed after they were first scored. A file that is not
-finished can be scored with `--allow-incomplete`; the report says so, and labels given afterwards are no longer
-blind to the comparison.
+The score shows how the dataset's labels compare with yours, so the labels have to be final before step 3, and
+so does the size of the sample: labelling on after a score, and scoring again, is a second look. If the labels
+file is changed after it was scored, the script refuses to score it again unless it is told to (`--rescore`), and
+the report then says that the labels changed after they were first scored. A file with a gap (an unlabelled row
+before the last labelled one, or a labelled row without its answer about the source) is refused; it can be
+scored with `--allow-incomplete`, and the report says that the labelled rows are then not the nested sample.

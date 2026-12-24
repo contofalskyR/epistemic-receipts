@@ -1,5 +1,5 @@
 {
-  "createdAt": "2026-12-24T02:12:08.923Z",
+  "createdAt": "2026-12-24T04:14:33.955Z",
   "release": true,
   "export": {
     "dir": "release-2026-12-24",
@@ -578,13 +578,411 @@
       "floor": 15
     }
   ],
+  "order": {
+    "design": "nested: every prefix of the file is a stratified sample in the proportions of the whole draw",
+    "rule": "Two steps. (1) Within each part of the sample (bulk, curated): within a stratum the items keep the order of the draw (md5 of 'id|seed', then id); the j-th of a stratum's n items stands at (2j − 1)/(2n) on a line from 0 to 1, and the items of the part are taken along that line. (2) The parts are merged the same way: the p-th of a part's items stands at (2p − 1)/(2 × items of the part). Positions are compared as exact fractions; items on the same position are ordered by md5 of 'seed|nested|name|rank'. The first m items therefore hold of each part its share of m rounded to the nearest whole number, and the first p items of a part are the part's allocation scaled down to p by the Webster (Sainte-Laguë) divisor rule: every stratum's share rounded to the nearest whole number at one common scale. maxDeviationFromProportional gives how far any prefix is from exact proportions.",
+    "use": "The annotator labels in the order of the file and may stop after any item. The labelled prefix is the sample: annotation-score.ts counts an item for the claims of its stratum divided by the labelled items of that stratum. The per-stratum minimum and the minimum per rare status value hold for the whole file and shrink in proportion in a prefix; a stratum with no item in the prefix is not represented.",
+    "seed": "er-annotation-2026",
+    "code": "scripts/paper/annotation-lib.ts, nestedOrder",
+    "maxDeviationFromProportional": {
+      "stratum": 1.87,
+      "part": 0.47,
+      "label": 4.48,
+      "unit": "items, over every prefix"
+    },
+    "halfWidthUnit": "percentage points, half-width of a 95 % interval for a share that is 50 % (halfWidth50) or 90 % (halfWidth90) in every stratum; design figures, computed before any label exists",
+    "prefixes": [
+      {
+        "n": 100,
+        "items": {
+          "bulk": 59,
+          "curated": 41
+        },
+        "strataWithItems": 43,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 5,
+          "curated": 16
+        },
+        "halfWidth50": {
+          "all": 18,
+          "bulk": 18,
+          "curated": 26.1
+        },
+        "halfWidth90": {
+          "all": 10.8,
+          "bulk": 10.8,
+          "curated": 15.7
+        }
+      },
+      {
+        "n": 150,
+        "items": {
+          "bulk": 88,
+          "curated": 62
+        },
+        "strataWithItems": 46,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 1,
+          "curated": 10
+        },
+        "halfWidth50": {
+          "all": 14.2,
+          "bulk": 14.2,
+          "curated": 21.7
+        },
+        "halfWidth90": {
+          "all": 8.5,
+          "bulk": 8.5,
+          "curated": 13
+        }
+      },
+      {
+        "n": 200,
+        "items": {
+          "bulk": 118,
+          "curated": 82
+        },
+        "strataWithItems": 46,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 1,
+          "curated": 10
+        },
+        "halfWidth50": {
+          "all": 12.1,
+          "bulk": 12.1,
+          "curated": 17.9
+        },
+        "halfWidth90": {
+          "all": 7.2,
+          "bulk": 7.3,
+          "curated": 10.7
+        }
+      },
+      {
+        "n": 250,
+        "items": {
+          "bulk": 147,
+          "curated": 103
+        },
+        "strataWithItems": 47,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 1,
+          "curated": 8
+        },
+        "halfWidth50": {
+          "all": 10.6,
+          "bulk": 10.6,
+          "curated": 15.7
+        },
+        "halfWidth90": {
+          "all": 6.4,
+          "bulk": 6.4,
+          "curated": 9.4
+        }
+      },
+      {
+        "n": 300,
+        "items": {
+          "bulk": 176,
+          "curated": 124
+        },
+        "strataWithItems": 47,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 1,
+          "curated": 8
+        },
+        "halfWidth50": {
+          "all": 9.6,
+          "bulk": 9.7,
+          "curated": 14.4
+        },
+        "halfWidth90": {
+          "all": 5.8,
+          "bulk": 5.8,
+          "curated": 8.7
+        }
+      },
+      {
+        "n": 350,
+        "items": {
+          "bulk": 206,
+          "curated": 144
+        },
+        "strataWithItems": 47,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 1,
+          "curated": 8
+        },
+        "halfWidth50": {
+          "all": 9,
+          "bulk": 9,
+          "curated": 13.2
+        },
+        "halfWidth90": {
+          "all": 5.4,
+          "bulk": 5.4,
+          "curated": 7.9
+        }
+      },
+      {
+        "n": 400,
+        "items": {
+          "bulk": 235,
+          "curated": 165
+        },
+        "strataWithItems": 48,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 1,
+          "curated": 7
+        },
+        "halfWidth50": {
+          "all": 8.4,
+          "bulk": 8.5,
+          "curated": 12.3
+        },
+        "halfWidth90": {
+          "all": 5.1,
+          "bulk": 5.1,
+          "curated": 7.4
+        }
+      },
+      {
+        "n": 450,
+        "items": {
+          "bulk": 265,
+          "curated": 185
+        },
+        "strataWithItems": 55,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 0,
+          "curated": 1
+        },
+        "halfWidth50": {
+          "all": 8.1,
+          "bulk": 8.1,
+          "curated": 12.1
+        },
+        "halfWidth90": {
+          "all": 4.8,
+          "bulk": 4.8,
+          "curated": 7.3
+        }
+      },
+      {
+        "n": 500,
+        "items": {
+          "bulk": 294,
+          "curated": 206
+        },
+        "strataWithItems": 56,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 0,
+          "curated": 0
+        },
+        "halfWidth50": {
+          "all": 7.7,
+          "bulk": 7.7,
+          "curated": 11.5
+        },
+        "halfWidth90": {
+          "all": 4.6,
+          "bulk": 4.6,
+          "curated": 6.9
+        }
+      },
+      {
+        "n": 550,
+        "items": {
+          "bulk": 324,
+          "curated": 226
+        },
+        "strataWithItems": 56,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 0,
+          "curated": 0
+        },
+        "halfWidth50": {
+          "all": 7.3,
+          "bulk": 7.3,
+          "curated": 10.9
+        },
+        "halfWidth90": {
+          "all": 4.4,
+          "bulk": 4.4,
+          "curated": 6.5
+        }
+      },
+      {
+        "n": 600,
+        "items": {
+          "bulk": 353,
+          "curated": 247
+        },
+        "strataWithItems": 56,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 0,
+          "curated": 0
+        },
+        "halfWidth50": {
+          "all": 7,
+          "bulk": 7,
+          "curated": 10.4
+        },
+        "halfWidth90": {
+          "all": 4.2,
+          "bulk": 4.2,
+          "curated": 6.2
+        }
+      },
+      {
+        "n": 650,
+        "items": {
+          "bulk": 382,
+          "curated": 268
+        },
+        "strataWithItems": 56,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 0,
+          "curated": 0
+        },
+        "halfWidth50": {
+          "all": 6.7,
+          "bulk": 6.7,
+          "curated": 9.9
+        },
+        "halfWidth90": {
+          "all": 4,
+          "bulk": 4,
+          "curated": 5.9
+        }
+      },
+      {
+        "n": 700,
+        "items": {
+          "bulk": 412,
+          "curated": 288
+        },
+        "strataWithItems": 56,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 0,
+          "curated": 0
+        },
+        "halfWidth50": {
+          "all": 6.4,
+          "bulk": 6.4,
+          "curated": 9.5
+        },
+        "halfWidth90": {
+          "all": 3.8,
+          "bulk": 3.8,
+          "curated": 5.7
+        }
+      },
+      {
+        "n": 750,
+        "items": {
+          "bulk": 441,
+          "curated": 309
+        },
+        "strataWithItems": 56,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 0,
+          "curated": 0
+        },
+        "halfWidth50": {
+          "all": 6.2,
+          "bulk": 6.2,
+          "curated": 9.2
+        },
+        "halfWidth90": {
+          "all": 3.7,
+          "bulk": 3.7,
+          "curated": 5.5
+        }
+      },
+      {
+        "n": 800,
+        "items": {
+          "bulk": 471,
+          "curated": 329
+        },
+        "strataWithItems": 56,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 0,
+          "curated": 0
+        },
+        "halfWidth50": {
+          "all": 6,
+          "bulk": 6,
+          "curated": 8.9
+        },
+        "halfWidth90": {
+          "all": 3.6,
+          "bulk": 3.6,
+          "curated": 5.3
+        }
+      },
+      {
+        "n": 850,
+        "items": {
+          "bulk": 500,
+          "curated": 350
+        },
+        "strataWithItems": 56,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 0,
+          "curated": 0
+        },
+        "halfWidth50": {
+          "all": 5.8,
+          "bulk": 5.8,
+          "curated": 8.6
+        },
+        "halfWidth90": {
+          "all": 3.5,
+          "bulk": 3.5,
+          "curated": 5.2
+        }
+      }
+    ],
+    "sameItemsAs": {
+      "createdAt": "2026-12-24T02:12:08.923Z",
+      "files": [
+        {
+          "sha256": "ab96178985ac132d7c03a04374495446d0a9d397f11ca90987bf22794770b81e",
+          "file": "sample.csv"
+        },
+        {
+          "sha256": "91fb13571a515dd9c666e1d7336c75c11c86acfe2e387d6f23d8ab04c3d05c0f",
+          "file": "key.csv"
+        }
+      ],
+      "note": "the same claims, texts, sources and strata as first drawn; only the item numbers changed"
+    }
+  },
   "files": [
     {
-      "sha256": "ab96178985ac132d7c03a04374495446d0a9d397f11ca90987bf22794770b81e",
+      "sha256": "fe2fcdfbdab008af6efa4da5f925cbad68c70ebebbe1ec5d6c54b7f1f4f52f07",
       "file": "sample.csv"
     },
     {
-      "sha256": "91fb13571a515dd9c666e1d7336c75c11c86acfe2e387d6f23d8ab04c3d05c0f",
+      "sha256": "4db9c7e186866b7498cec4d9cec3ef2dc3d7ff9f5d3355233ce515f3dcb651e1",
       "file": "key.csv"
     }
   ]

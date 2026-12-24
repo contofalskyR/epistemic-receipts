@@ -13,6 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   ADJUDICATION_COLUMNS, BULK_ENRICHED, BULK_NOT_ENRICHED, AXES, CANNOT_JUDGE, KEY_COLUMNS, RARE_AXES, SINGLE_DESIGN, adjudicationRows, allocate, allocateParts, analyse, analyseSingle, bootstrap, cohenKappa, csvCell, disagreements, guardFormula,
   keyRecord, normaliseLabel, normaliseSupport, plannedHalfWidth, readAdjudication, readAnnotations, readCsv, readKey, render, renderSingle, rng, score, toCsv, type Annotation, type KeyRow, type PartCell,
+  drawRank, nestedOrder, planMargins, planTable, prefixDeviation, prefixState, sha256,
 } from "../../scripts/paper/annotation-lib";
 import { drawSample } from "../../scripts/paper/annotation-draw";
 
@@ -497,7 +498,7 @@ describe("one annotator, one pass", () => {
     expect(single.support.rates).toEqual(twin.support.rates);
     expect(analyseSingle(key4, one, 300, "same-seed")).toEqual(single); // reproducible from its seed
     // No agreement between annotators, no disagreement list, no adjudication: the design has none of them.
-    expect(Object.keys(single).sort()).toEqual(["answers", "comparison", "design", "enrichedBulkItems", "frames", "items", "keyItems", "replicates", "seed", "sourceAnswers", "support"]);
+    expect(Object.keys(single).sort()).toEqual(["answers", "comparison", "design", "enrichedBulkItems", "frames", "items", "keyItems", "planning", "replicates", "sample", "seed", "sourceAnswers", "support"]);
     expect(Object.keys(single.support).sort()).toEqual(["rates", "withSource", "withoutSource"]);
     expect(JSON.stringify(single)).not.toMatch(/kappa|adjudicat|disagree/i);
   });
@@ -553,21 +554,53 @@ describe("one annotator, one pass", () => {
     // --check: progress only. It writes nothing and prints nothing that depends on the dataset's labels.
     const checked = scoreCli(args(partial, "--check"));
     expect(checked.status).toBe(0);
-    expect(checked.text).toContain("items with a label: 3 of 4 (1 to go)");
+    expect(checked.text).toContain("items with a label: 3 of 4 (1 to go for the whole file)");
     expect(checked.text).toContain("with a label and no source_supports answer yet: 1 (items 3)");
     expect(checked.text).toContain("CANNOT_JUDGE without a note (the guidelines ask for one): 1 (items 4)");
+    expect(checked.text).toContain("items before item 4 without a label: 1 (items 2). The sample is the labelled rows from the first row down, so these need a label.");
     expect(checked.text).toContain("Nothing was compared with the dataset's labels and nothing was written.");
-    expect(checked.text).not.toMatch(/precision|recall|%/i);
+    expect(checked.text).not.toMatch(/precision|recall|agree|%/i); // with a gap not even the margins are printed
     expect(fs.existsSync(out)).toBe(false);
-    expect(scoreCli(args(done, "--check")).text).toContain("The file is complete. Commit it, then run the script without --check.");
+    const whole = scoreCli(args(done, "--check"));
+    expect(whole.text).toContain("Items 1 to 4 are complete: that is the whole file. When you stop, commit the file, then run the script without --check.");
+    expect(whole.text).toContain("What the first 4 of 4 items can show");
+    expect(whole.text).not.toMatch(/precision|recall|agree/i);
+    expect(fs.existsSync(out)).toBe(false);
     const misspelt = scoreCli(args(file("synthetic-misspelt.csv", [["syn-1", "settld", "yes", ""], ["syn-2", "", "", ""], ["syn-3", "", "", ""], ["syn-4", "", "", ""]]), "--check"));
     expect(misspelt.status).toBe(1);
     expect(misspelt.text).toContain('1 label(s) outside the vocabulary (row 2: "settld")');
 
-    // An unfinished file is not scored.
+    // A file with a gap, or with a labelled row that lacks its answer about the source, is not scored.
     const early = scoreCli(args(partial));
     expect(early.status).toBe(1);
-    expect(early.text).toContain("1 item(s) have no label yet (syn-2)");
+    expect(early.text).toContain("1 item(s) before item 4 have no label yet (items 2); the sample is the labelled rows from the first row down");
+    expect(early.text).toContain("1 item(s) with a label and a source have no source_supports answer yet (items 3)");
+    expect(fs.existsSync(out)).toBe(false);
+    const none = scoreCli(args(file("synthetic-empty.csv", [["syn-1", "", "", ""], ["syn-2", "", "", ""], ["syn-3", "", "", ""], ["syn-4", "", "", ""]])));
+    expect(none.status).toBe(1);
+    expect(none.text).toContain("no item has a label yet");
+
+    // The annotator may stop after any item: the labelled rows from the first row down are the sample.
+    const stopped = file("synthetic-stopped.csv", [["syn-1", "settled", "yes", ""], ["syn-2", "recorded", "no", ""], ["syn-3", "", "", ""], ["syn-4", "", "", ""]]);
+    const stoppedCheck = scoreCli(args(stopped, "--check"));
+    expect(stoppedCheck.text).toContain("Items 1 to 2 are complete. You can stop here or go on: the labelled rows are the sample. Decide from the margins above, not from a score. When you stop, commit the file");
+    expect(stoppedCheck.text).toContain("What the first 2 of 4 items can show");
+    expect(stoppedCheck.text).toContain("| Bulk records | 2 | 1 of 2 | 100 of 110 |");
+    expect(stoppedCheck.text).not.toMatch(/precision|recall|agree/i);
+    const planned = scoreCli(["--plan", "2", "--key", keyFile]);
+    expect(planned.status).toBe(0);
+    expect(planned.text).toContain("| Bulk records | 2 | 1 of 2 | 100 of 110 |");
+    expect(scoreCli(["--plan", "5", "--key", keyFile]).text).toContain("--plan takes a number of items from 1 to 4");
+    const out3 = path.join(dir, "out3");
+    const half = scoreCli(["--labels", stopped, "--key", keyFile, "--out", out3, "--replicates", "50"]);
+    expect(half.status).toBe(0);
+    expect(half.text).toContain("design: one annotator, one pass; items labelled: 2 of 4");
+    const halfReport = fs.readFileSync(path.join(out3, "results.md"), "utf8");
+    expect(halfReport).toContain("**Sample: 2 of the 4 items, items 1 to 2.** The annotator stopped there; labels given after this score would not be blind to it.");
+    expect(halfReport).toContain("The annotator labelled items 1 to 2 and stopped there, so the sample is those 2 items.");
+    expect(halfReport).toContain("Strata without a labelled item are not represented in any weighted figure: 1 of the 2 strata of the bulk records (10 of 110 claims).");
+    expect(halfReport).not.toContain("**Incomplete:**");
+    expect(JSON.parse(fs.readFileSync(path.join(out3, "results.json"), "utf8")).sample).toEqual({ labelled: 2, of: 4, lastItem: 2, prefix: true, gaps: 0 });
     expect(fs.existsSync(out)).toBe(false);
 
     // The finished file.
@@ -604,13 +637,181 @@ describe("one annotator, one pass", () => {
     // An unfinished file can be scored when asked; the report says what that means.
     const out2 = path.join(dir, "out2");
     expect(scoreCli(["--labels", partial, "--key", keyFile, "--out", out2, "--replicates", "50", "--allow-incomplete"]).status).toBe(0);
-    expect(fs.readFileSync(path.join(out2, "results.md"), "utf8")).toContain("**Incomplete:** 3 of 4 items are labelled.");
+    const gappy = fs.readFileSync(path.join(out2, "results.md"), "utf8");
+    expect(gappy).toContain("**Incomplete:** 1 item(s) before item 4 have no label and 1 labelled item(s) have no answer about their source.");
+    expect(gappy).toContain("**The labelled items are not a prefix of the file:** 1 item(s) before item 4 have no label.");
 
     // sample.csv itself is never the labels file.
     fs.writeFileSync(path.join(dir, "sample.csv"), fs.readFileSync(done));
     const itself = scoreCli(["--labels", path.join(dir, "sample.csv"), "--key", keyFile, "--out", out2]);
     expect(itself.status).toBe(1);
     expect(itself.text).toContain("Fill in a copy");
+  });
+});
+
+// ── The nested order and the labelled prefix ────────────────────────────────────
+
+describe("nested order", () => {
+  type Row = { claimId: string; stratum: string; frame: string };
+  const make = (sizes: Record<string, Record<string, number>>): Row[] =>
+    Object.entries(sizes).flatMap(([frame, strata]) => Object.entries(strata).flatMap(([stratum, n]) => Array.from({ length: n }, (_x, i) => ({ claimId: `${frame}-${stratum}-${i}`, stratum: `${frame}: ${stratum}`, frame }))));
+  const count = <T,>(xs: readonly T[], f: (x: T) => boolean) => xs.filter(f).length;
+  /** Every property the order promises, for one set of rows. */
+  function holds(rows: Row[], seed: string) {
+    const order = nestedOrder(rows, seed), n = rows.length;
+    expect(order).toHaveLength(n);
+    expect(new Set(order.map((r) => r.claimId)).size).toBe(n);
+    const frames = [...new Set(rows.map((r) => r.frame))], strata = [...new Set(rows.map((r) => r.stratum))];
+    // Within a stratum: the order of the draw, so its first k items are the k a smaller draw would have taken.
+    for (const h of strata) {
+      const mine = order.filter((r) => r.stratum === h).map((r) => r.claimId);
+      expect(mine).toEqual([...mine].sort((a, b) => (drawRank(a, seed) < drawRank(b, seed) ? -1 : 1)));
+    }
+    // Within a part: the items run along the line of (2j − 1) / (2n) positions without ever stepping back.
+    for (const f of frames) {
+      const part = order.filter((r) => r.frame === f), seen = new Map<string, number>();
+      let last = 0;
+      for (const r of part) {
+        const j = (seen.get(r.stratum) ?? 0) + 1, size = count(rows, (x) => x.stratum === r.stratum);
+        seen.set(r.stratum, j);
+        const position = (2 * j - 1) / (2 * size);
+        expect(position).toBeGreaterThanOrEqual(last - 1e-12);
+        last = position;
+      }
+    }
+    // Every prefix holds each part's share rounded to the nearest whole number.
+    for (let m = 1; m <= n; m++) for (const f of frames) expect(Math.abs(count(order.slice(0, m), (r) => r.frame === f) - (m * count(rows, (r) => r.frame === f)) / n)).toBeLessThanOrEqual(0.5 + 1e-9);
+    return order;
+  }
+
+  it("keeps the draw's order within a stratum and holds the parts and strata in proportion in every prefix", () => {
+    const rows = make({ bulk: { A: 6, B: 3, C: 1 }, curated: { D: 4, E: 2 } });
+    const order = holds(rows, "seed-1");
+    expect(nestedOrder(rows, "seed-1")).toEqual(order);                 // the same for the same seed
+    expect(nestedOrder([...rows].reverse(), "seed-1")).toEqual(order);  // and whatever order the rows come in
+    expect(nestedOrder(rows, "seed-2").map((r) => r.claimId)).not.toEqual(order.map((r) => r.claimId));
+    // The first 8 of 16: 5 bulk and 3 curated; of the bulk part A 3 of 6, B 1 or 2 of 3; C, with one item, stands at 1/2.
+    const first = order.slice(0, 8);
+    expect([count(first, (r) => r.frame === "bulk"), count(first, (r) => r.frame === "curated")]).toEqual([5, 3]);
+    expect(count(first, (r) => r.stratum === "bulk: A")).toBe(3);
+    expect(count(first, (r) => r.stratum === "curated: D")).toBe(2);
+    expect(count(first, (r) => r.stratum === "curated: E")).toBe(1);
+  });
+
+  it("holds for allocations of any shape", () => {
+    const next = rng("nested shapes");
+    for (let round = 0; round < 25; round++) {
+      const part = () => Object.fromEntries(Array.from({ length: 1 + Math.floor(next() * 12) }, (_x, i) => [`S${i}`, 1 + Math.floor(next() * next() * 40)]));
+      holds(make({ bulk: part(), curated: part() }), `seed-${round}`);
+    }
+    holds(make({ only: { A: 5 } }), "one part, one stratum");
+  });
+
+  it("refuses a claim that occurs twice and a stratum that runs across parts", () => {
+    expect(() => nestedOrder([{ claimId: "a", stratum: "s", frame: "bulk" }, { claimId: "a", stratum: "s", frame: "bulk" }], "x")).toThrow(/occurs twice/);
+    expect(() => nestedOrder([{ claimId: "a", stratum: "s", frame: "bulk" }, { claimId: "b", stratum: "s", frame: "curated" }], "x")).toThrow(/runs across parts/);
+  });
+
+  it("measures how far any prefix is from proportional", () => {
+    const rows = make({ bulk: { A: 6, B: 3, C: 1 }, curated: { D: 4, E: 2 } });
+    const key = nestedOrder(rows, "seed-1").map((r, i): KeyRow => ({ ...key4[0], item: i + 1, claimId: r.claimId, frame: r.frame, stratum: r.stratum, modelLabel: r.stratum.endsWith("A") || r.stratum.endsWith("D") ? "SETTLED" : "RECORDED" }));
+    const d = prefixDeviation(key);
+    expect(d.frame).toBeLessThanOrEqual(0.5 + 1e-9);
+    expect(d.stratum).toBeLessThan(1.5);
+    // Items in a block by part are as far from proportional as an order can be.
+    const blocked = [...key].sort((a, b) => (a.frame < b.frame ? -1 : a.frame > b.frame ? 1 : a.item - b.item)).map((k, i) => ({ ...k, item: i + 1 }));
+    expect(prefixDeviation(blocked).frame).toBeCloseTo(10 * 6 / 16, 9); // after the 10 bulk items, 3.75 curated items are due
+  });
+});
+
+describe("the labelled prefix as the sample", () => {
+  it("says where the annotator stands: the last labelled item, the gaps before it, the missing answers about a source", () => {
+    expect(prefixState(key4, labels(["SETTLED", "SETTLED", "RECORDED", "RECORDED"]))).toEqual({ items: 4, labelled: 4, last: 4, gaps: [], noSourceAnswer: [] });
+    const two = new Map([...labels(["SETTLED", "SETTLED", "", ""])].slice(0, 2));
+    expect(prefixState(key4, two)).toEqual({ items: 4, labelled: 2, last: 2, gaps: [], noSourceAnswer: [] });
+    const gap = new Map([...labels(["SETTLED", "", "RECORDED", ""], ["YES", "", "", ""])].filter(([id]) => id === "syn-1" || id === "syn-3"));
+    expect(prefixState(key4, gap)).toEqual({ items: 4, labelled: 2, last: 3, gaps: [2], noSourceAnswer: [3] });
+    expect(prefixState(key4, new Map())).toEqual({ items: 4, labelled: 0, last: 0, gaps: [], noSourceAnswer: [] });
+    expect(() => prefixState(key4.map((k) => ({ ...k, item: k.item + 1 })), two)).toThrow(/not numbered 1 to 4/);
+  });
+
+  it("gives the margins a prefix allows from the design alone", () => {
+    const plan = planMargins(key4, key4.slice(0, 2));
+    expect(plan.map((m) => m.set)).toEqual(["all", "bulk", "bulk: RECORDED", "bulk: SETTLED"]);
+    const half = plannedHalfWidth([{ size: 100, n: 2 }], 0.5)!;
+    expect(plan[0]).toMatchObject({ items: 2, strata: 2, strataWithItems: 1, claims: 110, claimsCovered: 100 });
+    expect(plan[0].halfWidth50).toBeCloseTo(half, 12);
+    expect(plan[0].halfWidth90).toBeCloseTo(plannedHalfWidth([{ size: 100, n: 2 }], 0.9)!, 12);
+    expect(plan[2]).toMatchObject({ frame: "bulk", axis: "RECORDED", items: 0, strataWithItems: 0, claimsCovered: 0, halfWidth50: null, halfWidth90: null });
+    expect(plan[3]).toMatchObject({ frame: "bulk", axis: "SETTLED", items: 2, strata: 1, claims: 100, claimsCovered: 100 });
+    // More items, narrower margin; every stratum taken whole, no margin left.
+    const all = planMargins(key4, key4);
+    expect(all[0].halfWidth50!).toBeLessThan(plan[0].halfWidth50!);
+    const census = key4.map((k) => ({ ...k, stratumSize: 2 }));
+    expect(planMargins(census, census)[0].halfWidth50).toBeCloseTo(0, 12);
+    const table = planTable(plan).join("\n");
+    expect(table).toContain("| All items | 2 | 1 of 2 | 100 of 110 |");
+    expect(table).toContain("| Bulk records: claims the dataset labels RECORDED | 0 | 0 of 1 | 0 of 10 | n/a | n/a |");
+  });
+
+  it("weights a prefix as the stratified sample it is, and says what it leaves out", () => {
+    const two = new Map([...labels(["SETTLED", "RECORDED", "", ""], ["YES", "NO", "", ""])].slice(0, 2));
+    const study = analyseSingle(key4, two, 50, "t");
+    expect(study.sample).toEqual({ labelled: 2, of: 4, lastItem: 2, prefix: true, gaps: 0 });
+    expect(study.comparison[0]).toMatchObject({ judged: 2 });
+    expect(study.comparison[0].accuracy).toBeCloseTo(0.5, 12); // each of the two items stands for 50 of the 100 claims of S
+    expect(study.planning[0]).toMatchObject({ set: "all", items: 2, strataWithItems: 1, claimsCovered: 100 });
+    const text = renderSingle(study);
+    expect(text).toContain("## 0. The sample");
+    expect(text).toContain("The annotator labelled items 1 to 2 and stopped there, so the sample is those 2 items.");
+    expect(text).toContain("Strata without a labelled item are not represented in any weighted figure: 1 of the 2 strata of the bulk records (10 of 110 claims).");
+    expect(text).not.toMatch(/κ|kappa|Cohen|adjudicated/i);
+    const whole = renderSingle(analyseSingle(key4, labels(["SETTLED", "RECORDED", "RECORDED", "RECORDED"]), 50, "t"));
+    expect(whole).toContain("Every one of the 4 items is labelled: the sample is the whole draw.");
+    expect(whole).not.toContain("Strata without a labelled item");
+    const gap = new Map([...labels(["SETTLED", "", "RECORDED", ""])].filter(([id]) => id === "syn-1" || id === "syn-3"));
+    const gappy = analyseSingle(key4, gap, 50, "t");
+    expect(gappy.sample).toEqual({ labelled: 2, of: 4, lastItem: 3, prefix: false, gaps: 1 });
+    expect(renderSingle(gappy)).toContain("**The labelled items are not a prefix of the file:** 1 item(s) before item 3 have no label.");
+  });
+});
+
+describe("the committed sample (docs/paper/annotation)", () => {
+  const dir = path.join(ROOT, "docs/paper/annotation");
+  const manifest = JSON.parse(fs.readFileSync(path.join(dir, "sample-manifest.json"), "utf8"));
+  const key = readKey(path.join(dir, "key.csv"));
+  const sample = readCsv(path.join(dir, "sample.csv"), ["item", "claim_id", "annotator_label", "source_supports", "notes"]);
+
+  it("is numbered in the nested order of its seed, and the annotator's file follows the key", () => {
+    expect(key.map((k) => k.item)).toEqual(Array.from({ length: key.length }, (_x, i) => i + 1));
+    expect(nestedOrder(key, manifest.options.seed).map((k) => k.item)).toEqual(key.map((k) => k.item));
+    expect(sample.map((r) => [Number(r.item), r.claim_id])).toEqual(key.map((k) => [k.item, k.claimId]));
+    expect(key).toHaveLength(manifest.items);
+  });
+
+  it("carries no answer: the labels go into a copy", () => {
+    expect(sample.filter((r) => `${r.annotator_label}${r.source_supports}${r.notes}`.trim() !== "")).toEqual([]);
+    expect(Object.keys(sample[0])).not.toContain("pipeline");
+    expect(Object.keys(sample[0]).some((c) => /label|stratum|axis/i.test(c) && c !== "annotator_label")).toBe(false);
+  });
+
+  it("matches its manifest: checksums, the allocation, the deviation of every prefix and what each prefix holds", () => {
+    for (const f of manifest.files as { sha256: string; file: string }[]) expect(sha256(path.join(dir, f.file))).toBe(f.sha256);
+    for (const p of manifest.strata as { stratum: string; n: number; size: number }[]) {
+      expect(key.filter((k) => k.stratum === p.stratum)).toHaveLength(p.n);
+      if (p.n) expect(key.find((k) => k.stratum === p.stratum)!.stratumSize).toBe(p.size);
+    }
+    const d = prefixDeviation(key), round = (x: number) => Math.round(x * 100) / 100;
+    expect(manifest.order.maxDeviationFromProportional).toMatchObject({ stratum: round(d.stratum), part: round(d.frame), label: round(d.label) });
+    expect(d.frame).toBeLessThanOrEqual(0.5 + 1e-9); // each part's share of every prefix, rounded to the nearest item
+    expect(d.stratum).toBeLessThan(2);
+    for (const row of manifest.order.prefixes as { n: number; items: Record<string, number>; strataWithItems: number; halfWidth50: Record<string, number | null> }[]) {
+      const first = key.slice(0, row.n), plan = planMargins(key, first);
+      for (const [part, items] of Object.entries(row.items)) expect(first.filter((k) => k.frame === part)).toHaveLength(items);
+      expect(new Set(first.map((k) => k.stratum)).size).toBe(row.strataWithItems);
+      for (const m of plan.filter((x) => x.axis === null)) expect(row.halfWidth50[m.set]).toBeCloseTo(100 * m.halfWidth50!, 1);
+    }
+    expect((manifest.order.prefixes as { n: number }[]).at(-1)!.n).toBe(key.length);
   });
 });
 
@@ -654,6 +855,11 @@ describe.skipIf(!duckdb)("drawSample and the whole run, on a synthetic export", 
     expect(d.key.filter((k) => k.frame === "curated")).toHaveLength(40);
     expect(d.sample.map((s) => s.item)).toEqual(Array.from({ length: 120 }, (_x, i) => i + 1));
     expect(new Set(d.sample.map((s) => s.claimId)).size).toBe(120);
+    // The items are numbered in the nested order: the sample file and the key follow it, and every prefix holds the two parts in proportion.
+    expect(d.key.map((k) => [k.item, k.claimId])).toEqual(d.sample.map((s) => [s.item, s.claimId]));
+    expect(nestedOrder(d.key, base.seed).map((k) => k.claimId)).toEqual(d.key.map((k) => k.claimId));
+    expect(prefixDeviation(d.key).frame).toBeLessThanOrEqual(0.5 + 1e-9);
+    expect(d.key.slice(0, 60).filter((k) => k.frame === "curated")).toHaveLength(20);
     expect(d.frame).toMatchObject({ claims: 2000, labelled: 1960 });
     expect(d.excluded).toEqual({ noLabel: 40, reviewedByPerson: 2, guidelineExamples: 0 });
     expect(d.frame.inFrame).toBe(1958);

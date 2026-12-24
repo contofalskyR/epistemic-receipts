@@ -11,6 +11,10 @@
  * Both compute the comparison with the dataset's label and the source shares with the same two functions
  * (compareWithDataset, supportRate). annotation-sample.ts uses the allocation and the file helpers.
  *
+ * The items are numbered in a nested order (nestedOrder; owner, 2026-12-23): the first m items are a stratified
+ * sample for every m. The annotator works down the file and stops where he decides; the labelled prefix is the
+ * sample (prefixState), and planMargins says what a prefix of that size can show before any label is compared.
+ *
  * Nothing here assigns a label. The labels come from the annotator files and, with two annotators, the adjudication file.
  */
 import * as crypto from "crypto";
@@ -116,6 +120,112 @@ export function plannedHalfWidth(strata: readonly { size: number; n: number }[],
   if (!total || strata.some((h) => h.n < 1)) return null;
   const variance = strata.reduce((s, h) => s + (h.size / total) ** 2 * ((p * (1 - p)) / h.n) * (1 - h.n / h.size), 0);
   return 1.96 * Math.sqrt(variance);
+}
+
+// ── Nested order ──────────────────────────────────────────────────────────────
+
+const md5 = (s: string) => crypto.createHash("md5").update(s).digest("hex");
+
+/** The order in which annotation-draw.ts takes the claims of a stratum: by md5 of "id|seed", then by id. */
+export const drawRank = (claimId: string, seed: string) => md5(`${claimId}|${seed}`);
+
+/**
+ * The order in which the items of the sample are numbered, such that every prefix is itself a stratified sample
+ * with the allocation of the whole sample scaled down (owner, 2026-12-23). Two steps:
+ *   1. Within each part of the sample (bulk, curated). Within a stratum the items keep the order of the draw
+ *      (drawRank), so the first k items of a stratum are the k claims a draw of k from that stratum would have
+ *      taken. The j-th of a stratum's n items stands at (2j − 1) / (2n) on a line from 0 to 1, and the items of the
+ *      part are taken along that line. The first p items of a part are then the part's allocation scaled down to
+ *      p by the Webster (Sainte-Laguë) divisor rule: every stratum's share is rounded to the nearest whole number
+ *      at one common scale. Where many strata round the same way at once (all strata with one item stand at 1/2),
+ *      a stratum's count differs from its exact share of p by more than a half; prefixDeviation measures it.
+ *   2. The parts are merged the same way: the p-th of a part's items stands at (2p − 1) / (2 × items of the part).
+ *      The first m items of the file then hold of each part its share of m rounded to the nearest whole number.
+ * Positions are compared as exact fractions. Items on the same position are ordered by a hash of the seed, the
+ * name of the stratum (or part) and the rank: it depends on the design alone, not on which claims were drawn and
+ * not on any label.
+ */
+export function nestedOrder<T extends { claimId: string; stratum: string; frame: string }>(rows: readonly T[], seed: string): T[] {
+  if (new Set(rows.map((r) => r.claimId)).size !== rows.length) throw new Error("nestedOrder: a claim id occurs twice");
+  type Placed = { row: T; num: number; den: number; tie: string; name: string };
+  const groups = (xs: readonly T[], by: (r: T) => string) => { const m = new Map<string, T[]>(); for (const r of xs) { if (!m.has(by(r))) m.set(by(r), []); m.get(by(r))!.push(r); } return m; };
+  const along = (placed: Placed[]) => placed.sort((a, b) => a.num * b.den - b.num * a.den || (a.tie < b.tie ? -1 : a.tie > b.tie ? 1 : a.name < b.name ? -1 : a.name > b.name ? 1 : 0)).map((x) => x.row);
+  const place = (ordered: readonly T[], name: string): Placed[] => ordered.map((row, i) => ({ row, num: 2 * i + 1, den: 2 * ordered.length, tie: md5(`${seed}|nested|${name}|${i + 1}`), name }));
+  const byDraw = (mine: readonly T[]) => mine.map((row) => ({ row, rk: drawRank(row.claimId, seed) })).sort((a, b) => (a.rk < b.rk ? -1 : a.rk > b.rk ? 1 : a.row.claimId < b.row.claimId ? -1 : 1)).map((x) => x.row);
+  const parts = [...groups(rows, (r) => r.frame)].map(([frame, inPart]) => {
+    for (const [stratum, mine] of groups(inPart, (r) => r.stratum)) if (rows.some((r) => r.stratum === stratum && r.frame !== frame)) throw new Error(`nestedOrder: stratum "${stratum}" (${mine.length} items) runs across parts`);
+    return place(along([...groups(inPart, (r) => r.stratum)].flatMap(([stratum, mine]) => place(byDraw(mine), stratum))), frame);
+  });
+  return along(parts.flat());
+}
+
+/**
+ * What a set of labelled items can show, from the design alone: for a part of the sample (or one status value in a
+ * part), the labelled items, how many of its strata and claims they cover, and the half-width of a 95 % interval
+ * for a share, at the worst case (a share of 50 %) and at 90 %. No label enters, so the figures may be read while
+ * labelling and used to decide where to stop.
+ */
+export type PlanMargin = { set: string; frame: string | null; axis: string | null; items: number; strata: number; strataWithItems: number; claims: number; claimsCovered: number; halfWidth50: number | null; halfWidth90: number | null };
+
+export function planMargins(key: readonly KeyRow[], labelled: readonly KeyRow[]): PlanMargin[] {
+  const strata = new Map<string, { frame: string; axis: string; size: number; n: number }>();
+  for (const k of key) if (!strata.has(k.stratum)) strata.set(k.stratum, { frame: k.frame, axis: k.modelLabel, size: k.stratumSize, n: 0 });
+  for (const k of labelled) strata.get(k.stratum)!.n += 1;
+  const all = [...strata.values()];
+  const row = (set: string, frame: string | null, axis: string | null): PlanMargin => {
+    const mine = all.filter((h) => (frame === null || h.frame === frame) && (axis === null || h.axis === axis));
+    const covered = mine.filter((h) => h.n > 0);
+    const sum = (hs: typeof mine, f: (h: (typeof mine)[number]) => number) => hs.reduce((s, h) => s + f(h), 0);
+    return {
+      set, frame, axis, items: sum(mine, (h) => h.n), strata: mine.length, strataWithItems: covered.length, claims: sum(mine, (h) => h.size), claimsCovered: sum(covered, (h) => h.size),
+      halfWidth50: covered.length ? plannedHalfWidth(covered, 0.5) : null, halfWidth90: covered.length ? plannedHalfWidth(covered, 0.9) : null,
+    };
+  };
+  const frames = [...new Set(all.map((h) => h.frame))].sort();
+  return [
+    row("all", null, null),
+    ...frames.map((f) => row(f, f, null)),
+    ...frames.flatMap((f) => AXES.filter((a) => all.some((h) => h.frame === f && h.axis === a)).map((a) => row(`${f}: ${a}`, f, a))),
+  ];
+}
+
+/**
+ * How far any prefix of the numbered items is from holding each group in proportion: the largest
+ * |items of the group among the first m − m × (items of the group) / (items in all)| over every m, in items, for
+ * the strata, the parts of the sample and the dataset's labels. A check on nestedOrder; it reads no annotation.
+ */
+export function prefixDeviation(key: readonly KeyRow[]): { stratum: number; frame: number; label: number } {
+  const items = [...key].sort((a, b) => a.item - b.item), n = items.length;
+  const worst = (group: (k: KeyRow) => string) => {
+    const totals = new Map<string, number>(), seen = new Map<string, number>();
+    for (const k of items) totals.set(group(k), (totals.get(group(k)) ?? 0) + 1);
+    let max = 0;
+    items.forEach((k, i) => {
+      seen.set(group(k), (seen.get(group(k)) ?? 0) + 1);
+      for (const [g, total] of totals) max = Math.max(max, Math.abs((seen.get(g) ?? 0) - ((i + 1) * total) / n));
+    });
+    return max;
+  };
+  return { stratum: worst((k) => k.stratum), frame: worst((k) => k.frame), label: worst((k) => k.modelLabel) };
+}
+
+/**
+ * Where the annotator stands in the file. The sample is the labelled prefix: items 1 to `last`, each with a label
+ * and, where the item lists a source, an answer about it. `gaps` are items before the last labelled one that have
+ * no label; `noSourceAnswer` are labelled items that list a source and have no answer about it.
+ */
+export type PrefixState = { items: number; labelled: number; last: number; gaps: number[]; noSourceAnswer: number[] };
+
+export function prefixState(key: readonly KeyRow[], labels: ReadonlyMap<string, Annotation>): PrefixState {
+  const items = [...key].sort((a, b) => a.item - b.item);
+  items.forEach((k, i) => { if (k.item !== i + 1) throw new Error(`the key's items are not numbered 1 to ${key.length} (item ${k.item} stands at place ${i + 1})`); });
+  const has = (k: KeyRow) => labels.has(k.claimId);
+  const last = items.reduce((m, k) => (has(k) ? k.item : m), 0);
+  return {
+    items: key.length, labelled: items.filter(has).length, last,
+    gaps: items.filter((k) => k.item < last && !has(k)).map((k) => k.item),
+    noSourceAnswer: items.filter((k) => has(k) && k.sourcesTotal > 0 && labels.get(k.claimId)!.supports === "").map((k) => k.item),
+  };
 }
 
 // ── CSV ───────────────────────────────────────────────────────────────────────
@@ -554,6 +664,10 @@ export const SINGLE_DESIGN = "one annotator, one pass";
 export type SingleStudy = {
   design: typeof SINGLE_DESIGN;
   keyItems: number; items: number; replicates: number; seed: string; frames: string[];
+  /** The labelled items as a sample: `prefix` is true when they are items 1 to `lastItem` without a gap. */
+  sample: { labelled: number; of: number; lastItem: number; prefix: boolean; gaps: number };
+  /** What a sample of this size can show, from the design alone (planMargins). */
+  planning: PlanMargin[];
   /** Items of the bulk part that are marked enrichedTrajectory. When there are any, the bulk part is also reported without them and for them alone. */
   enrichedBulkItems: number;
   answers: { label: string; items: number }[];
@@ -565,8 +679,11 @@ export type SingleStudy = {
 /**
  * The analysis for one annotator: the dataset's label against that person's label (precision and recall per status
  * value, overall agreement, the count matrix) and the share of claims whose listed source supports them, for all
- * items and for each part of the sample. Items the annotator has not labelled are left out; CANNOT_JUDGE is counted
- * and left out of the comparison. Same weighting, same bootstrap and same seeds as the two-annotator analysis.
+ * items and for each part of the sample. The labelled items are the sample: an item stands for the claims of its
+ * stratum divided by the labelled (or judged) items of that stratum, so a prefix of the nested order is weighted
+ * as the stratified sample it is. A stratum with no labelled item is not represented; `planning` counts them.
+ * CANNOT_JUDGE is counted and left out of the comparison. Same weighting, same bootstrap and same seeds as the
+ * two-annotator analysis.
  */
 export function analyseSingle(key: readonly KeyRow[], labels: Map<string, Annotation>, replicates = 2000, seed = "er-annotation-2026"): SingleStudy {
   const frames = [...new Set(key.map((k) => k.frame))].sort();
@@ -576,8 +693,11 @@ export function analyseSingle(key: readonly KeyRow[], labels: Map<string, Annota
   const supports = (k: KeyRow) => labels.get(k.claimId)!.supports;
   const tally = (values: readonly string[], order: readonly string[]) => order.map((v) => ({ v, items: values.filter((x) => x === v).length }));
   const withSource = labelled.filter((k) => k.sourcesTotal > 0).length;
+  const state = prefixState(key, labels);
   return {
     design: SINGLE_DESIGN, keyItems: key.length, items: labelled.length, replicates, seed, frames, enrichedBulkItems,
+    sample: { labelled: state.labelled, of: state.items, lastItem: state.last, prefix: state.gaps.length === 0, gaps: state.gaps.length },
+    planning: planMargins(key, labelled),
     answers: tally(labelled.map(label), LABELS).map(({ v, items }) => ({ label: v, items })),
     sourceAnswers: tally(labelled.filter((k) => k.sourcesTotal > 0).map(supports), [...SUPPORT, ""]).map(({ v, items }) => ({ answer: v, items })),
     comparison: sets.map((d) => compareWithDataset(d.set, rowsOf(d), label, replicates, seed)),
@@ -644,11 +764,41 @@ export function render(study: Study, banner: readonly string[] = []): string {
   return out.join("\n");
 }
 
+const points = (x: number | null) => (x === null ? "n/a" : `±${(100 * x).toFixed(1)}`);
+const whole = (n: number) => n.toLocaleString("en-US");
+
+/** The lines of a table of planning margins: one row per part, then one per status value in each part. */
+export function planTable(planning: readonly PlanMargin[]): string[] {
+  const name = (m: PlanMargin) => (m.axis === null ? setName(m.set) : `${setName(m.frame!)}: claims the dataset labels ${m.axis}`);
+  return [
+    "| Set | Items | Strata with an item | Claims those strata hold | ± points, share of 50 % | ± points, share of 90 % |", "|---|---:|---:|---:|---:|---:|",
+    ...planning.map((m) => `| ${name(m)} | ${m.items} | ${m.strataWithItems} of ${m.strata} | ${whole(m.claimsCovered)} of ${whole(m.claims)} | ${points(m.halfWidth50)} | ${points(m.halfWidth90)} |`),
+  ];
+}
+
+/** The part of the report that says what the sample is: the labelled prefix, what it covers and how wide its intervals can be. */
+function sampleSection(study: SingleStudy): string[] {
+  const s = study.sample, out: string[] = ["## 0. The sample", ""];
+  if (s.prefix) {
+    out.push(s.labelled === s.of
+      ? `Every one of the ${s.of} items is labelled: the sample is the whole draw.`
+      : `The items are numbered in a nested order: the first m items are a stratified sample for every m, with the allocation of the whole draw scaled down (\`sample-manifest.json\`, \`order\`). The annotator labelled items 1 to ${s.lastItem} and stopped there, so the sample is those ${s.labelled} items. An item stands for the claims of its stratum divided by the labelled items of that stratum.`, "");
+  } else {
+    out.push(`**The labelled items are not a prefix of the file:** ${s.gaps} item(s) before item ${s.lastItem} have no label. The figures below weight the ${s.labelled} labelled items to their strata all the same; they are not the stratified sample the nested order gives.`, "");
+  }
+  const empty = study.planning.filter((m) => m.axis === null && m.frame !== null && m.strataWithItems < m.strata);
+  if (empty.length) out.push(`Strata without a labelled item are not represented in any weighted figure: ${empty.map((m) => `${m.strata - m.strataWithItems} of the ${m.strata} strata of the ${setName(m.set).toLowerCase()} (${whole(m.claims - m.claimsCovered)} of ${whole(m.claims)} claims)`).join("; ")}.`, "");
+  out.push("What a sample of this size can show, from the design alone: the half-width of a 95 % interval for a share, in percentage points, if the share were 50 % in every stratum (the widest case) and if it were 90 %. The intervals in sections 2 and 3 are the ones estimated from the labels; a status value in one part has few items and a wide interval.", "",
+    ...planTable(study.planning), "");
+  return out;
+}
+
 /** The Markdown report of the one-annotator study. `banner` lines go first (inputs, warnings). It names no measure of agreement between annotators, because there is none. */
 export function renderSingle(study: SingleStudy, banner: readonly string[] = []): string {
   const out: string[] = ["# Annotation study: results", "", ...banner, ""];
   out.push(`Design: ${study.design}. One person labelled every item once. There is no second annotator and no adjudication, so this report has no measure of agreement between annotators; it compares the dataset's label with that one person's label.`, "",
-    `Items labelled: ${study.items} of ${study.keyItems}. Intervals are 95 % percentile intervals from ${study.replicates} bootstrap replicates that resample items within their sampling stratum (seed \`${study.seed}\`). They cover the error of sampling; they do not cover the annotator's own errors.`, "");
+    `Items labelled: ${study.items} of ${study.keyItems}. Intervals are 95 % percentile intervals from ${study.replicates} bootstrap replicates that resample items within their sampling stratum (seed \`${study.seed}\`). They cover the error of sampling; they do not cover the annotator's own errors.`, "",
+    ...sampleSection(study));
   if (study.enrichedBulkItems > 0) {
     out.push(`${study.enrichedBulkItems} of the bulk items are enriched claims: claims of bulk importers for which a language model drafted a per-claim script (\`enrichedTrajectory\` in the release, \`enriched_trajectory\` in the key). Every table reports the bulk part with them, without them and for them alone. In the two subsets an item counts for the claims of its own kind in its sampling stratum.`, "");
   }

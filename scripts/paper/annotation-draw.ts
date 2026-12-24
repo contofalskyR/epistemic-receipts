@@ -12,6 +12,8 @@
  * in each stratum, so that kappa.ts can report the bulk part with and without them.
  * Within a stratum the claims are ordered by md5(id | seed) and the first n are taken, so the same export, seed and
  * options give the same sample.
+ * The items are numbered in the nested order of annotation-lib.ts (nestedOrder; owner, 2026-12-23): the first m
+ * items are a stratified sample for every m, so the annotator can work down the file and stop at a size he decides.
  *
  * Allocation (owner, 2026-12-23): within each part proportional to the square root of the stratum size, at least
  * `floor` items per stratum (or the whole stratum), and for each of the rare status values (RARE_AXES) at least
@@ -19,7 +21,7 @@
  */
 import * as path from "path";
 import { DuckDBInstance } from "@duckdb/node-api";
-import { allocateParts, RARE_AXES, type GroupMinimum, type KeyRow } from "./annotation-lib";
+import { allocateParts, nestedOrder, RARE_AXES, type GroupMinimum, type KeyRow } from "./annotation-lib";
 
 export type DrawOptions = {
   n: number;                      // items in all
@@ -91,7 +93,7 @@ export async function drawSample(dir: string, o: DrawOptions): Promise<Draw> {
   if (drawn.length) await c.run(`INSERT INTO alloc VALUES ${drawn.map((p) => `(${lit(p.stratum)}, ${p.n}, ${p.size}, ${p.enriched})`).join(", ")}`);
   await c.run(`
     CREATE TEMP TABLE picked AS
-    SELECT row_number() OVER (ORDER BY md5(${lit(o.seed)} || '|order|' || id), id) AS item, *
+    SELECT *
     FROM (SELECT f.*, a.n AS stratumSample, a.size AS stratumSize, a.enrichedClaims AS stratumEnriched, row_number() OVER (PARTITION BY f.stratum ORDER BY f.rk, f.id) AS rn FROM frame f JOIN alloc a USING (stratum))
     WHERE rn <= stratumSample`);
 
@@ -105,13 +107,26 @@ export async function drawSample(dir: string, o: DrawOptions): Promise<Draw> {
     urls.get(String(claimId))!.push(String(url));
   }
 
-  const sample: SampleRow[] = [], key: KeyRow[] = [];
-  for (const r of await all(`SELECT item, id, claimDate, text, pipeline, frame, stratum, stratumSize, stratumSample, axis, domain, enriched, stratumEnriched FROM picked ORDER BY item`)) {
-    const [item, id, claimDate, text, pipeline, frame, stratum, stratumSize, stratumSample, axis, domain, enriched, stratumEnriched] = r;
-    const mine = urls.get(String(id)) ?? [];
-    sample.push({ item: Number(item), claimId: String(id), claimDate: String(claimDate ?? ""), text: String(text ?? "").replace(/\s+/g, " ").trim(), sources: mine.slice(0, o.maxSources), sourcesTotal: mine.length, pipeline: String(pipeline) });
-    key.push({ item: Number(item), claimId: String(id), frame: String(frame), stratum: String(stratum), stratumSize: Number(stratumSize), stratumSample: Number(stratumSample), modelLabel: String(axis), pipeline: String(pipeline), domain: String(domain), sourcesTotal: mine.length, enriched: enriched === true, stratumEnriched: Number(stratumEnriched) });
+  // Number the items in the nested order. It ranks the claims of a stratum as the draw did (md5 of id | seed), which
+  // the check below holds it to: item numbers within a stratum must rise with the draw's own rank.
+  const picked = (await all(`SELECT id, claimDate, text, pipeline, frame, stratum, stratumSize, stratumSample, axis, domain, enriched, stratumEnriched, rn FROM picked ORDER BY stratum, rn`))
+    .map(([id, claimDate, text, pipeline, frame, stratum, stratumSize, stratumSample, axis, domain, enriched, stratumEnriched, rn]) => ({
+      claimId: String(id), claimDate: String(claimDate ?? ""), text: String(text ?? ""), pipeline: String(pipeline), frame: String(frame), stratum: String(stratum),
+      stratumSize: Number(stratumSize), stratumSample: Number(stratumSample), axis: String(axis), domain: String(domain), enriched: enriched === true, stratumEnriched: Number(stratumEnriched), rn: Number(rn),
+    }));
+  const ordered = nestedOrder(picked, o.seed);
+  const seen = new Map<string, number>();
+  for (const r of ordered) {
+    if (r.rn !== (seen.get(r.stratum) ?? 0) + 1) throw new Error(`nested order: stratum "${r.stratum}" does not keep the order of the draw (rank ${r.rn} after ${seen.get(r.stratum) ?? 0})`);
+    seen.set(r.stratum, r.rn);
   }
+
+  const sample: SampleRow[] = [], key: KeyRow[] = [];
+  ordered.forEach((r, i) => {
+    const item = i + 1, mine = urls.get(r.claimId) ?? [];
+    sample.push({ item, claimId: r.claimId, claimDate: r.claimDate, text: r.text.replace(/\s+/g, " ").trim(), sources: mine.slice(0, o.maxSources), sourcesTotal: mine.length, pipeline: r.pipeline });
+    key.push({ item, claimId: r.claimId, frame: r.frame, stratum: r.stratum, stratumSize: r.stratumSize, stratumSample: r.stratumSample, modelLabel: r.axis, pipeline: r.pipeline, domain: r.domain, sourcesTotal: mine.length, enriched: r.enriched, stratumEnriched: r.stratumEnriched });
+  });
   const inFrame = cells.reduce((s, x) => s + x.size, 0);
   return { sample, key, plan, rare: got.groups, frame: { claims, labelled, inFrame, curated: cells.filter((x) => x.frame === "curated").reduce((s, x) => s + x.size, 0), bulk: cells.filter((x) => x.frame === "bulk").reduce((s, x) => s + x.size, 0), enriched: cells.reduce((s, x) => s + x.enriched, 0) }, excluded };
 }
