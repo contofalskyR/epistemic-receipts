@@ -49,5 +49,7 @@ The owner reviews this file before each monthly billing cycle.
 | Vercel Hobby | 100 GB bandwidth | [FILL] |
 
 > If any usage exceeds 80% of a free-tier limit, upgrade the plan before it becomes
-> an incident. The reconcile-pipelines cron and topic-alerts cron are the main
-> email consumers — monitor Resend dashboard monthly.
+> an incident. The topic-alerts cron (weekly) and the reconcile-pipelines job are the
+> main email consumers — monitor Resend dashboard monthly. reconcile-pipelines is no
+> longer scheduled (docs/VERCEL-HOBBY-LIMITS.md, change 7); it sends mail only when
+> run by hand.

@@ -9,11 +9,18 @@ import { getDataPipelines } from "@/lib/pipelines/registry";
 // Sitemap chunks: with generateSitemaps(), Next serves /sitemap/[id].xml
 // (per-chunk files) but does NOT emit an index — that is
 // app/sitemap-index.xml/route.ts, served at /sitemap.xml by the beforeFiles
-// rewrite in next.config.ts (keep its chunk logic in sync with this file).
+// rewrite in next.config.ts (it takes its ids from generateSitemaps() below).
 // Receipts (/receipts/[id]) are deliberately absent: they are noindex with a
 // canonical to their claim, and there are 1.8M of them.
-// Each chunk must stay under the 50k-URL protocol cap.
-const CHUNK = 50_000;
+//
+// The claim pages are absent too (docs/VERCEL-HOBBY-LIMITS.md). Until this
+// change the sitemap listed every claim with a status history, 1.58M URLs in
+// 32 files, and each URL a crawler takes from here is a page render and a
+// middleware invocation on a plan that allows a million a month. Claim pages
+// stay public and indexable, but a crawler now finds one only through a link,
+// so most bulk record pages will no longer be crawled.
+// Each chunk must stay under the 50k-URL protocol cap (the static chunk has
+// about 5,800 URLs).
 
 const STATIC_URLS_ALL: MetadataRoute.Sitemap = [
   { url: `${SITE_URL}/`, changeFrequency: "weekly", priority: 1.0 },
@@ -72,23 +79,9 @@ const onlyPublic = (entries: MetadataRoute.Sitemap): MetadataRoute.Sitemap =>
 const STATIC_URLS: MetadataRoute.Sitemap = onlyPublic(STATIC_URLS_ALL);
 
 export async function generateSitemaps() {
-  // Count multi-step claims (curve_length ≥ 1: any documented transition).
-  // We include claims with ≥ 1 ClaimStatusHistory entry rather than strictly > 1
-  // because even a single documented transition represents a meaningful epistemic
-  // event worth indexing. All 1.76M pipeline claims with no status history are
-  // excluded — they lack settled trajectories and would dilute crawl budget.
-  // Revisit including all claims once the trajectory pages have more content.
-  const multiStepCount = await prisma.claim.count({
-    where: { ...LIVE_CLAIM_WHERE, statusHistory: { some: {} } },
-  });
-
-  const claimChunks = Math.ceil(multiStepCount / CHUNK) || 1;
-
   return [
-    { id: "static" },  // static pages + curated trajectories (priority 1)
-    { id: "topics" },  // topic pages + statistics explorer slugs (priority 2)
-    // claim pages in 50k chunks (priority 3)
-    ...Array.from({ length: claimChunks }, (_, i) => ({ id: `claims-${i}` })),
+    { id: "static" }, // static pages + curated trajectories
+    { id: "topics" }, // topic pages (+ statistics explorer slugs, dropped while they are Lab)
   ];
 }
 
@@ -138,31 +131,9 @@ export default async function sitemap(props: {
     return onlyPublic([...topicUrls, ...explorerUrls]);
   }
 
-  // Claim chunks: id = "claims-0", "claims-1", ...
-  const chunkMatch = id.match(/^claims-(\d+)$/);
-  if (!chunkMatch) return [];
-
-  const chunkIndex = parseInt(chunkMatch[1], 10);
-  const skip = chunkIndex * CHUNK;
-
-  // Cursor-style pagination via stable id ordering. skip/take is acceptable
-  // here because this runs at build time (or ISR revalidation) and each chunk
-  // is a separate serverless invocation — no single query loads > 50k rows.
-  const claims = await prisma.claim.findMany({
-    // Default-view filter (lib/corpus.ts) — the bare `not: "DEPRECATED"` here
-    // dropped never-classified claims from the sitemap while the chunk count
-    // above used the same bug, so they stayed consistent but wrong.
-    where: { ...LIVE_CLAIM_WHERE, statusHistory: { some: {} } },
-    select: { id: true, updatedAt: true },
-    orderBy: { id: "asc" },
-    skip,
-    take: CHUNK,
-  });
-
-  return claims.map((c) => ({
-    url: `${SITE_URL}/claims/${c.id}`,
-    lastModified: c.updatedAt,
-    changeFrequency: "monthly" as const,
-    priority: 0.6,
-  }));
+  // Any other id: an empty sitemap, without a query. Through the route this is
+  // not reached: Next answers 404 for an id that generateSitemaps() does not
+  // list, so the claim files /sitemap/claims-N.xml that existed until this
+  // change are now 404.
+  return [];
 }

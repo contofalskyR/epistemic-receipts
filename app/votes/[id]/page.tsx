@@ -6,7 +6,17 @@ import { prisma } from "@/lib/prisma";
 import { voteClaim, voteReviewGroup } from "@/lib/us-votes";
 import { REVIEW_GROUP_REASON, sourceLabel } from "@/lib/vote-review";
 
-export const revalidate = 3600;
+// On-demand ISR (docs/VERCEL-HOBBY-LIMITS.md, change 6): rendered on the first
+// request, then served from the cache for a day. `revalidate` alone did not do
+// that: without generateStaticParams Next renders a dynamic route on every
+// request, and there are about 113,000 of these pages. The page reads nothing
+// but its id, so the empty list below is all it takes (the pattern of
+// app/claims/[id]/page.tsx). An unknown id is a real 404, cached like a page.
+export const revalidate = 86400;
+
+export async function generateStaticParams() {
+  return [];
+}
 
 // Public only when the roll call reaches a live US claim (lib/us-votes.ts,
 // Phase 7 Q13); every other id — EU / UK / Canadian votes included — 404s.

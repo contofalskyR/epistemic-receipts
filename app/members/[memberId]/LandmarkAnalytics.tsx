@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { LANDMARK_VOTE_IDS, REVERSAL_FAMILY_BY_VOTE_ID } from "@/lib/landmark";
+import { memberLandmarkUnity } from "@/lib/member-aggregates";
 
 // Landmark roll-call analytics (B11-4). Every stat here is computed over the
 // member's rows inside the 1,500-vote landmark subset only — no extrapolation.
@@ -76,40 +77,8 @@ export default async function LandmarkAnalytics({ memberId }: { memberId: string
   // Party unity over the landmark subset: share of decided partisan votes where
   // the member voted with their party's majority on the same roll call. Peers
   // and majorities are restricted to plain cast votes on the same subset.
-  const unityRows = await prisma.$queryRaw<{ matches: bigint; decided: bigint }[]>`
-    WITH member_votes AS (
-      SELECT mv."legislativeVoteId", mv."vote", mv."memberParty"
-      FROM "MemberVote" mv
-      WHERE mv."memberId" = ${memberId}
-        AND mv."legislativeVoteId" = ANY(${LANDMARK_VOTE_IDS})
-        AND mv."memberParty" IS NOT NULL
-        AND mv."vote" IN ('Yea', 'Nay')
-    ),
-    party_majorities AS (
-      SELECT
-        peer."legislativeVoteId",
-        peer."memberParty",
-        COUNT(*) FILTER (WHERE peer."vote" = 'Yea') AS yea,
-        COUNT(*) FILTER (WHERE peer."vote" = 'Nay') AS nay
-      FROM "MemberVote" peer
-      WHERE peer."memberParty" IS NOT NULL
-        AND peer."vote" IN ('Yea', 'Nay')
-        AND peer."legislativeVoteId" IN (SELECT "legislativeVoteId" FROM member_votes)
-      GROUP BY peer."legislativeVoteId", peer."memberParty"
-    )
-    SELECT
-      COUNT(*) FILTER (
-        WHERE (mv."vote" = 'Yea' AND pm.yea > pm.nay)
-           OR (mv."vote" = 'Nay' AND pm.nay > pm.yea)
-      ) AS matches,
-      COUNT(*) FILTER (WHERE pm.yea <> pm.nay) AS decided
-    FROM member_votes mv
-    JOIN party_majorities pm
-      ON pm."legislativeVoteId" = mv."legislativeVoteId"
-     AND pm."memberParty" = mv."memberParty"
-  `;
-  const unityMatches = unityRows[0] ? Number(unityRows[0].matches) : 0;
-  const unityDecided = unityRows[0] ? Number(unityRows[0].decided) : 0;
+  // (cached for a day: lib/member-aggregates.ts)
+  const { matches: unityMatches, decided: unityDecided } = await memberLandmarkUnity(memberId);
   const unityPct = unityDecided > 0 ? (unityMatches / unityDecided) * 100 : null;
 
   // Notable reversals: same member, opposite plain cast votes on the identical

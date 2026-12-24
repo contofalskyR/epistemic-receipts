@@ -97,7 +97,7 @@ describe("Lab gate (middleware.ts)", () => {
     expect(gate(await middleware(req("/history", { cookie: "admin_auth=deadbeef" })))).not.toBeNull();
   });
 
-  it.each(["/robots.txt", "/sitemap.xml", "/sitemap/claims-0.xml", "/favicon.ico"])(
+  it.each(["/robots.txt", "/sitemap.xml", "/sitemap/static.xml", "/sitemap/claims-0.xml", "/favicon.ico"])(
     "%s (not a page route) is not page-gated",
     async (p) => {
       expect(passedThrough(await middleware(req(p)))).toBe(true);

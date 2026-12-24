@@ -66,12 +66,42 @@ describe("robots.txt", () => {
     expect(txt).not.toContain("api/v1");
   });
 
-  it.each(["/", "/claims/abc", "/topics/medicine", "/settling-curve/continental-drift", "/api/og/claim?id=x", "/api/og/trajectory?id=y", "/api/og/default"])(
+  it.each([
+    "/", "/claims/abc", "/topics/medicine", "/settling-curve", "/settling-curve/continental-drift",
+    "/votes/abc", "/members/S000148", "/datasets/openalex_v1",
+    "/api/og/claim?id=x", "/api/og/trajectory?id=y", "/api/og/receipt?id=z", "/api/og/default",
+  ])(
     "%s is crawlable",
     (p) => {
       expect(allowed(served(), p)).toBe(true);
     },
   );
+
+  // Crawl budget (docs/VERCEL-HOBBY-LIMITS.md): every URL with a query string,
+  // the receipt pages and the embed frames. "Allow: /api/og/" is longer than
+  // "Disallow: /*?", so the card images above keep their ?id=.
+  it.each([
+    "/settling-curve?t=continental-drift",
+    "/settling-curve?t=cmplzmytq03hvsat0rn14mubm&status=REVERSED",
+    "/settling-curve?curated=1",
+    "/members/S000148?page=2",
+    "/search?q=thalidomide",
+    "/retraction-explorer?q=cancer",
+    "/?utm_source=x",
+    "/claims/abc?x=1",
+    "/receipts/csh:trajectory:hiv-causes-aids:1",
+    "/receipts/x",
+    "/embed/trajectory/h-pylori",
+  ])("%s is disallowed (crawl budget)", (p) => {
+    expect(allowed(served(), p)).toBe(false);
+  });
+
+  it("lists the crawl-budget rules as Next serves them", () => {
+    const txt = served();
+    expect(txt).toMatch(/^Disallow: \/\*\?$/m);
+    expect(txt).toMatch(/^Disallow: \/receipts\/$/m);
+    expect(txt).toMatch(/^Disallow: \/embed\/$/m);
+  });
 
   // /api/oembed and the read APIs that client-rendered public pages fetch from
   // (/api/topics/…, /api/opinions, /api/retractions) stay disallowed until the

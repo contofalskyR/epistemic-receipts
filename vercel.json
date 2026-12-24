@@ -3,14 +3,6 @@
     {
       "path": "/api/cron/topic-alerts",
       "schedule": "0 0 * * 1"
-    },
-    {
-      "path": "/api/cron/reconcile-pipelines",
-      "schedule": "0 6 * * *"
-    },
-    {
-      "path": "/api/cron/embed-incremental",
-      "schedule": "0 2 * * *"
     }
   ]
 }

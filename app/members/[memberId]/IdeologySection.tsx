@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { ideologyPeerMedians } from "@/lib/member-aggregates";
 
 type IdeologyRow = {
   congress: number;
@@ -7,11 +8,6 @@ type IdeologyRow = {
   nominateDim2: number | null;
   party: string | null;
   stateAbbrev: string | null;
-};
-
-type PeerStats = {
-  partyMedian: number | null;
-  congressMedian: number | null;
 };
 
 function pct(dim1: number): number {
@@ -75,20 +71,8 @@ export default async function IdeologySection({ memberId }: { memberId: string }
   if (latest.nominateDim1 === null) return null;
 
   // Peer context: median dim1 for same party + congress, and full congress
-  const peerStats = await prisma.$queryRaw<PeerStats[]>`
-    SELECT
-      percentile_cont(0.5) WITHIN GROUP (ORDER BY "nominateDim1")
-        FILTER (WHERE "party" = ${latest.party} AND "nominateDim1" IS NOT NULL)
-        AS "partyMedian",
-      percentile_cont(0.5) WITHIN GROUP (ORDER BY "nominateDim1")
-        FILTER (WHERE "nominateDim1" IS NOT NULL)
-        AS "congressMedian"
-    FROM "MemberIdeology"
-    WHERE congress = ${latest.congress}
-      AND chamber = ${latest.chamber}
-  `;
-
-  const peer = peerStats[0] ?? { partyMedian: null, congressMedian: null };
+  // (cached for a day per Congress, chamber and party: lib/member-aggregates.ts).
+  const peer = await ideologyPeerMedians(latest.congress, latest.chamber, latest.party);
 
   return (
     <section>

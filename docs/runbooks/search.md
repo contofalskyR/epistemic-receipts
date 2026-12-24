@@ -108,10 +108,14 @@ Document which index is running in this file.
 
 ---
 
-## Nightly incremental job
+## Incremental job (run by hand)
 
-Runs daily at 02:00 UTC via `/api/cron/embed-incremental`.  
-Covers claims updated/created in the last 25 hours.  
+`/api/cron/embed-incremental` is no longer on a schedule: its entry was taken out of
+`vercel.json` (branch `vercel/hobby-limits`, see `docs/VERCEL-HOBBY-LIMITS.md`). In the public
+read-only state (`ALLOW_EDITS` unset) the route answers 503, so the daily run did nothing. Run it
+by hand in an editing session, with the `curl` line below.  
+Covers claims updated/created in the last 25 hours, **without a cap**: after a bulk correction
+that is every corrected claim, so cap the query (`take`) before running it after one.  
 Kill-restart safe — contentHash dedup prevents double-spend.
 
 Monitor in Vercel logs:
@@ -144,7 +148,7 @@ To change the embedding model (e.g., text-embedding-3-large):
 When a large pipeline adds >100k claims:
 
 ```bash
-# 1. Wait for nightly incremental job to catch up (or run manually)
+# 1. Run the incremental job by hand (it is not scheduled; needs ALLOW_EDITS=true)
 curl -H "Authorization: Bearer $CRON_SECRET" https://epistemicreceipts.com/api/cron/embed-incremental
 
 # 2. If coverage drops significantly, run targeted backfill

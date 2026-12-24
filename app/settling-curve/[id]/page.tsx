@@ -13,8 +13,9 @@ import SettlingCurveMini from "@/app/components/SettlingCurveMini";
 
 
 // ISR: empty generateStaticParams = on-demand ISR (render on first hit, then
-// cache — up to an hour: the root layout's hourly corpusCount() lowers the 86400
-// below). Do NOT add `export const dynamic = 'force-dynamic'` — it defeats ISR.
+// cache for the day below; the root layout's corpusCount(), lib/corpus.ts, has
+// the same lifetime). Do NOT add `export const dynamic = 'force-dynamic'` — it
+// defeats ISR.
 export const revalidate = 86400;
 
 export async function generateStaticParams() {

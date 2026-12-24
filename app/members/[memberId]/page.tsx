@@ -4,10 +4,13 @@ import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import { prisma } from "@/lib/prisma";
 import { congressVoteLinks, isPublicMember, publicVoteIds } from "@/lib/us-votes";
+import { memberSummary } from "@/lib/member-aggregates";
 import IdeologySection from "./IdeologySection";
 import LandmarkAnalytics from "./LandmarkAnalytics";
 
-export const revalidate = 600;
+// This page reads ?page=, so Next renders it on every request and a
+// `revalidate` here would do nothing (the line that stood here, 600, never
+// applied). The aggregates are cached instead: lib/member-aggregates.ts.
 
 // Public only for a bioguide id with at least one vote on a US roll call that
 // has a claim (lib/us-votes.ts, Phase 7 Q13); everything else 404s. The 24 roll
@@ -92,40 +95,26 @@ export default async function MemberProfilePage({
   const { doubled } = await congressVoteLinks();
   const counted = { memberId, legislativeVoteId: { notIn: doubled } };
 
-  // Pull a recent sample of this member's votes (most recent first by vote date)
-  // plus aggregate counts.
-  const [latestRow, totalVotes, chamberBreakdown, partyMixRaw, yeaCount, nayCount] = await Promise.all([
+  // The member's latest affiliation, and the aggregate counts and party unity
+  // from the daily cache (the id passed the isPublicMember() check above, so
+  // the cache key is a real member's).
+  const [latestRow, summary] = await Promise.all([
     latestAffiliation(memberId),
-    prisma.memberVote.count({ where: counted }),
-    prisma.memberVote.groupBy({
-      by: ["chamber"],
-      where: counted,
-      _count: { _all: true },
-    }),
-    prisma.memberVote.groupBy({
-      by: ["memberParty"],
-      where: counted,
-      _count: { _all: true },
-    }),
-    prisma.memberVote.count({
-      where: { ...counted, vote: { in: ["Yea", "Yes", "yea", "yes"] } },
-    }),
-    prisma.memberVote.count({
-      where: { ...counted, vote: { in: ["Nay", "No", "nay", "no"] } },
-    }),
+    memberSummary(memberId, [...doubled].sort()),
   ]);
+  const { totalVotes, yeaCount, nayCount } = summary;
 
   if (!latestRow || totalVotes === 0) notFound();
 
   const partyMix = new Map<string, number>();
-  for (const p of partyMixRaw) partyMix.set(partyShort(p.memberParty), (partyMix.get(partyShort(p.memberParty)) ?? 0) + p._count._all);
+  for (const p of summary.parties) partyMix.set(partyShort(p.party), (partyMix.get(partyShort(p.party)) ?? 0) + p.count);
   const partyMixRows = [...partyMix].map(([party, count]) => ({ party, count }));
 
   // Normalize raw Voteview chamber strings: "House of Representatives" → "House".
   const chamberMap: Record<string, number> = {};
-  for (const row of chamberBreakdown) {
+  for (const row of summary.chambers) {
     const key = row.chamber === "House of Representatives" ? "House" : (row.chamber ?? "Unknown");
-    chamberMap[key] = (chamberMap[key] ?? 0) + row._count._all;
+    chamberMap[key] = (chamberMap[key] ?? 0) + row.count;
   }
   const normalizedChambers = Object.entries(chamberMap).map(([chamber, count]) => ({ chamber, count }));
 
@@ -158,47 +147,9 @@ export default async function MemberProfilePage({
   const pageCount = Math.max(1, Math.ceil(totalVotes / PAGE_SIZE));
   const linkable = await publicVoteIds(memberRows.map(r => r.legislativeVote));
 
-  // Compute party-unity %: percentage of decided votes where the member voted with
-  // their party majority on the same roll call. We pull all of this member's votes
-  // for that calculation, plus the per-vote party majorities — done in a single
-  // raw SQL aggregation to keep this fast at 100k+ rows.
-  const unityRows = await prisma.$queryRaw<
-    { matches: bigint; decided: bigint }[]
-  >`
-    WITH member_votes AS (
-      SELECT mv."legislativeVoteId", mv."vote", mv."memberParty"
-      FROM "MemberVote" mv
-      WHERE mv."memberId" = ${memberId}
-        AND mv."legislativeVoteId" <> ALL(${doubled}::text[])
-        AND mv."memberParty" IS NOT NULL
-        AND (mv."vote" ILIKE 'yea' OR mv."vote" ILIKE 'yes' OR mv."vote" ILIKE 'nay' OR mv."vote" ILIKE 'no')
-    ),
-    party_majorities AS (
-      SELECT
-        peer."legislativeVoteId",
-        peer."memberParty",
-        SUM(CASE WHEN peer."vote" ILIKE 'yea' OR peer."vote" ILIKE 'yes' THEN 1 ELSE 0 END) AS yea,
-        SUM(CASE WHEN peer."vote" ILIKE 'nay' OR peer."vote" ILIKE 'no' THEN 1 ELSE 0 END) AS nay
-      FROM "MemberVote" peer
-      WHERE peer."memberParty" IS NOT NULL
-        AND peer."legislativeVoteId" IN (SELECT "legislativeVoteId" FROM member_votes)
-      GROUP BY peer."legislativeVoteId", peer."memberParty"
-    )
-    SELECT
-      COUNT(*) FILTER (
-        WHERE (
-          ((mv."vote" ILIKE 'yea' OR mv."vote" ILIKE 'yes') AND pm.yea > pm.nay)
-          OR ((mv."vote" ILIKE 'nay' OR mv."vote" ILIKE 'no') AND pm.nay > pm.yea)
-        )
-      ) AS matches,
-      COUNT(*) FILTER (WHERE pm.yea <> pm.nay) AS decided
-    FROM member_votes mv
-    JOIN party_majorities pm
-      ON pm."legislativeVoteId" = mv."legislativeVoteId"
-     AND pm."memberParty" = mv."memberParty"
-  `;
-  const matches = unityRows[0] ? Number(unityRows[0].matches) : 0;
-  const decided = unityRows[0] ? Number(unityRows[0].decided) : 0;
+  // Party unity: share of decided votes where the member voted with their party
+  // majority on the same roll call (computed in lib/member-aggregates.ts).
+  const { matches, decided } = summary.unity;
   const unityPct = decided > 0 ? (matches / decided) * 100 : null;
 
   const otherCount = totalVotes - yeaCount - nayCount;

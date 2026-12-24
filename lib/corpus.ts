@@ -17,13 +17,23 @@ import { compactCount } from "@/lib/format";
 // corpus total now goes through corpusCount(); the public figure is
 // corpusCountCompact() ("1.76M"), derived, never typed.
 //
-// Cached in the Data Cache for an hour so app/layout.tsx (every page) never
-// pays the COUNT(*) per request; ISR pages revalidate on the same window.
+// Cached in the Data Cache for a day so app/layout.tsx (every page) never pays
+// the COUNT(*) per request.
+//
+// This lifetime is also the longest any cached page on the site can live:
+// Next gives a route the shortest lifetime of anything read while it renders
+// (next/dist/server/web/spec-extension/unstable-cache.js), and the root layout
+// reads corpusCount() on every page. At one hour, as it was until
+// docs/VERCEL-HOBBY-LIMITS.md (change 5), every claim page was rendered again
+// an hour after its last render whatever its own `revalidate` said. After a
+// data change the counts follow within a day; sooner with a redeploy without
+// the build cache (STATUS.md).
+const CORPUS_CACHE_SECONDS = 86_400;
 
 export const corpusCount = unstable_cache(
   async (): Promise<number> => prisma.claim.count({ where: { deleted: false } }),
   ["corpus-count"],
-  { revalidate: 3600, tags: ["corpus-count"] },
+  { revalidate: CORPUS_CACHE_SECONDS, tags: ["corpus-count"] },
 );
 
 /** The public figure — "1.76M" — derived from corpusCount(). */
@@ -50,7 +60,7 @@ export const corpusCountByPipeline = unstable_cache(
     return rows.map((r) => ({ ingestedBy: r.ingestedBy, count: r._count._all }));
   },
   ["corpus-count-by-pipeline"],
-  { revalidate: 3600, tags: ["corpus-count"] },
+  { revalidate: CORPUS_CACHE_SECONDS, tags: ["corpus-count"] },
 );
 
 export type PipelineStats = PipelineCount & {
@@ -87,7 +97,7 @@ export const PIPELINE_STATS_SQL = Prisma.sql`
 export const corpusStatsByPipeline = unstable_cache(
   async (): Promise<PipelineStats[]> => prisma.$queryRaw<PipelineStats[]>(PIPELINE_STATS_SQL),
   ["corpus-stats-by-pipeline"],
-  { revalidate: 3600, tags: ["corpus-count"] },
+  { revalidate: CORPUS_CACHE_SECONDS, tags: ["corpus-count"] },
 );
 
 // ─── The default-view filter ─────────────────────────────────────────────────

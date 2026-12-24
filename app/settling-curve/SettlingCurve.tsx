@@ -1974,13 +1974,22 @@ function SettlingCurveInner({ initialList }: { initialList?: TrajectoryListItem[
                         )}
                       </p>
                       <div className="mt-2 flex items-center gap-3 flex-wrap">
+                        {/* The permalink, not this page's ?t= URL: robots.txt closes
+                            every URL with a query string to crawlers, link-preview
+                            bots included, and the permalink has its own card. */}
                         <ShareButtons
-                          url={typeof window !== "undefined" ? window.location.href : ""}
+                          url={
+                            typeof window !== "undefined" && activeId
+                              ? `${window.location.origin}/settling-curve/${encodeURIComponent(activeId)}`
+                              : ""
+                          }
                           text={shareText}
                           imageCardUrl={activeId ? `/api/og/trajectory?id=${encodeURIComponent(activeId)}` : undefined}
                         />
-                        {/* Raw-claim mode (id not in the curated list): link back to the receipt */}
-                        {activeId && !activeItem && (
+                        {/* Raw-claim mode (id not in the curated list): link back to the receipt.
+                            Only once the list is in: a deep link starts with an empty list
+                            (app/settling-curve/page.tsx), and a curated slug is not a claim id. */}
+                        {activeId && !activeItem && !listLoading && !listError && (
                           <Link
                             href={`/claims/${encodeURIComponent(activeId)}`}
                             className="font-mono"

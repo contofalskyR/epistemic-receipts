@@ -12,7 +12,10 @@ import { SITE_URL } from "@/lib/site";
 
 // Receipt pages are crawl-conservative v1: canonical → parent claim, noindex.
 // Indexing individual receipts is a later owner decision (see brief B3-4).
-export const revalidate = 86400;
+// robots.txt closes /receipts/ to crawlers (docs/VERCEL-HOBBY-LIMITS.md).
+// Lifetime: as on the claim page, the root layout's daily corpus count caps
+// this at one day; the 30 days apply only if that cap is lifted.
+export const revalidate = 2592000; // 30 days
 
 export async function generateStaticParams() {
   return [];
