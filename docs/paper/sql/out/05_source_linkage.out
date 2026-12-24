@@ -1,10 +1,10 @@
 -- query: docs/paper/sql/05_source_linkage.sql
--- run:   2026-10-24T15:45:56Z · git ec9acd0 · role app_ro (read-only session)
+-- run:   2026-12-24T02:14:14Z · git 25ceee8 · role app_ro (read-only session)
 
 == 5a. claims with ≥1 Edge to a Source / with ≥1 URL-bearing Source
  corpus  | with_edge_to_source | pct_with_edge | with_url_via_edge | pct_url_via_edge | with_url_via_edge_or_marker | pct_url_edge_or_marker | with_no_source_link | pct_no_source_link 
 ---------+---------------------+---------------+-------------------+------------------+-----------------------------+------------------------+---------------------+--------------------
- 1757599 |             1710995 |        97.348 |           1690378 |           96.175 |                     1690871 |                 96.203 |               46115 |              2.624
+ 1757603 |             1710999 |        97.348 |           1690382 |           96.175 |                     1690875 |                 96.203 |               46115 |              2.624
 
 == 5b. claims with no URL-bearing source, by pipeline (deleted = false)
                ingestedBy                | claims_without_url | pipeline_claims 
@@ -50,7 +50,7 @@
 == 5c. Edge.type and Source.methodologyType (non-deleted)
          field          |           value           |  count  
 ------------------------+---------------------------+---------
- Edge.type              | FOR                       | 1301209
+ Edge.type              | FOR                       | 1301213
  Edge.type              | CITES                     |  418973
  Edge.type              | AGAINST                   |     103
  Edge.type              | RETRACTS                  |      55
@@ -58,7 +58,7 @@
  Edge.type              | CORRECTED                 |       1
  Edge.type              | CONTRADICTS               |       1
  Edge.type              | DISPUTES                  |       1
- Source.methodologyType | primary                   | 1682278
+ Source.methodologyType | primary                   | 1682282
  Source.methodologyType | derivative                |    5962
  Source.methodologyType | opinion                   |      53
  Source.methodologyType | secondary                 |      41
@@ -76,6 +76,6 @@
 == 5d. table sizes
    t    |  rows   | not_deleted | not_deleted_with_url 
 --------+---------+-------------+----------------------
- Edge   | 1720395 |     1720353 |                     
- Source | 1688359 |     1688359 |              1662804
+ Edge   | 1720399 |     1720357 |                     
+ Source | 1688363 |     1688363 |              1662808
 

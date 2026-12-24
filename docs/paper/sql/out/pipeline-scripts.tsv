@@ -124,7 +124,7 @@ singapore_legislation_v1	508	Singapore Attorney-General's Chambers	https://sso.a
 un_ga_resolutions_v1	501	United Nations	https://digitallibrary.un.org	REST API	scripts/ingest-un-ga-resolutions.ts	0	0	none	—
 wikidata_space_missions_v1	500	Space missions (Wikidata)	https://www.wikidata.org		scripts/ingest-space-missions-wikidata.ts	0	0	none	—
 icsid_v1	500	ICSID arbitration cases	https://icsid.worldbank.org		scripts/ingest-icsid.ts	1	0	none	—
-courtlistener_scotus_v1	473	CourtListener (Free Law Project)	https://www.courtlistener.com/api/rest/v4/	REST API	scripts/ingest-courtlistener-citations.ts, scripts/ingest-courtlistener-scotus.ts	2	2	none	—
+courtlistener_scotus_v1	477	CourtListener (Free Law Project)	https://www.courtlistener.com/api/rest/v4/	REST API	scripts/ingest-courtlistener-citations.ts, scripts/ingest-courtlistener-scotus.ts	2	2	none	—
 nato_official_texts_v1	459	NATO	https://www.nato.int/cps/en/natohq/official_texts.htm	Archive crawl (Wayback CDX)	scripts/ingest-nato-official-texts.ts	0	0	none	—
 mauritius_legislation_v1	442	Mauritius — MauritiusLII	https://mauritiuslii.org		scripts/ingest-africa-lii.ts	0	0	none	—
 rwanda_legislation_v1	438	Rwanda — Government Gazette	https://www.minijust.gov.rw		scripts/ingest-africa-lii.ts	0	0	none	—

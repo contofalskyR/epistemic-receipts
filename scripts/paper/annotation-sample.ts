@@ -110,7 +110,8 @@ async function main() {
     export: { dir: path.basename(dir), snapshot: manifest.snapshot?.at ?? null, claimsParquetSha256: (manifest.files as { path: string; sha256: string }[] | undefined)?.find((f) => f.path === "claims.parquet")?.sha256 ?? null },
     options: { ...options, excludeIds: undefined, guidelines: GUIDELINES, guidelineExampleIds: excludeIds.length, showPipeline },
     frame: draw.frame, excluded: draw.excluded, items: draw.sample.length, enrichedItems: enrichedItems.length, strata: draw.plan, rareValues: draw.rare,
-    files: { "sample.csv": sha256(sampleFile), "key.csv": sha256(keyFile) },
+    // A list, checksum first: the repository's secret scan (gitleaks, generic-api-key) reads `"key.csv": "<64 hex>"` as a key.
+    files: [{ sha256: sha256(sampleFile), file: "sample.csv" }, { sha256: sha256(keyFile), file: "key.csv" }],
   }, null, 2) + "\n");
   console.log(`\nwrote ${sampleFile}, ${keyFile}, ${manifestFile}`);
 }

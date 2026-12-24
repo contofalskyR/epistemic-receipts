@@ -1,5 +1,5 @@
 -- query: docs/paper/sql/11_schema_values.sql
--- run:   2026-10-24T16:06:52Z · git fc1cd04 · role app_ro (read-only session)
+-- run:   2026-12-24T02:15:54Z · git 25ceee8 · role app_ro (read-only session)
 
 == 11a. ClaimRelation.relationType (all rows) and how many touch deleted claims
        relationType       | relations | touching_deleted_claim | with_followupcontext | with_year 
@@ -28,21 +28,21 @@
 == 11b. Claim categorical columns (deleted = false)
            col            |       value       |  count  
 --------------------------+-------------------+---------
- claimEmergedPrecision    | DAY               | 1204656
+ claimEmergedPrecision    | DAY               | 1204660
  claimEmergedPrecision    | YEAR              |  268941
  claimEmergedPrecision    | (null)            |  264434
  claimEmergedPrecision    | MONTH             |   19243
  claimEmergedPrecision    | QUARTER           |     325
- claimType                | INSTITUTIONAL     | 1067400
+ claimType                | INSTITUTIONAL     | 1067404
  claimType                | EMPIRICAL         |  685121
  claimType                | MEASUREMENT       |    4349
  claimType                | HYBRID            |     709
  claimType                | INTERPRETIVE      |      20
- currentStatus (legacy)   | HARD_FACT         | 1732509
+ currentStatus (legacy)   | HARD_FACT         | 1732513
  currentStatus (legacy)   | DISPUTED          |   23078
  currentStatus (legacy)   | VERIFIED          |    2011
  currentStatus (legacy)   | NEVER_RESOLVES    |       1
- epistemicStatus (legacy) | (null)            | 1565628
+ epistemicStatus (legacy) | (null)            | 1565632
  epistemicStatus (legacy) | approved          |  131928
  epistemicStatus (legacy) | retracted         |   26679
  epistemicStatus (legacy) | registered_trial  |   10957
@@ -52,12 +52,12 @@
  epistemicStatus (legacy) | contested_dissent |       1
  reviewConfidence         | (null)            | 1756421
  reviewConfidence         | HIGH              |     705
- reviewConfidence         | MEDIUM            |     473
+ reviewConfidence         | MEDIUM            |     477
 
 == 11c. Claim null counts and other field coverage (deleted = false)
  corpus  | parentclaimid | claimemergedat | externalid | openalexid | metadata | epistemicstatus | reviewedat | reviewedby | reviewconfidence 
 ---------+---------------+----------------+------------+------------+----------+-----------------+------------+------------+------------------
- 1757599 |           217 |        1579827 |    1757525 |     161973 |  1719804 |          191971 |        471 |       1133 |             1178
+ 1757603 |           217 |        1579831 |    1757529 |     161973 |  1720219 |          191971 |        475 |       1137 |             1182
 
 == 11d. top-level Claim.metadata keys (deleted = false), top 40
          key         | claims  | pipelines 
@@ -69,20 +69,21 @@
  openalex_id         |  344462 |         2
  venue               |  344462 |         2
  cited_by_count      |  344462 |         2
- citationsFetchedAt  |  318775 |         1
  citationsByYear     |  318775 |         1
+ citationsFetchedAt  |  318775 |         1
  seriesTitle         |  312400 |         2
- digitized           |  308051 |         1
+ scopeNote           |  308051 |         1
  accessRestriction   |  308051 |         1
  recordGroup         |  308051 |         1
- scopeNote           |  308051 |         1
  beginDate           |  308051 |         1
  naId                |  308051 |         1
  endDate             |  308051 |         1
+ digitized           |  308051 |         1
  is_retracted        |  276975 |         1
  naraDateSweep       |  258435 |         1
- statMethodsTaggedAt |  212145 |         1
+ corrections         |  249943 |        16
  statMethods         |  212145 |         1
+ statMethodsTaggedAt |  212145 |         1
  naraDateField       |  166647 |         1
  countryCode         |  156510 |        21
  congress            |  140967 |         4
@@ -101,18 +102,17 @@
  unit                |   88636 |         3
  indicatorCode       |   88281 |         2
  actNumber           |   88256 |        11
- corrections         |   86984 |         2
 
 == 11e. Source null counts
  sources |   url   | publishedat | externalid | humanreviewed_true | autoapproved_true | reviewedby 
 ---------+---------+-------------+------------+--------------------+-------------------+------------
- 1688359 | 1662805 |     1134753 |    1686826 |                935 |           1239342 |        933
+ 1688363 | 1662809 |     1134757 |    1686830 |                939 |           1239346 |        937
 
 == 11f. Edge.evidenceType, review flags
  evidenceType  |  edges  | humanreviewed_true | autoapproved_true | deleted 
 ---------------+---------+--------------------+-------------------+---------
  EVIDENTIARY   | 1690902 |                 98 |           1521247 |      42
- PROCEDURAL    |   29479 |               1095 |              9432 |       0
+ PROCEDURAL    |   29483 |               1099 |              9436 |       0
  ARGUMENTATIVE |      14 |                 14 |                 0 |       0
 
 == 11g. ClaimStatusHistory null counts
@@ -123,14 +123,14 @@
 == 11h. row counts of other tables a paper might cite
              t             |  count  
 ---------------------------+---------
- ClaimTopic                | 2723040
+ ClaimTopic                | 2723044
  MemberVote                | 1798569
  ClaimEmbedding            | 1757943
- EdgeRevision              | 1558025
+ EdgeRevision              | 1558029
  ClaimLocation             |  433680
  LegislativeVote           |  140491
  TransitionSourceCandidate |    5518
- ThresholdEvent            |    3961
+ ThresholdEvent            |    3965
  Polity                    |    2361
  Topic                     |     460
  HistoricalEvent           |       9

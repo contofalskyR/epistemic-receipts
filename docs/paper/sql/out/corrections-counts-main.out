@@ -1,7 +1,7 @@
 -- script: scripts/paper/corrections-counts.ts
--- run:    2026-10-24T16:01:05.155Z · git 0000cc8 · role app_ro
+-- run:    2026-12-24T02:26:49.768Z · git 25ceee8 · role app_ro
 
-corpus (Claim.deleted = false): 1757599
+corpus (Claim.deleted = false): 1757603
 
 == /corrections page entries (app/corrections/page.tsx at main)
 date        kind        recordsAffected  % corpus  source

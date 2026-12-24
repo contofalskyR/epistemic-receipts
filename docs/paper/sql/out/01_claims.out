@@ -1,17 +1,17 @@
 -- query: docs/paper/sql/01_claims.sql
--- run:   2026-10-24T15:42:56Z · git ec9acd0 · role app_ro (read-only session)
+-- run:   2026-12-24T02:11:45Z · git 25ceee8 · role app_ro (read-only session)
 
 == 1a. totals
  claims_all_rows | corpus_deleted_false | deleted_true | live_default_view 
 -----------------+----------------------+--------------+-------------------
-         1758118 |              1757599 |          519 |           1757417
+         1758122 |              1757603 |          519 |           1757421
 
 == 1b. verificationStatus × deleted
  verificationStatus | deleted_false | deleted_true | pct_of_corpus 
 --------------------+---------------+--------------+---------------
  VERIFIED           |       1386306 |          497 |        78.875
  PROVISIONAL        |        220686 |            0 |        12.556
- (null)             |        138163 |           22 |         7.861
+ (null)             |        138167 |           22 |         7.861
  DISPUTED           |         11319 |            0 |         0.644
  HARD_FACT          |           943 |            0 |         0.054
  DEPRECATED         |           182 |            0 |         0.010
@@ -33,4 +33,6 @@
  courtlistener_scotus_v1 | 2026-10-20  |      1 |            0
  courtlistener_scotus_v1 | 2026-10-23  |      1 |            0
  courtlistener_scotus_v1 | 2026-10-24  |      1 |            0
+ courtlistener_scotus_v1 | 2026-11-10  |      1 |            0
+ courtlistener_scotus_v1 | 2026-11-19  |      3 |            0
 

@@ -43,7 +43,7 @@ You get a spreadsheet, `sample.csv`, with one claim per row:
 For each row you answer two questions.
 
 1. **Status.** Read the claim, open its sources, decide which label describes the status of the claim **on the
-   snapshot date of the release (to be written here when the sample is drawn: ____-__-__)**, and type the label.
+   snapshot date of the release, 24 December 2026**, and type the label.
    Do not leave it blank; if you cannot decide, answer CANNOT_JUDGE and say why.
 2. **Source.** Do the listed sources support what the claim says? Answer `yes`, `no` or `cannot open`.
 

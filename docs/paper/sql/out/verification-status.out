@@ -1,5 +1,5 @@
 -- script: scripts/paper/verification-status.ts
--- run:    2026-10-24T15:56:46.398Z · git 0000cc8 · role app_ro
+-- run:    2026-12-24T02:27:03.122Z · git 25ceee8 · role app_ro
 
 pipeline	writer_literals	db_values	human_reviewed	auto_approved	claims
 african_court_v1	VERIFIED	VERIFIED 300	0	300	300
@@ -29,7 +29,7 @@ costa_rica_legislation_v1	VERIFIED	VERIFIED 8483	0	0	8483
 courtlistener_bia_v1	PROVISIONAL	PROVISIONAL 240	0	0	240
 courtlistener_circuits_v1	PROVISIONAL	PROVISIONAL 1232	0	0	1232
 courtlistener_disclosures_v1	PROVISIONAL	PROVISIONAL 218	0	0	218
-courtlistener_scotus_v1	none	VERIFIED 400, (null) 73	73	473	473
+courtlistener_scotus_v1	none	VERIFIED 400, (null) 77	77	477	477
 courtlistener_state_supreme_v1	PROVISIONAL	PROVISIONAL 580	0	0	580
 courtlistener_tax_v1	PROVISIONAL	PROVISIONAL 259	0	0	259
 croatia_legislation_v1	VERIFIED	VERIFIED 33	0	33	33
@@ -198,7 +198,7 @@ writer sets no literal (DB: VERIFIED)	pipelines 11	claims 30523
 mixed or rewritten (writer PROVISIONAL; DB VERIFIED)	pipelines 13	claims 24207
 writer hard-codes PROVISIONAL	pipelines 8	claims 19860
 writer hard-codes HARD_FACT	pipelines 1	claims 943
-writer sets no literal (DB: VERIFIED/(null))	pipelines 2	claims 496
+writer sets no literal (DB: VERIFIED/(null))	pipelines 2	claims 500
 writer sets no literal (DB: DEPRECATED)	pipelines 1	claims 182
 
 == post-ingest rewriters

@@ -1,12 +1,12 @@
 -- query: docs/paper/sql/10_verification_status.sql
--- run:   2026-10-24T16:02:29Z · git 0000cc8 · role app_ro (read-only session)
+-- run:   2026-12-24T02:15:47Z · git 25ceee8 · role app_ro (read-only session)
 
 == 10a. verificationStatus × humanReviewed × autoApproved (deleted = false)
  verificationStatus | claims  | human_reviewed | auto_approved | neither | pipelines 
 --------------------+---------+----------------+---------------+---------+-----------
  VERIFIED           | 1386306 |            739 |       1233072 |  153212 |       165
  PROVISIONAL        |  220686 |              0 |        200861 |   19825 |         9
- (null)             |  138163 |             94 |        137956 |     188 |        14
+ (null)             |  138167 |             98 |        137960 |     188 |        14
  DISPUTED           |   11319 |              0 |         11319 |       0 |         1
  HARD_FACT          |     943 |              0 |           943 |       0 |         1
  DEPRECATED         |     182 |              0 |           182 |       0 |         1
@@ -22,8 +22,8 @@
  (null)             | seed:human-history-trajectories         |   3479 |              1 |          3479
  (null)             | seed:medicine-trajectories              |   1782 |              1 |          1782
  (null)             | law-settler                             |    220 |              0 |           220
+ (null)             | courtlistener_scotus_v1                 |     77 |             77 |            77
  (null)             | event:exoplanet_retractions_v1          |     75 |              0 |            75
- (null)             | courtlistener_scotus_v1                 |     73 |             73 |            73
  (null)             | seed:climate-trajectories               |     68 |              0 |             0
  (null)             | seed:astronomy-trajectories             |     62 |              0 |             0
  (null)             | seed:nutrition-trajectories             |     57 |              0 |             0
@@ -209,7 +209,7 @@
 == 10c. pipelines with more than one verificationStatus value (deleted = false)
        ingestedBy        |                        mix                        
 -------------------------+---------------------------------------------------
- courtlistener_scotus_v1 | VERIFIED 400, (null) 73
+ courtlistener_scotus_v1 | VERIFIED 400, (null) 77
  manual                  | VERIFIED 22, (null) 1
  openalex_v1             | PROVISIONAL 200826, (null) 106630, DISPUTED 11319
 
@@ -231,7 +231,7 @@
           reviewedBy          | claims | pipelines 
 ------------------------------+--------+-----------
  nobel_v1_auto                |    662 |         1
- courtlistener_scotus_v1_auto |     73 |         1
+ courtlistener_scotus_v1_auto |     77 |         1
  retraction_watch_v1_auto     |     55 |         1
  robert                       |     43 |         5
 

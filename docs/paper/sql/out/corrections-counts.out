@@ -1,10 +1,12 @@
 -- script: scripts/paper/corrections-counts.ts
--- run:    2026-10-24T16:01:03.888Z · git 0000cc8 · role app_ro
+-- run:    2026-12-24T02:26:48.300Z · git 25ceee8 · role app_ro
 
-corpus (Claim.deleted = false): 1757599
+corpus (Claim.deleted = false): 1757603
 
 == /corrections page entries (app/corrections/page.tsx, working tree)
 date        kind        recordsAffected  % corpus  source
+2026-12-24  CORRECTED            162628    9.253%  epistemicAxis (undated records, 13 pipelines)
+2026-12-24  CORRECTED               331    0.019%  openalex_v1, courtlistener_scotus_v1 (status labels)
 2026-10-13  DIAGNOSTIC              814    0.046%  voteview_v1 (roll-call results)
 2026-10-13  CORRECTED             85987    4.892%  voteview_v1 (claim texts)
 2026-10-13  CORRECTED               921    0.052%  congress_stock_act_v1 (sources)
@@ -14,8 +16,8 @@ date        kind        recordsAffected  % corpus  source
 2026-06-08  CORRECTED              4897    0.279%  Claim.currentStatus / epistemicStatus
 2026-05-12  RETIRED                 182    0.010%  uspto_v1 (Pipeline 5)
 
-entries: 8 · sum of recordsAffected: 93812 (5.338% of corpus)
-by kind: DIAGNOSTIC 814 (0.046%) · CORRECTED 92816 (5.281%) · RETIRED 182 (0.010%)
+entries: 10 · sum of recordsAffected: 256771 (14.609% of corpus)
+by kind: CORRECTED 255775 (14.552%) · DIAGNOSTIC 814 (0.046%) · RETIRED 182 (0.010%)
 
 == data/vote-results-under-review.json (generated 2026-10-13)
 votes: 814 (0.046% of corpus)

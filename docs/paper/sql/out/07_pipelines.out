@@ -1,13 +1,13 @@
 -- query: docs/paper/sql/07_pipelines.sql
--- run:   2026-10-24T15:46:35Z · git ec9acd0 · role app_ro (read-only session)
+-- run:   2026-12-24T02:14:54Z · git 25ceee8 · role app_ro (read-only session)
 
 == 7a. distinct ingestedBy values per table
             t             | distinct_ingestedby 
 --------------------------+---------------------
  Source (deleted = false) |                 319
  Edge (deleted = false)   |                 179
- Claim (all rows)         |                 187
  Claim (deleted = false)  |                 187
+ Claim (all rows)         |                 187
 
 == 7b. per pipeline: claims, edges, linked sources, distinct hosts, top hosts
                 pipeline                 | claims | edges  | sources | distinct_hosts |                                   top_hosts                                    
@@ -137,7 +137,7 @@
  un_ga_resolutions_v1                    |    501 |    501 |     501 |              1 | digitallibrary.un.org 501
  wikidata_space_missions_v1              |    500 |    500 |     500 |              1 | wikidata.org 500
  icsid_v1                                |    500 |    500 |     500 |              1 | icsid.worldbank.org 500
- courtlistener_scotus_v1                 |    473 |    473 |     473 |              1 | courtlistener.com 473
+ courtlistener_scotus_v1                 |    477 |    477 |     477 |              1 | courtlistener.com 477
  nato_official_texts_v1                  |    459 |    459 |     459 |              1 | nato.int 459
  mauritius_legislation_v1                |    442 |    442 |     442 |              1 | mauritiuslii.org 442
  rwanda_legislation_v1                   |    438 |    438 |     438 |              1 | rwandalii.org 438

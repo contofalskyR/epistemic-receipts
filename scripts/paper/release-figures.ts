@@ -8,7 +8,9 @@
  *   release   counted here from the export's Parquet files (DuckDB) or read from its MANIFEST.json
  *   census    a figure that cannot be counted from the release (deleted rows, tables that are not
  *             exported, git history); quoted from a committed output, and the script checks that
- *             the quoted text is still in that file
+ *             the quoted text is still in that file. The corrections rows (COR-5 to COR-11) are read
+ *             from the census outputs of the export day (docs/paper/sql/out/08_corrections.out,
+ *             corrections-counts[-main].out); the run stops if they are of another day
  *   liveness  read from the URL liveness summaries (docs/paper/url-liveness/)
  * Nothing is typed in by hand: a census row whose text is no longer in its source stops the run.
  *
@@ -44,6 +46,38 @@ function quoted(file: string, needle: string): string {
   const text = fs.readFileSync(file, "utf8").replace(/\s+/g, " ");
   if (!text.includes(needle.replace(/\s+/g, " "))) throw new Error(`${file} no longer contains "${needle}"; update the row that quotes it`);
   return needle;
+}
+
+/** The day (UTC) a census output was produced: its "-- run:" line. */
+function censusDay(file: string): string {
+  const m = fs.readFileSync(file, "utf8").match(/^-- run:\s+(\d{4}-\d{2}-\d{2})T/m);
+  if (!m) throw new Error(`${file}: no "-- run:" line`);
+  return m[1];
+}
+
+/** The data rows of one section ("== 8c. …") of a census output (docs/paper/sql/out), cells trimmed. */
+function censusSection(file: string, heading: string): string[][] {
+  const lines = fs.readFileSync(file, "utf8").split("\n");
+  const at = lines.findIndex((l) => l.startsWith(`== ${heading}`));
+  if (at < 0) throw new Error(`${file}: no section "${heading}"`);
+  const rows: string[][] = [];
+  for (const l of lines.slice(at + 3)) {
+    if (!l.trim() || l.startsWith("==")) break;
+    rows.push(l.split("|").map((x) => x.trim()));
+  }
+  if (!rows.length) throw new Error(`${file}: section "${heading}" has no rows`);
+  return rows;
+}
+
+/** The totals line of a corrections-counts output: entries on the page, the sum of their records, the corpus. */
+function pageEntries(file: string) {
+  const text = fs.readFileSync(file, "utf8");
+  const m = text.match(/^entries: (\d+) · sum of recordsAffected: (\d+) \(([\d.]+)% of corpus\)$/m);
+  const corpus = text.match(/^corpus \(Claim\.deleted = false\): (\d+)$/m);
+  const review = text.match(/^votes: (\d+) /m);
+  const rows = [...text.matchAll(/^(\d{4}-\d{2}-\d{2})\s+(\w+)\s+(\d+)\s+[\d.]+%\s+(.+)$/gm)].map((r) => ({ date: r[1], kind: r[2], records: Number(r[3]), source: r[4].trim() }));
+  if (!m || !corpus || !review || rows.length !== Number(m[1])) throw new Error(`${file}: the entries table or its totals were not found`);
+  return { entries: Number(m[1]), sum: Number(m[2]), pct: m[3], corpus: Number(corpus[1]), underReview: Number(review[1]), rows };
 }
 
 /** The "## Overall" table of a liveness summary: outcome → [urls, % unweighted, % weighted]. */
@@ -109,15 +143,19 @@ async function main() {
   add("REC-10", "Claims with humanReviewed = true", reviewed, "release", "claims.humanReviewed", "Technical Validation");
   add("REC-11", "— of which the reviewer is a script tag (…_auto), not a person", await one(`SELECT count(*) FROM claims WHERE humanReviewed AND suffix(reviewedBy, '_auto')`), "release", "claims.humanReviewed and reviewedBy ends _auto; MANIFEST.json → profile.figures", "Technical Validation");
   add("REC-12", "— of which reviewedBy is a person (robert)", await one(`SELECT count(*) FROM claims WHERE humanReviewed AND reviewedBy = 'robert'`), "release", "claims.reviewedBy = 'robert'", "Technical Validation");
-  // Undated claims have no history row (the date-refusal rule), so the status backfill from history never reached them:
-  // their label is the legacy mapping (currentStatus HARD_FACT → SETTLED), whatever their importer assigns to dated records.
+  // Undated claims get no history row (the date-refusal rule), so the status backfill from history never reached them
+  // and they kept the legacy mapping (currentStatus HARD_FACT → SETTLED) until the batch undated-axis-2026-12
+  // (2026-12-24) gave each the label its importer's dated claims start with. REC-15 counts what is left of that.
   const BASE = `(SELECT c.ingestedBy AS pipeline, mode(h.toAxis) AS axis FROM status_history h JOIN claims c ON c.id = h.claimId WHERE h.rowKind = 'first' GROUP BY 1)`;
-  const UNDATED = `claims c LEFT JOIN ${BASE} b ON b.pipeline = c.ingestedBy WHERE c.claimEmergedAt IS NULL AND c.epistemicAxis IS NOT NULL`;
+  const NO_ROW = `NOT EXISTS (SELECT 1 FROM status_history h WHERE h.claimId = c.id)`;
+  const UNDATED = `claims c LEFT JOIN ${BASE} b ON b.pipeline = c.ingestedBy WHERE c.claimEmergedAt IS NULL AND c.epistemicAxis IS NOT NULL AND ${NO_ROW}`;
   const list = async (sql: string) => (await all(sql)).map(([p, n]) => `${p} ${fmt(Number(n))}`).join(" · ");
-  add("REC-14", "Undated claims that carry a label, by label (none has a history row to set it)", await list(`SELECT epistemicAxis, count(*) FROM claims WHERE claimEmergedAt IS NULL AND epistemicAxis IS NOT NULL GROUP BY 1 ORDER BY 2 DESC`), "release", "claims.claimEmergedAt is null, by epistemicAxis", "Technical Validation; Usage Notes");
-  add("REC-15", "— labelled SETTLED in importers whose dated claims start as RECORDED (a legacy default, not an assignment)", `${withPct(await one(`SELECT count(*) FROM ${UNDATED} AND c.epistemicAxis = 'SETTLED' AND b.axis = 'RECORDED'`), claims)} in ${await one(`SELECT count(DISTINCT c.ingestedBy) FROM ${UNDATED} AND c.epistemicAxis = 'SETTLED' AND b.axis = 'RECORDED'`)} pipelines: ${await list(`SELECT c.ingestedBy, count(*) FROM ${UNDATED} AND c.epistemicAxis = 'SETTLED' AND b.axis = 'RECORDED' GROUP BY 1 ORDER BY 2 DESC, 1`)}`, "release", "undated claims; pipeline baseline = most common toAxis of its first rows", "Data Overview; Technical Validation; Usage Notes");
-  add("REC-16", "— in importers with no dated claim at all (no baseline to compare)", `${fmt(await one(`SELECT count(*) FROM ${UNDATED} AND b.axis IS NULL`))}: ${await list(`SELECT c.ingestedBy, count(*) FROM ${UNDATED} AND b.axis IS NULL GROUP BY 1 ORDER BY 2 DESC, 1`)}`, "release", "undated claims in pipelines without a first row", "Technical Validation");
-  add("REC-17", "Share of all SETTLED labels that are REC-15", `${pct(await one(`SELECT count(*) FROM ${UNDATED} AND c.epistemicAxis = 'SETTLED' AND b.axis = 'RECORDED'`), await one(`SELECT count(*) FROM claims WHERE epistemicAxis = 'SETTLED'`))} %`, "release", "REC-15 / REC-AXIS-SETTLED", "Data Overview; Usage Notes");
+  const undatedWithRows = await one(`SELECT count(*) FROM claims c WHERE c.claimEmergedAt IS NULL AND c.epistemicAxis IS NOT NULL AND NOT ${NO_ROW}`);
+  const legacy = await one(`SELECT count(*) FROM ${UNDATED} AND c.epistemicAxis = 'SETTLED' AND b.axis = 'RECORDED'`);
+  add("REC-14", `Undated claims that carry a label, by label (${fmt(undatedWithRows)} of them ${undatedWithRows === 1 ? "has" : "have"} history rows; the others have none to set the label)`, await list(`SELECT epistemicAxis, count(*) FROM claims WHERE claimEmergedAt IS NULL AND epistemicAxis IS NOT NULL GROUP BY 1 ORDER BY 2 DESC`), "release", "claims.claimEmergedAt is null, by epistemicAxis", "Technical Validation; Usage Notes");
+  add("REC-15", "— without a history row and labelled SETTLED in importers whose dated claims start as RECORDED (the legacy default that the correction of 2026-12-24 replaced)", legacy ? `${withPct(legacy, claims)} in ${await one(`SELECT count(DISTINCT c.ingestedBy) FROM ${UNDATED} AND c.epistemicAxis = 'SETTLED' AND b.axis = 'RECORDED'`)} pipelines: ${await list(`SELECT c.ingestedBy, count(*) FROM ${UNDATED} AND c.epistemicAxis = 'SETTLED' AND b.axis = 'RECORDED' GROUP BY 1 ORDER BY 2 DESC, 1`)}` : "0", "release", "undated claims without a history row; pipeline baseline = most common toAxis of its first rows", "Data Overview; Technical Validation; Usage Notes");
+  add("REC-16", "— in importers with no dated claim at all (no baseline to compare; the label is the importer's ingest rule)", `${fmt(await one(`SELECT count(*) FROM ${UNDATED} AND b.axis IS NULL`))}: ${(await all(`SELECT c.ingestedBy, c.epistemicAxis, count(*) FROM ${UNDATED} AND b.axis IS NULL GROUP BY 1, 2 ORDER BY 3 DESC, 1`)).map(([p, axis, n]) => `${p} ${fmt(Number(n))} ${axis}`).join(" · ")}`, "release", "undated claims in pipelines without a first row", "Technical Validation");
+  add("REC-17", "Share of all SETTLED labels that are REC-15", `${pct(legacy, await one(`SELECT count(*) FROM claims WHERE epistemicAxis = 'SETTLED'`))} %`, "release", "REC-15 / REC-AXIS-SETTLED", "Data Overview; Usage Notes");
   // The current label against the claim's own history. "Latest" is by date with placeholder-dated rows dropped; on one
   // date a row with a fromAxis is later than a first row (export-profile.ts, the definition README_DATA.md is filled from).
   // The database's own routines pick the last row by sequence number instead, and disagree about rows that have none:
@@ -248,15 +286,42 @@ async function main() {
   add("COR-2", "— by correction batch (claims)", batches.map(([b, n]) => `${b} ${fmt(Number(n))}`).join(" · "), "release", "claims.metadata → corrections[].batch", "Technical Validation");
   add("COR-3", "— claims whose only record is the restored-text batch (truncated vote descriptions restored in full)", onlyRestored, "release", `claims whose every corrections entry is ${RESTORED}`, "Technical Validation");
   add("COR-4", "— claims with a correction other than restored text", withPct(corrected - onlyRestored, claims, 3), "release", "COR-1 − COR-3", "Technical Validation");
-  add("COR-5", "Corrections as listed on the public /corrections page (census, 2026-10-24): sum of the entries on main", quoted("docs/paper/numbers.md", "**6,865 (0.391 %)**").replace(/\*/g, ""), "census", "numbers.md §8 A", "Technical Validation");
-  add("COR-6", "— with the three entries added on the paper branch (double-counts 39)", quoted("docs/paper/numbers.md", "93,812 (5.338 %)"), "census", "numbers.md §8 A", "Technical Validation");
-  add("COR-7", "— the same without the restored texts", quoted("docs/paper/numbers.md", "7,825 (0.445 %)"), "census", "numbers.md §8 A", "Technical Validation");
-  add("COR-8", "Roll-call results listed as under review on that page (no stored field changed)", quoted("docs/paper/numbers.md", "| 2026-10-13 | Under review (DIAGNOSTIC) | 814 |").split("|")[3].trim(), "census", "numbers.md §8 A", "Technical Validation; Usage Notes");
+  // The census side, from the outputs of the export day (scripts/paper/run-sql.sh 08_corrections and
+  // scripts/paper/corrections-counts.ts, with and without --ref main). One date covers the export and the census.
+  const OUTS = "docs/paper/sql/out";
+  const C8 = `${OUTS}/08_corrections.out`, PAGE = `${OUTS}/corrections-counts.out`, PAGE_MAIN = `${OUTS}/corrections-counts-main.out`;
+  const day = snapshot.slice(0, 10);
+  for (const f of [C8, PAGE, PAGE_MAIN]) {
+    if (censusDay(f) !== day) throw new Error(`${f} was produced on ${censusDay(f)} and the export snapshot is of ${day}: run the census again on the day of the export`);
+  }
+  const onMain = pageEntries(PAGE_MAIN), onBranch = pageEntries(PAGE);
+  if (onMain.corpus !== k.corpusClaims || onBranch.corpus !== k.corpusClaims) throw new Error(`corrections-counts outputs count a corpus of ${onMain.corpus} / ${onBranch.corpus}; the export's census has ${k.corpusClaims}`);
+  // The page's entry for the restored texts, found by its count: the claims that carry the batch in the release.
+  const restoredClaims = Number(batches.find(([b]) => b === RESTORED)?.[1] ?? -1);
+  const restoredEntry = onBranch.rows.filter((r) => r.records === restoredClaims);
+  if (restoredEntry.length !== 1) throw new Error(`${PAGE}: the entry of the restored-text batch (${restoredClaims} claims) was not found by its count`);
+  const added = onBranch.rows.filter((r) => !onMain.rows.some((m) => m.date === r.date && m.source === r.source && m.records === r.records));
+  add("COR-5", `Corrections as listed on the public /corrections page, as it is on main (census, ${day}): entries, and the sum of their records`, `${onMain.entries} entries · ${withPct(onMain.sum, onMain.corpus, 3)} of the corpus`, "census", `${PAGE_MAIN}`, "Technical Validation");
+  add("COR-6", `— with the ${added.length} entries added on the paper branch (${added.map((r) => `${r.date} ${fmt(r.records)}`).join(" · ")}); a sum of entries, not of distinct claims`, `${onBranch.entries} entries · ${withPct(onBranch.sum, onBranch.corpus, 3)} of the corpus`, "census", `${PAGE}`, "Technical Validation");
+  add("COR-7", "— the same without the restored texts", withPct(onBranch.sum - restoredEntry[0].records, onBranch.corpus, 3), "census", `${PAGE}: the sum less the restored-text entry`, "Technical Validation");
+  add("COR-8", "Roll-call results listed as under review on that page (no stored field changed)", onBranch.underReview, "census", `${PAGE} → data/vote-results-under-review.json`, "Technical Validation; Usage Notes");
 
-  add("COR-9", "Corpus claims touched by any correction record in the database (DEPRECATED, deleted, metadata.corrections, duplicateOf), census 2026-10-24", quoted("docs/paper/numbers.md", "87,685 (87,166 in the corpus = 4.959 %)"), "census", "numbers.md §8 B", "Technical Validation");
-  add("COR-10", "— without the claims whose only record is the restored-text batch", quoted("docs/paper/numbers.md", "1,578 in the corpus (0.090 %); 85,588 claims carry only that batch"), "census", "numbers.md §8 B", "Technical Validation");
-  const stock = excl.find((e) => e.pipeline === "congress_stock_act_v1")?.claims ?? 0;
-  add("COR-11", "Where the 1,578 of COR-10 are now: in the release with a correction record (COR-4) + DEPRECATED, not released (ACC-7) + relabelled STOCK Act sources, in an excluded pipeline", `${fmt(corrected - onlyRestored)} + ${fmt(k.excludedDeprecatedClaims)} + ${fmt(stock)} = ${fmt(corrected - onlyRestored + k.excludedDeprecatedClaims + stock)}`, "release", "COR-4; MANIFEST.json → excludedClaims, excludedPipelines", "Technical Validation");
+  const [touchedAll, touchedCorpus, touchedPct] = censusSection(C8, "8c.")[0];
+  const [corpusTouched, onlyRestoredCorpus, exclRestored, exclRestoredPct] = censusSection(C8, "8g.")[0];
+  if (Number(touchedCorpus) !== Number(corpusTouched)) throw new Error(`${C8}: sections 8c and 8g disagree on the corpus claims touched`);
+  add("COR-9", `Corpus claims touched by any correction record in the database (DEPRECATED, deleted, metadata.corrections, duplicateOf), census ${day}`, `${fmt(Number(touchedAll))} (${fmt(Number(touchedCorpus))} in the corpus = ${touchedPct} %)`, "census", `${C8} → 8c`, "Technical Validation");
+  add("COR-10", "— without the claims whose only record is the restored-text batch", `${fmt(Number(exclRestored))} in the corpus (${exclRestoredPct} %); ${fmt(Number(onlyRestoredCorpus))} claims carry only that batch`, "census", `${C8} → 8g`, "Technical Validation");
+  // Where the claims of COR-10 are: the census places every claim with a correction record (8h); the DEPRECATED
+  // claims carry none and come from the export's own census.
+  const placed = censusSection(C8, "8h.").map(([place, n, notOnly]) => ({ place, claims: Number(n), notOnlyRestored: Number(notOnly) }));
+  const releasedPlace = placed.find((p) => p.place === "released");
+  const excludedPlaces = placed.filter((p) => p.place.startsWith("pipeline excluded from the release: "));
+  if (!releasedPlace || releasedPlace.claims !== corrected || releasedPlace.notOnlyRestored !== corrected - onlyRestored) {
+    throw new Error(`${C8} → 8h places ${releasedPlace?.claims} claims with a correction record in the release (${releasedPlace?.notOnlyRestored} other than restored text); the export has ${corrected} (${corrected - onlyRestored})`);
+  }
+  const excludedSum = excludedPlaces.reduce((t, p) => t + p.notOnlyRestored, 0);
+  if (corrected - onlyRestored + k.excludedDeprecatedClaims + excludedSum !== Number(exclRestored)) throw new Error(`COR-11 does not add up to COR-10 (${exclRestored})`);
+  add("COR-11", `Where the ${fmt(Number(exclRestored))} of COR-10 are: in the release with a correction record (COR-4) + DEPRECATED, not released (ACC-7) + in a pipeline the release excludes (${excludedPlaces.map((p) => `${p.place.replace("pipeline excluded from the release: ", "")} ${fmt(p.notOnlyRestored)}`).join(", ")})`, `${fmt(corrected - onlyRestored)} + ${fmt(k.excludedDeprecatedClaims)} + ${fmt(excludedSum)} = ${fmt(Number(exclRestored))}`, "census", `COR-4; MANIFEST.json → excludedClaims; ${C8} → 8h`, "Technical Validation");
   const red = (manifest.redactions?.rowsWithReplacement ?? {}) as Record<string, number>;
   add("RED-1", "Rows in which an email address was replaced by [email removed]", Object.entries(red).filter(([, n]) => n > 0).map(([col, n]) => `${col} ${fmt(n)}`).join(" · ") || "none", "release", "MANIFEST.json → redactions.rowsWithReplacement", "Methods; Data Records");
 
@@ -272,7 +337,7 @@ async function main() {
       const [urls, unweighted, weighted] = s.overall.get(b)!;
       add(`URL-${n}${i + 1}`, `Sample ${n}: ${b}`, `${fmt(urls)} · ${unweighted} % unweighted · ${weighted} % weighted by pipeline claim count`, "liveness", `${file} → Overall`, "Technical Validation");
     }
-    for (const status of ["202", "403"]) {
+    for (const status of ["202", "403", "429"]) {
       if (s.hosts.has(status)) add(`URL-${n}-${status}`, `Sample ${n}: hosts that answered ${status}`, s.hosts.get(status)!, "liveness", `${file} → Refusing hosts`, "Technical Validation");
     }
   }

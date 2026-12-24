@@ -1,23 +1,25 @@
 -- query: docs/paper/sql/08_corrections.sql
--- run:   2026-10-24T16:03:38Z · git 0000cc8 · role app_ro (read-only session)
+-- run:   2026-12-24T02:26:21Z · git 25ceee8 · role app_ro (read-only session)
 
 == 8a. DEPRECATED, deleted, duplicateOf, deprecation_reason
  deprecated | deprecated_deleted_false | with_deprecation_reason | deleted_true | deleted_with_duplicateof | claims_with_metadata_corrections 
 ------------+--------------------------+-------------------------+--------------+--------------------------+----------------------------------
-        182 |                      182 |                     844 |          519 |                      498 |                            87023
+        182 |                      182 |                     844 |          519 |                      498 |                           249982
 
 == 8b. Claim.metadata.corrections entries by batch
               batch              | entries | claims | of_which_deleted 
 ---------------------------------+---------+--------+------------------
+ undated-axis-2026-12            |  162628 | 162628 |                0
  voteview-full-text-2026-10      |   85987 |  85987 |                0
  p7-q9-stock-act-relabel-2026-10 |     921 |    921 |                0
  p7-senate-cloture-2026-10       |     475 |    475 |                0
+ axis-restamp-2026-12            |     331 |    331 |                0
  p7-q13-lv-results-2026-10       |      43 |     39 |               39
 
 == 8c. claims touched by any recorded correction or retirement (union, all rows)
  claims_touched | of_which_deleted_false | pct_of_corpus 
 ----------------+------------------------+---------------
-          87685 |                  87166 |         4.959
+         250644 |                 250125 |        14.231
 
 == 8d. ClaimStatusHistory rows (check: corrections never add history rows)
  claimstatushistory_rows 
@@ -38,5 +40,13 @@
 == 8g. corpus claims touched, excluding claims whose only record is the restored-text batch
  corpus_touched | only_restored_text | corpus_touched_excl_restored_text | pct_excl_restored_text 
 ----------------+--------------------+-----------------------------------+------------------------
-          87166 |              85588 |                              1578 |                  0.090
+         250125 |              85588 |                            164537 |                  9.361
+
+== 8h. claims with a metadata.corrections record: where they are (released, or why not)
+                           place                           | claims | not_only_restored_text 
+-----------------------------------------------------------+--------+------------------------
+ released                                                  | 247510 |                 161922
+ pipeline excluded from the release: omim_v1               |   1512 |                   1512
+ pipeline excluded from the release: congress_stock_act_v1 |    921 |                    921
+ deleted                                                   |     39 |                     39
 

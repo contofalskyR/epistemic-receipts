@@ -1,5 +1,5 @@
 -- query: docs/paper/sql/06_coverage.sql
--- run:   2026-10-24T15:46:20Z · git ec9acd0 · role app_ro (read-only session)
+-- run:   2026-12-24T02:14:39Z · git 25ceee8 · role app_ro (read-only session)
 
 == 6a. claims by domain
            domain            | pipelines | claims |  pct   
@@ -11,7 +11,7 @@
  legislative_votes           |         3 | 117658 |  6.694
  international_governance    |        10 | 109911 |  6.253
  natural_sciences_technology |        19 |  83527 |  4.752
- courts                      |        13 |  15434 |  0.878
+ courts                      |        13 |  15438 |  0.878
  economics_finance           |         8 |  11267 |  0.641
  curated_editorial           |        11 |   5736 |  0.326
 
@@ -19,24 +19,24 @@
            domain            | recorded | settled | reversed | contested | open | abandoned | unresolvable | null_axis | total  
 -----------------------------+----------+---------+----------+-----------+------+-----------+--------------+-----------+--------
  legislation_regulation      |    19043 |  418367 |     4372 |         0 |    0 |         7 |            0 |         0 | 441789
- history_archives            |   258271 |   99666 |        0 |         0 |    0 |         0 |            0 |     23055 | 380992
- scholarly_literature        |   333203 |    2721 |    38002 |         1 |    0 |         0 |            0 |         0 | 373927
- medicine_health             |    58370 |  158601 |      272 |       115 |    0 |         0 |            0 |         0 | 217358
+ history_archives            |   380992 |       0 |        0 |         0 |    0 |         0 |            0 |         0 | 380992
+ scholarly_literature        |   332938 |    2920 |    38010 |        59 |    0 |         0 |            0 |         0 | 373927
+ medicine_health             |    59882 |  157089 |      272 |       115 |    0 |         0 |            0 |         0 | 217358
  legislative_votes           |        0 |  117658 |        0 |         0 |    0 |         0 |            0 |         0 | 117658
- international_governance    |   105739 |    4109 |       63 |         0 |    0 |         0 |            0 |         0 | 109911
- natural_sciences_technology |    45093 |   38433 |        1 |         0 |    0 |         0 |            0 |         0 |  83527
- courts                      |       35 |   15315 |        7 |         4 |    0 |         0 |            0 |        73 |  15434
+ international_governance    |   107050 |    2798 |       63 |         0 |    0 |         0 |            0 |         0 | 109911
+ natural_sciences_technology |    82171 |    1355 |        1 |         0 |    0 |         0 |            0 |         0 |  83527
+ courts                      |       35 |   15375 |        7 |         4 |    0 |         0 |            0 |        17 |  15438
  economics_finance           |    11267 |       0 |        0 |         0 |    0 |         0 |            0 |         0 |  11267
  curated_editorial           |      111 |    4826 |      431 |       333 |    4 |        27 |            4 |         0 |   5736
 
 == 6c. claimEmergedAt: null, precision, sentinels
  corpus  | emerged_null | emerged_1970_01_01 | emerged_in_future | emerged_before_1800 |     min_emerged     |     max_emerged     
 ---------+--------------+--------------------+-------------------+---------------------+---------------------+---------------------
- 1757599 |       177772 |               6630 |                88 |                6788 | 0001-03-15 00:00:00 | 2999-01-01 00:00:00
+ 1757603 |       177772 |               6630 |                81 |                6788 | 0001-03-15 00:00:00 | 2999-01-01 00:00:00
 
  claimEmergedPrecision | claims  
 -----------------------+---------
- DAY                   | 1204656
+ DAY                   | 1204660
  YEAR                  |  268941
  (null)                |  264434
  MONTH                 |   19243
@@ -85,7 +85,7 @@
  1990s           | 160607
  2000s           | 312549
  2010s           | 354443
- 2020s           | 331197
+ 2020s           | 331201
  2220s           |      8
  2990s           |     66
  (null)          | 177772
@@ -107,7 +107,7 @@
  courts                      |         1990 |   1786
  courts                      |         2000 |  10219
  courts                      |         2010 |   1138
- courts                      |         2020 |    874
+ courts                      |         2020 |    878
  curated_editorial           |            0 |     72
  curated_editorial           |          100 |     57
  curated_editorial           |          200 |     35
@@ -323,14 +323,14 @@
 == 6f. claims by domain × era (claimEmergedAt; null and sentinel kept apart)
            domain            | before_1800 | 1800_1899 | 1900_1949 | 1950_1989 | 1990_2009 | 2010_present | after_run_date | on_1970_01_01 | null_date | total  
 -----------------------------+-------------+-----------+-----------+-----------+-----------+--------------+----------------+---------------+-----------+--------
- legislation_regulation      |          36 |     14235 |     29842 |     81010 |    114699 |       201241 |             85 |           501 |       140 | 441789
+ legislation_regulation      |          36 |     14235 |     29842 |     81010 |    114699 |       201246 |             80 |           501 |       140 | 441789
  history_archives            |        4123 |     13021 |     51452 |     65996 |    112423 |         5520 |              0 |          5736 |    122721 | 380992
  scholarly_literature        |           2 |       446 |      2552 |     19772 |    122718 |       228339 |              0 |            90 |         8 | 373927
- medicine_health             |           0 |         0 |       192 |     12945 |     29861 |       158132 |              3 |            81 |     16144 | 217358
+ medicine_health             |           0 |         0 |       192 |     12945 |     29861 |       158134 |              1 |            81 |     16144 | 217358
  legislative_votes           |        1039 |     39454 |     12029 |     26096 |     19286 |        19754 |              0 |             0 |         0 | 117658
  international_governance    |           0 |         0 |      7318 |     12820 |     45025 |        43241 |              0 |           196 |      1311 | 109911
  natural_sciences_technology |         169 |       201 |      1928 |     10181 |     14792 |        18793 |              0 |            15 |     37448 |  83527
- courts                      |           0 |         2 |        59 |      1356 |     12005 |         2012 |              0 |             0 |         0 |  15434
+ courts                      |           0 |         2 |        59 |      1356 |     12005 |         2016 |              0 |             0 |         0 |  15438
  economics_finance           |           0 |         0 |        72 |      1949 |      1519 |         7722 |              0 |             5 |         0 |  11267
  curated_editorial           |        1419 |       561 |       934 |      1116 |       828 |          872 |              0 |             6 |         0 |   5736
 

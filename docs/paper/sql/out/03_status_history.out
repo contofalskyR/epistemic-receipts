@@ -1,16 +1,16 @@
 -- query: docs/paper/sql/03_status_history.sql
--- run:   2026-10-24T16:01:11Z · git 0000cc8 · role app_ro (read-only session)
+-- run:   2026-12-24T02:12:00Z · git 25ceee8 · role app_ro (read-only session)
 
 == 3a. rows and claims with history (all rows / deleted = false)
  rows_all | claims_with_history_all | rows_corpus | claims_with_history_corpus | corpus_claims_without_history 
 ----------+-------------------------+-------------+----------------------------+-------------------------------
-  1822644 |                 1580152 |     1821600 |                    1579633 |                        177966
+  1822644 |                 1580152 |     1821600 |                    1579633 |                        177970
 
 == 3b. rows per claim (deleted = false; claims without history shown as 0)
  rows_per_claim | claims  |  pct   
 ----------------+---------+--------
-              0 |  177966 | 10.126
-              1 | 1338650 | 76.164
+              0 |  177970 | 10.126
+              1 | 1338650 | 76.163
               2 |  240049 | 13.658
               3 |     884 |  0.050
               4 |      50 |  0.003
@@ -91,7 +91,7 @@
 == 3g. dates on all rows (deleted = false): precision and sentinels
  datePrecision |  rows   | on_1970_01_01 | year_ge_2100 | future_before_2100 | year_lt_1000 
 ---------------+---------+---------------+--------------+--------------------+--------------
- DAY           | 1513885 |          5503 |           74 |                 14 |          361
+ DAY           | 1513885 |          5503 |           74 |                  8 |          361
  YEAR          |  272073 |          1157 |            0 |                  0 |           86
  MONTH         |   35316 |             5 |            0 |                  0 |          103
  QUARTER       |     326 |             1 |            0 |                  0 |            6
@@ -106,8 +106,8 @@
  cyprus_legislation_v1           |            97 |            0 |                  0
  mesh_v1                         |            81 |            0 |                  0
  openalex_v1                     |            51 |            0 |                  0
- africanlii_v1                   |            42 |            0 |                  0
  philippines_legislation_v1      |            42 |            0 |                  0
+ africanlii_v1                   |            42 |            0 |                  0
  paclii_legislation_v1           |            35 |            0 |                  0
  ucdp_v1                         |            34 |            0 |                  0
  seed:human-history-trajectories |            29 |            0 |                  0
@@ -119,28 +119,26 @@
  wipo_lex_v1                     |            14 |            0 |                  0
  thailand_legislation_v1         |            12 |            0 |                  0
  uk_national_archives_v1         |            11 |            0 |                  0
- caribbean_v1                    |            10 |            0 |                  0
  taiwan_archives_v1              |            10 |            0 |                  0
+ caribbean_v1                    |            10 |            0 |                  0
  singapore_legislation_v1        |            10 |            0 |                  0
  seed:medicine-trajectories      |             9 |            0 |                  0
  wikidata_nobel_v1               |             9 |            0 |                  0
- un_ga_resolutions_v1            |             6 |            0 |                  0
- crossref_retractions_v1         |             6 |            0 |                  0
  nz_local_acts_v1                |             6 |            0 |                  0
- fred_v1                         |             5 |            0 |                  0
+ crossref_retractions_v1         |             6 |            0 |                  0
+ un_ga_resolutions_v1            |             6 |            0 |                  0
  nz_legislation_v1               |             5 |            0 |                  0
+ fred_v1                         |             5 |            0 |                  0
  bangladesh_legislation_v1       |             4 |            0 |                  0
  pakistan_code_v1                |             2 |            0 |                  0
- seed:nutrition-trajectories     |             1 |            0 |                  0
- seed:historical-trajectories    |             1 |            0 |                  0
  jacar_v1                        |             1 |            0 |                  0
  europeana_wwi_v1                |             1 |            0 |                  0
+ seed:historical-trajectories    |             1 |            0 |                  0
+ seed:nutrition-trajectories     |             1 |            0 |                  0
  france_legislation_v1           |             0 |           66 |                  0
- chile_legislation_v1            |             0 |            8 |                  4
- clinicaltrials_v1               |             0 |            0 |                  1
+ chile_legislation_v1            |             0 |            8 |                  3
  openfda_labels_v1               |             0 |            0 |                  2
- hungary_legislation_v1          |             0 |            0 |                  6
- poland_legislation_v1           |             0 |            0 |                  1
+ hungary_legislation_v1          |             0 |            0 |                  3
 
 == 3i. row-shape checks (all rows): fromAxis on baselines, fromAxis vs previous toAxis, null seq
  baselines_with_fromaxis | transitions_fromaxis_ne_prev_toaxis | rows_seq_null | rows_seq_ne_rank 
@@ -280,7 +278,7 @@
 == 3p. placeholder-dated rows excluded (deleted = false)
  placeholder_rows | on_1970_01_01 | after_run_time | of_which_first_rows | of_which_later_rows | claims_affected 
 ------------------+---------------+----------------+---------------------+---------------------+-----------------
-             6754 |          6666 |             88 |                6717 |                  37 |            6753
+             6748 |          6666 |             82 |                6711 |                  37 |            6747
 
 == 3q. trajectory layer with placeholder rows excluded (deleted = false) — T0 / T1 / T2 as in 3m
  claims_ge2_rows | t0_any_axis_change | t1_independent_dated_source | t2_documented_change | t2_minus_t1 | t1_curated | t2_curated | curated_ge2_rows 
@@ -313,7 +311,7 @@
 == 3o. corpus claims with no ClaimStatusHistory row, by pipeline
        ingestedBy        | claims_without_history | of_which_emerged_null 
 -------------------------+------------------------+-----------------------
- TOTAL                   |                 177966 |                177771
+ TOTAL                   |                 177970 |                177771
  nara_catalog_v1         |                  91788 |                 91788
  chebi_v1                |                  36591 |                 36591
  jacar_v1                |                  30767 |                 30767
@@ -331,7 +329,7 @@
  loc_collections_v1      |                     56 |                    56
  uk_national_archives_v1 |                     34 |                    34
  nist_webbook_v1         |                     20 |                    20
- courtlistener_scotus_v1 |                     13 |                     0
+ courtlistener_scotus_v1 |                     17 |                     0
  europeana_wwi_v1        |                     11 |                    11
  wikidata_elements_v1    |                     10 |                    10
  solar_system_v1         |                      7 |                     7

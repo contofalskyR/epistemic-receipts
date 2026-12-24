@@ -6,6 +6,13 @@ production database through the read-only role `app_ro` (each session forced to
 The `git` SHA printed in each `.out` header is the branch base (`ec9acd0`); the queries are the versions committed
 on `paper/scientific-data`.
 
+**2026-12-24: the outputs in `docs/paper/sql/out/` were produced again on the day of the release export, and
+this document was not rewritten.** It keeps the values of 2026-10-24. Where an output now differs, the output and
+`figures-for-paper.md` are right: §1 (four `courtlistener_scotus_v1` claims added in November), §2 (the labels after
+the two correction batches of 2026-12-24: RECORDED 993,489, SETTLED 720,388, 17 unlabelled in the corpus), §3 (six
+placeholder dates are no longer in the future), §8 (two more batches, 249,982 claims with a correction record) and
+§11 (the liveness run on the released set). §4, §9 and the commit trailers came out the same.
+
 Rerun: `scripts/paper/run-sql.sh` (all SQL), `npx tsx scripts/paper/corrections-counts.ts [--ref main]`,
 `npx tsx scripts/paper/pipeline-scripts.ts --md docs/paper/sources.md`, then
 `npx tsx scripts/paper/verification-status.ts`, and `scripts/paper/seed-commit-trailers.sh`.

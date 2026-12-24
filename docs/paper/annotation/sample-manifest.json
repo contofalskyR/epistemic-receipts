@@ -1,0 +1,591 @@
+{
+  "createdAt": "2026-12-24T02:12:08.923Z",
+  "release": true,
+  "export": {
+    "dir": "release-2026-12-24",
+    "snapshot": "2026-12-24T01:56:34.264Z",
+    "claimsParquetSha256": "ab67cdadfc08654766d4fffcbd874f31b97db53f16bcc2f47beea00b8d21360d"
+  },
+  "options": {
+    "n": 850,
+    "curated": 350,
+    "seed": "er-annotation-2026",
+    "power": 0.5,
+    "floor": 15,
+    "rareMin": 30,
+    "rareScope": "sample",
+    "includeHumanReviewed": false,
+    "maxSources": 6,
+    "guidelines": "docs/paper/annotation/guidelines.md",
+    "guidelineExampleIds": 12,
+    "showPipeline": false
+  },
+  "frame": {
+    "claims": 1690472,
+    "labelled": 1690455,
+    "inFrame": 1690404,
+    "curated": 5672,
+    "bulk": 1684732,
+    "enriched": 603
+  },
+  "excluded": {
+    "noLabel": 17,
+    "reviewedByPerson": 43,
+    "guidelineExamples": 8
+  },
+  "items": 850,
+  "enrichedItems": 32,
+  "strata": [
+    {
+      "frame": "bulk",
+      "stratum": "bulk: courts × CONTESTED",
+      "group": "courts",
+      "axis": "CONTESTED",
+      "size": 4,
+      "enriched": 0,
+      "n": 4
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: courts × RECORDED",
+      "group": "courts",
+      "axis": "RECORDED",
+      "size": 35,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: courts × REVERSED",
+      "group": "courts",
+      "axis": "REVERSED",
+      "size": 7,
+      "enriched": 0,
+      "n": 7
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: courts × SETTLED",
+      "group": "courts",
+      "axis": "SETTLED",
+      "size": 15375,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: curated_editorial × RECORDED",
+      "group": "curated_editorial",
+      "axis": "RECORDED",
+      "size": 17,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: economics_finance × RECORDED",
+      "group": "economics_finance",
+      "axis": "RECORDED",
+      "size": 5997,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: history_archives × RECORDED",
+      "group": "history_archives",
+      "axis": "RECORDED",
+      "size": 380991,
+      "enriched": 0,
+      "n": 52
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: international_governance × RECORDED",
+      "group": "international_governance",
+      "axis": "RECORDED",
+      "size": 98017,
+      "enriched": 0,
+      "n": 27
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: international_governance × REVERSED",
+      "group": "international_governance",
+      "axis": "REVERSED",
+      "size": 63,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: legislation_regulation × ABANDONED",
+      "group": "legislation_regulation",
+      "axis": "ABANDONED",
+      "size": 7,
+      "enriched": 1,
+      "n": 7
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: legislation_regulation × RECORDED",
+      "group": "legislation_regulation",
+      "axis": "RECORDED",
+      "size": 19043,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: legislation_regulation × REVERSED",
+      "group": "legislation_regulation",
+      "axis": "REVERSED",
+      "size": 4372,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: legislation_regulation × SETTLED",
+      "group": "legislation_regulation",
+      "axis": "SETTLED",
+      "size": 405266,
+      "enriched": 10,
+      "n": 54
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: legislative_votes × SETTLED",
+      "group": "legislative_votes",
+      "axis": "SETTLED",
+      "size": 117657,
+      "enriched": 1,
+      "n": 29
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: medicine_health × CONTESTED",
+      "group": "medicine_health",
+      "axis": "CONTESTED",
+      "size": 115,
+      "enriched": 115,
+      "n": 15
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: medicine_health × RECORDED",
+      "group": "medicine_health",
+      "axis": "RECORDED",
+      "size": 24656,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: medicine_health × REVERSED",
+      "group": "medicine_health",
+      "axis": "REVERSED",
+      "size": 272,
+      "enriched": 5,
+      "n": 15
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: medicine_health × SETTLED",
+      "group": "medicine_health",
+      "axis": "SETTLED",
+      "size": 155568,
+      "enriched": 42,
+      "n": 34
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: natural_sciences_technology × RECORDED",
+      "group": "natural_sciences_technology",
+      "axis": "RECORDED",
+      "size": 82171,
+      "enriched": 0,
+      "n": 24
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: natural_sciences_technology × REVERSED",
+      "group": "natural_sciences_technology",
+      "axis": "REVERSED",
+      "size": 1,
+      "enriched": 0,
+      "n": 1
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: natural_sciences_technology × SETTLED",
+      "group": "natural_sciences_technology",
+      "axis": "SETTLED",
+      "size": 1173,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: scholarly_literature × CONTESTED",
+      "group": "scholarly_literature",
+      "axis": "CONTESTED",
+      "size": 59,
+      "enriched": 59,
+      "n": 15
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: scholarly_literature × RECORDED",
+      "group": "scholarly_literature",
+      "axis": "RECORDED",
+      "size": 332937,
+      "enriched": 142,
+      "n": 49
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: scholarly_literature × REVERSED",
+      "group": "scholarly_literature",
+      "axis": "REVERSED",
+      "size": 38009,
+      "enriched": 19,
+      "n": 17
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: scholarly_literature × SETTLED",
+      "group": "scholarly_literature",
+      "axis": "SETTLED",
+      "size": 2920,
+      "enriched": 209,
+      "n": 15
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: law-settler × ABANDONED",
+      "group": "law-settler",
+      "axis": "ABANDONED",
+      "size": 5,
+      "enriched": 0,
+      "n": 5
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: law-settler × CONTESTED",
+      "group": "law-settler",
+      "axis": "CONTESTED",
+      "size": 20,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: law-settler × RECORDED",
+      "group": "law-settler",
+      "axis": "RECORDED",
+      "size": 1,
+      "enriched": 0,
+      "n": 1
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: law-settler × REVERSED",
+      "group": "law-settler",
+      "axis": "REVERSED",
+      "size": 58,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: law-settler × SETTLED",
+      "group": "law-settler",
+      "axis": "SETTLED",
+      "size": 136,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:astronomy-trajectories × CONTESTED",
+      "group": "seed:astronomy-trajectories",
+      "axis": "CONTESTED",
+      "size": 1,
+      "enriched": 0,
+      "n": 1
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:astronomy-trajectories × REVERSED",
+      "group": "seed:astronomy-trajectories",
+      "axis": "REVERSED",
+      "size": 1,
+      "enriched": 0,
+      "n": 1
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:astronomy-trajectories × SETTLED",
+      "group": "seed:astronomy-trajectories",
+      "axis": "SETTLED",
+      "size": 60,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:climate-trajectories × CONTESTED",
+      "group": "seed:climate-trajectories",
+      "axis": "CONTESTED",
+      "size": 9,
+      "enriched": 0,
+      "n": 9
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:climate-trajectories × RECORDED",
+      "group": "seed:climate-trajectories",
+      "axis": "RECORDED",
+      "size": 2,
+      "enriched": 0,
+      "n": 2
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:climate-trajectories × REVERSED",
+      "group": "seed:climate-trajectories",
+      "axis": "REVERSED",
+      "size": 1,
+      "enriched": 0,
+      "n": 1
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:climate-trajectories × SETTLED",
+      "group": "seed:climate-trajectories",
+      "axis": "SETTLED",
+      "size": 56,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:historical-trajectories × CONTESTED",
+      "group": "seed:historical-trajectories",
+      "axis": "CONTESTED",
+      "size": 1,
+      "enriched": 0,
+      "n": 1
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:historical-trajectories × REVERSED",
+      "group": "seed:historical-trajectories",
+      "axis": "REVERSED",
+      "size": 1,
+      "enriched": 0,
+      "n": 1
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:historical-trajectories × SETTLED",
+      "group": "seed:historical-trajectories",
+      "axis": "SETTLED",
+      "size": 8,
+      "enriched": 0,
+      "n": 8
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:human-history-trajectories × CONTESTED",
+      "group": "seed:human-history-trajectories",
+      "axis": "CONTESTED",
+      "size": 86,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:human-history-trajectories × OPEN",
+      "group": "seed:human-history-trajectories",
+      "axis": "OPEN",
+      "size": 3,
+      "enriched": 0,
+      "n": 3
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:human-history-trajectories × RECORDED",
+      "group": "seed:human-history-trajectories",
+      "axis": "RECORDED",
+      "size": 19,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:human-history-trajectories × REVERSED",
+      "group": "seed:human-history-trajectories",
+      "axis": "REVERSED",
+      "size": 62,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:human-history-trajectories × SETTLED",
+      "group": "seed:human-history-trajectories",
+      "axis": "SETTLED",
+      "size": 3303,
+      "enriched": 0,
+      "n": 55
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:human-history-trajectories × UNRESOLVABLE",
+      "group": "seed:human-history-trajectories",
+      "axis": "UNRESOLVABLE",
+      "size": 3,
+      "enriched": 0,
+      "n": 3
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:medicine-trajectories × ABANDONED",
+      "group": "seed:medicine-trajectories",
+      "axis": "ABANDONED",
+      "size": 19,
+      "enriched": 0,
+      "n": 17
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:medicine-trajectories × CONTESTED",
+      "group": "seed:medicine-trajectories",
+      "axis": "CONTESTED",
+      "size": 200,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:medicine-trajectories × RECORDED",
+      "group": "seed:medicine-trajectories",
+      "axis": "RECORDED",
+      "size": 49,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:medicine-trajectories × REVERSED",
+      "group": "seed:medicine-trajectories",
+      "axis": "REVERSED",
+      "size": 287,
+      "enriched": 0,
+      "n": 16
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:medicine-trajectories × SETTLED",
+      "group": "seed:medicine-trajectories",
+      "axis": "SETTLED",
+      "size": 1224,
+      "enriched": 0,
+      "n": 33
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:nutrition-trajectories × ABANDONED",
+      "group": "seed:nutrition-trajectories",
+      "axis": "ABANDONED",
+      "size": 1,
+      "enriched": 0,
+      "n": 1
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:nutrition-trajectories × CONTESTED",
+      "group": "seed:nutrition-trajectories",
+      "axis": "CONTESTED",
+      "size": 14,
+      "enriched": 0,
+      "n": 14
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:nutrition-trajectories × RECORDED",
+      "group": "seed:nutrition-trajectories",
+      "axis": "RECORDED",
+      "size": 1,
+      "enriched": 0,
+      "n": 1
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:nutrition-trajectories × REVERSED",
+      "group": "seed:nutrition-trajectories",
+      "axis": "REVERSED",
+      "size": 12,
+      "enriched": 0,
+      "n": 12
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:nutrition-trajectories × SETTLED",
+      "group": "seed:nutrition-trajectories",
+      "axis": "SETTLED",
+      "size": 29,
+      "enriched": 0,
+      "n": 15
+    }
+  ],
+  "rareValues": [
+    {
+      "group": "ABANDONED",
+      "available": 32,
+      "required": 30,
+      "sampled": 30,
+      "floor": 17
+    },
+    {
+      "group": "CONTESTED",
+      "available": 509,
+      "required": 30,
+      "sampled": 104,
+      "floor": 15
+    },
+    {
+      "group": "OPEN",
+      "available": 3,
+      "required": 3,
+      "sampled": 3,
+      "floor": 15
+    },
+    {
+      "group": "REVERSED",
+      "available": 43146,
+      "required": 30,
+      "sampled": 131,
+      "floor": 15
+    },
+    {
+      "group": "UNRESOLVABLE",
+      "available": 3,
+      "required": 3,
+      "sampled": 3,
+      "floor": 15
+    }
+  ],
+  "files": [
+    {
+      "sha256": "ab96178985ac132d7c03a04374495446d0a9d397f11ca90987bf22794770b81e",
+      "file": "sample.csv"
+    },
+    {
+      "sha256": "91fb13571a515dd9c666e1d7336c75c11c86acfe2e387d6f23d8ab04c3d05c0f",
+      "file": "key.csv"
+    }
+  ]
+}

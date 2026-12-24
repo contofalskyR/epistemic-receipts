@@ -1,5 +1,5 @@
 -- query: docs/paper/sql/15_pii_scan.sql
--- run:   2026-10-24T17:02:44Z · git a932322 · role app_ro (read-only session)
+-- run:   2026-12-24T02:20:48Z · git 25ceee8 · role app_ro (read-only session)
 
 == 15a. pattern counts per exported column
               col              | email | ipv4 | secret 

@@ -61,3 +61,17 @@ SELECT count(*) FILTER (WHERE NOT deleted) AS corpus_touched,
                           AND "verificationStatus" IS DISTINCT FROM 'DEPRECATED' AND NOT metadata ? 'duplicateOf'))
              / (SELECT count(*) FROM "Claim" WHERE NOT deleted), 3) AS pct_excl_restored_text
 FROM b;
+
+\echo '== 8h. claims with a metadata.corrections record: where they are (released, or why not)'
+-- :excluded is the list of pipelines the release leaves out on licence grounds (scripts/paper/run-sql.sh).
+SELECT CASE WHEN c.deleted THEN 'deleted'
+            WHEN c."verificationStatus" = 'DEPRECATED' THEN 'DEPRECATED, not released'
+            WHEN c."ingestedBy" IN :excluded THEN 'pipeline excluded from the release: ' || c."ingestedBy"
+            ELSE 'released' END AS place,
+       count(*) AS claims,
+       count(*) FILTER (WHERE c.batches <> ARRAY['voteview-full-text-2026-10']) AS not_only_restored_text
+FROM (SELECT k.deleted, k."verificationStatus", k."ingestedBy",
+             coalesce((SELECT array_agg(DISTINCT x->>'batch') FROM jsonb_array_elements(
+               CASE WHEN jsonb_typeof(k.metadata->'corrections') = 'array' THEN k.metadata->'corrections' ELSE '[]'::jsonb END) x), '{}') AS batches
+      FROM "Claim" k WHERE k.metadata ? 'corrections') c
+GROUP BY 1 ORDER BY 2 DESC;

@@ -122,6 +122,78 @@ texts the import had cut to 80 characters (old text in `metadata.corrections`, b
 | `/settling-curve` payload | the SSR grid ships all 5,698 curated cards (~3 MB of RSC props) on every visit; paginate or stream the grid |
 | MCP endpoint | unauthenticated read-only, over the public claim graph (`isPublicRoute` / `LIVE_CLAIM_WHERE`); phase 3 deleted the key-gated `/api/mcp` + `lib/v1` — recover the tool surface from `archive/full-site`, drop the key. The old npm client (`packages/mcp-server`, publish workflow) was deleted 2026-10-13; it is kept on the `archive/mcp-server` branch |
 
+### Vercel Hobby: what uses function CPU, and the smallest set of changes (2026-12-23; read from the code, nothing changed)
+
+The account was paused on 2026-11-26 for exceeding the Hobby allowance of function CPU ("Fluid Active CPU");
+the owner is not upgrading. Read from `main` at `946a1d4` and Vercel's documentation (fetched 2026-12-23). **No
+usage data was seen**: the ranking below is URL counts times the work one request costs, not a measurement.
+
+**The allowance.** Hobby, per month: 4 CPU-hours of Active CPU (14,400 CPU-seconds, 480 a day), 1,000,000 function
+invocations, 1,000,000 CDN requests, 360 GB-hours of memory, 100 GB of data transfer. Active CPU is the time code
+runs, middleware included; waiting for the database does not count. Middleware runs "before Vercel checks the CDN
+cache", so a request served from the cache still costs one invocation. A team that goes over is paused for 30 days
+and, by the same page, "won't resume automatically when that period ends": check the dashboard on the 26th.
+
+**With no request at all, only the crons run, and they cost next to nothing.** ISR does not run on a timer: a
+`revalidate` value is how long a rendered page stays fresh, and a page is rendered again only when a request arrives
+after that.
+
+| cron (`vercel.json` on `main`) | schedule | what it does unattended |
+|---|---|---|
+| `/api/cron/embed-incremental` | daily 02:00 UTC | answers 503 at once while `ALLOW_EDITS` is unset (`isReadOnly()`); with it set, loads every claim updated in the last 25 hours, without a cap (162,959 claims after the corrections of 2026-12-24) |
+| `/api/cron/reconcile-pipelines` | daily 06:00 UTC | answers 503 at once while `ALLOW_EDITS` is unset; otherwise one count per pipeline that ran in the last 7 days |
+| `/api/cron/topic-alerts` | Mondays 00:00 UTC | a few queries per watched topic and one message; database time, little CPU |
+| `/api/ingest/scotus` (only in the deployment of 2026-10-13) | daily 12:40 UTC | removed on `main` by PR #45 |
+
+**So the CPU went to requests, and with no readers those come from crawlers and link-preview bots.** What the site
+hands them (counts read-only on 2026-12-24, the site's live-claim rule):
+
+| URL family | URLs | what one request costs |
+|---|---:|---|
+| `/settling-curve?t=<id>` | 240,983 distinct, one linked from every claim page with two or more history rows (`app/claims/[id]/page.tsx:185`; 113,319 of them `voteview_v1`, 85,068 `openfda_labels_v1`), plus the home and domain rails | never cached: the page is `force-dynamic` because `generateMetadata` reads `?t=`, and each request renders the whole curated grid (5,697 cards, about 3 MB; the payload item above). The dearest request on the site |
+| `/claims/<id>` | 1,579,633 in the sitemap (32 files of 50,000: every claim with a history row); 1,757,421 valid | rendered on first hit, then cached. The cache lasts one hour, not the 86,400 s the page declares: the root layout's `corpusCount()` is an `unstable_cache` with `revalidate: 3600`, and the shortest lifetime on a route wins (checked in `next/dist/server/web/spec-extension/unstable-cache.js`). That cap applies to every cached page on the site |
+| `/receipts/<id>` | 1,821,600, linked from each claim's timeline | as the claim page; `noindex`, which a crawler learns only by fetching |
+| `/votes/<id>` | about 113,000 | rendered on every request: the page sets `revalidate` but has no `generateStaticParams`, and Next caches a dynamic route at run time only with one |
+| `/members/<id>` (and `?page=`) | every member with a claim-backed vote, times its pages | rendered on every request, with about nine queries, six of them aggregates, none cached |
+| `/api/og/claim?id=`, `/api/og/trajectory?id=` | one image per claim and trajectory; `robots.txt` allows them for link previews | an image render and a query per distinct URL; the CDN keeps each for a day |
+| every request above, and `/robots.txt`, `/sitemap/*.xml`, files in `public/` | | one middleware invocation each (matcher: everything except `_next/static`, `_next/image`, `favicon.ico`) |
+
+The arithmetic: 14,400 CPU-seconds over the 1,579,633 advertised claim pages is 9 ms a page, and one crawler
+fetching each page once a month is already more than the 1,000,000 invocations. The timing fits as well:
+`/sitemap.xml` was a 404 from 2026-07-07 to 2026-09-30 and has listed these URLs since; the vote and member pages
+went public on 2026-10-13; the pause came on 2026-11-26.
+
+The index pages that render per request (`/settling-curve`, `/split-ledger`, `/retraction-explorer`) already cache
+their queries, and `/search`, `/opinions`, `/votes`, `/members` are shells whose data comes from `/api/`, which
+`robots.txt` closes to crawlers. Of the API routes with aggregate queries and no cache, the public pages call
+only the per-claim `/api/claims/<id>/followups` and `/relations`, and those run for browsers, not for crawlers
+that keep to `robots.txt`. The rest (`/api/epistemic-coverage` with seven aggregates per call, for one) feed Lab
+pages that only an admin opens.
+
+**Proposal, in the order of expected effect. Nothing here is applied.**
+
+| # | change | where | what it saves | what it gives up |
+|---|---|---|---|---|
+| 1 | Bot rules: AI crawlers on Deny, Bot Protection on Challenge (verified search and preview bots pass). Both are on every plan. Run them on Log for a day first | Vercel dashboard, Firewall → Rules → Bot Management; no code | a denied request "does not reach your application" and is not counted as a CDN request. The only change that also stops crawlers that ignore `robots.txt` | AI training crawlers no longer read the site (the data stay on Zenodo); owner's call |
+| 2 | Make `/settling-curve` a cached page: take `?t=` out of `generateMetadata`, drop `force-dynamic`, and have the share button use the permalink `/settling-curve/<id>`, which has its own card | `app/settling-curve/page.tsx`, the `ShareButtons` call in `SettlingCurve.tsx` | the 240,983 `?t=` URLs are served from one cached page, since a prerendered page does not vary with the query string (confirm on the preview: `x-vercel-cache: HIT` on a `?t=` URL) | a shared `?t=` link shows the general card, not the trajectory's. The client part reads `?t=` itself and needs a `Suspense` boundary to be prerendered; test that the grid is still in the HTML |
+| 3 | `robots.txt`: `Disallow: /*?` (every URL with a query string), `/receipts/`, `/embed/`; keep `Allow: /api/og/` | `app/robots.ts`, `tests/unit/robots.test.ts` | compliant crawlers stop fetching 1.8 million receipt pages and every `?t=`, `?page=`, `?q=` variant | preview bots that obey `robots.txt` show no card for a URL with a query string (with change 2 nothing shares one) |
+| 4 | Sitemap: drop the claim files; keep the static pages, the 5,697 curated trajectories and the topics | `app/sitemap.ts` (`generateSitemaps`) | crawlers are no longer handed 1,579,633 URLs | bulk record pages are found through links and search only; they stay public and indexable |
+| 5 | Lengthen the cache: `revalidate: 3600` to 86400 in the three caches of `lib/corpus.ts` (the cap on every page), and 30 days on the claim and receipt pages | `lib/corpus.ts`, `app/claims/[id]/page.tsx`, `app/receipts/[id]/page.tsx` | a page fetched by several crawlers is rendered once in the window, not once an hour | after a correction the pages and the header count lag until the next deployment, or a `revalidateTag("corpus-count")` call |
+| 6 | Cache the vote and member pages: `generateStaticParams` returning `[]` on `/votes/[id]`; `unstable_cache` around the member page's aggregates | `app/votes/[id]/page.tsx`, `app/members/[memberId]/page.tsx` | about 113,000 pages stop rendering on every request | none |
+| 7 | Crons: remove `embed-incremental` and `reconcile-pipelines` (they can only answer 503 in the launch state; run them by hand in an editing session, and cap the first one's query before that). Keep `topic-alerts` weekly, or remove it while nothing is ingested | `vercel.json` | two invocations a day; not a cause of the pause | none |
+| 8 | Optional: keep the middleware off static files (`robots.txt`, `sitemap`, `public/` files) | `middleware.ts` matcher | one invocation per such request | a security-model file: only add exclusions for paths that need no gate, and leave the `/api/` gate as it is |
+
+Routes that need `unstable_cache`, as asked: the member page (change 6). Nothing else on the public side: the
+other aggregates are already cached, or sit behind `robots.txt`, or feed Lab pages.
+
+**Order when the account is back.** Set the bot rules to Log before anything is deployed. Make the first
+deployment `main` with changes 2 to 6: the deployment of 2026-10-13 has every pattern above and the SCOTUS cron.
+After three days read Usage (Active CPU, invocations) and Firewall → Traffic by bot and by path; Hobby keeps
+12 hours of per-route figures, so look soon. If the figures still do not fit: with the middleware in front of
+every request, 1,000,000 invocations a month is the ceiling whatever is cached, and the ways past it are to take
+the public claim and receipt pages out of the middleware matcher (they need no gate while `SITE_PASSWORD` is
+unset; in private mode they would bypass it) or to serve those pages from another host.
+
 ## 5. Review findings, 2026-10-01 (not yet scheduled)
 
 Found by the read-only review of front door phases 4–5 (2026-09-30/10-01) and not fixed by phase 6. Pre-existing
