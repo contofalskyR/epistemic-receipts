@@ -1,5 +1,10 @@
 /**
- * kappa.ts — the analysis of the annotation study.
+ * kappa.ts — the analysis of the annotation study for TWO annotators and adjudication.
+ *
+ * NOT THE STUDY AS IT IS RUN. The owner decided on 2026-12-23 that the study has one annotator and one pass; its
+ * analysis is annotation-score.ts, which computes no agreement between annotators. This script is kept, with its
+ * tests, in case a second annotator is added later (a reviewer may ask for one). Both scripts write results.md and
+ * results.json to the same folder, so the folder holds the results of one design at a time.
  *
  *   npx tsx scripts/paper/kappa.ts --a <annotator A csv> --b <annotator B csv>
  *   npx tsx scripts/paper/kappa.ts --a … --b … --adjudicated docs/paper/annotation/adjudication.csv

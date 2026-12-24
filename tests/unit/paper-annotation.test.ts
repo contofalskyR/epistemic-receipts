@@ -1,16 +1,18 @@
 /**
- * The annotation kit (scripts/paper/annotation-*.ts, kappa.ts): allocation, file checks, Cohen's kappa, the comparison
- * with the dataset's label, and one run from a synthetic export to a report.
+ * The annotation kit (scripts/paper/annotation-*.ts, kappa.ts): allocation, file checks, the comparison with the
+ * dataset's label, the one-annotator analysis the study uses (annotation-score.ts), Cohen's kappa and adjudication
+ * for the two-annotator design that is kept beside it, and runs from a synthetic export to a report.
  *
  * Every label in this file is made up by the test (claim ids syn-0001 …). Nothing here is a study result.
  */
+import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
-  ADJUDICATION_COLUMNS, BULK_ENRICHED, BULK_NOT_ENRICHED, AXES, CANNOT_JUDGE, KEY_COLUMNS, RARE_AXES, adjudicationRows, allocate, allocateParts, analyse, bootstrap, cohenKappa, csvCell, disagreements, guardFormula,
-  keyRecord, normaliseLabel, normaliseSupport, plannedHalfWidth, readAdjudication, readAnnotations, readCsv, readKey, render, rng, score, toCsv, type Annotation, type KeyRow, type PartCell,
+  ADJUDICATION_COLUMNS, BULK_ENRICHED, BULK_NOT_ENRICHED, AXES, CANNOT_JUDGE, KEY_COLUMNS, RARE_AXES, SINGLE_DESIGN, adjudicationRows, allocate, allocateParts, analyse, analyseSingle, bootstrap, cohenKappa, csvCell, disagreements, guardFormula,
+  keyRecord, normaliseLabel, normaliseSupport, plannedHalfWidth, readAdjudication, readAnnotations, readCsv, readKey, render, renderSingle, rng, score, toCsv, type Annotation, type KeyRow, type PartCell,
 } from "../../scripts/paper/annotation-lib";
 import { drawSample } from "../../scripts/paper/annotation-draw";
 
@@ -433,6 +435,185 @@ describe("does the source support the claim", () => {
   });
 });
 
+// ── One annotator, one pass: the study as it is run ─────────────────────────────
+
+const ROOT = path.resolve(__dirname, "../..");
+/** Runs scripts/paper/annotation-score.ts as the owner will; returns its exit status and what it printed. */
+function scoreCli(args: string[]): { status: number; text: string } {
+  try {
+    return { status: 0, text: execFileSync(path.join(ROOT, "node_modules", ".bin", "tsx"), [path.join(ROOT, "scripts/paper/annotation-score.ts"), ...args], { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }) };
+  } catch (e) {
+    const x = e as { status?: number; stdout?: string; stderr?: string };
+    return { status: x.status ?? -1, text: `${x.stdout ?? ""}${x.stderr ?? ""}` };
+  }
+}
+
+describe("one annotator, one pass", () => {
+  // Stratum S (100 claims, dataset label SETTLED): syn-1, syn-2. Stratum R (10 claims, RECORDED): syn-3, and syn-4, which lists no source.
+  const one = labels(["SETTLED", "RECORDED", "RECORDED", CANNOT_JUDGE], ["YES", "NO", "CANNOT_OPEN", ""]);
+
+  it("compares the dataset's label with the annotator's label, weighted to the release", () => {
+    const study = analyseSingle(key4, one, 200, "t");
+    expect(study).toMatchObject({ design: "one annotator, one pass", keyItems: 4, items: 4, enrichedBulkItems: 0, frames: ["bulk"] });
+    expect(SINGLE_DESIGN).toBe("one annotator, one pass");
+    expect(study.answers.filter((x) => x.items > 0)).toEqual([{ label: "RECORDED", items: 2 }, { label: "SETTLED", items: 1 }, { label: CANNOT_JUDGE, items: 1 }]);
+    expect(study.answers.map((x) => x.label)).toEqual([...AXES, CANNOT_JUDGE]);
+    const all = study.comparison.find((c) => c.set === "all")!;
+    // Judged: syn-1 and syn-2 (50 claims each) and syn-3 (the one judged item of R, so all 10 of its claims). syn-4 is left out.
+    expect(all).toMatchObject({ judged: 3, cannotJudge: 1, strataWithoutJudgedItems: [] });
+    expect(all.accuracy).toBeCloseTo(60 / 110, 12);
+    expect(all.accuracyUnweighted).toBeCloseTo(2 / 3, 12);
+    const axis = (name: string) => all.axes.find((x) => x.axis === name)!;
+    expect(axis("SETTLED")).toMatchObject({ modelItems: 2, humanItems: 1, agree: 1 });
+    expect(axis("SETTLED").precision).toBeCloseTo(0.5, 12);
+    expect(axis("SETTLED").recall).toBeCloseTo(1, 12);
+    expect(axis("RECORDED")).toMatchObject({ modelItems: 1, humanItems: 2, agree: 1 });
+    expect(axis("RECORDED").precision).toBeCloseTo(1, 12);
+    expect(axis("RECORDED").recall).toBeCloseTo(10 / 60, 12);
+    expect(axis("REVERSED")).toMatchObject({ modelItems: 0, humanItems: 0, precision: null, recall: null });
+    // Counts, dataset label in rows and the annotator's in columns, in the order of AXES (RECORDED first, SETTLED second).
+    expect(all.matrix[0].slice(0, 2)).toEqual([1, 0]);
+    expect(all.matrix[1].slice(0, 2)).toEqual([1, 1]);
+    expect(all.matrix.flat().reduce((sum, x) => sum + x, 0)).toBe(3);
+  });
+
+  it("gives the share of claims whose source supports them, and the share that could not be opened", () => {
+    const study = analyseSingle(key4, one, 200, "t");
+    expect(study.support).toMatchObject({ withSource: 3, withoutSource: 1 });
+    expect(study.sourceAnswers).toEqual([{ answer: "YES", items: 1 }, { answer: "NO", items: 1 }, { answer: "CANNOT_OPEN", items: 1 }, { answer: "", items: 0 }]);
+    // An item of S stands for 50 claims, an item of R for 5 (syn-4 is labelled, so R has two labelled items).
+    const all = study.support.rates.find((r) => r.set === "all")!;
+    expect(all).toMatchObject({ answered: 3, cannotOpen: 1, opened: 2, supported: 1 });
+    expect(all.rate).toBeCloseTo(50 / 100, 12);
+    expect(all.rateUnweighted).toBeCloseTo(1 / 2, 12);
+    expect(all.cannotOpenShare).toBeCloseTo(5 / 105, 12);
+  });
+
+  it("is the two-annotator analysis of two annotators who answer alike, less everything about agreement", () => {
+    const single = analyseSingle(key4, one, 300, "same-seed");
+    const twin = analyse(key4, one, one, null, 300, "same-seed");
+    expect(twin.adjudicated).toBe(true);
+    expect(single.comparison).toEqual(twin.comparison);
+    expect(single.support.rates).toEqual(twin.support.rates);
+    expect(analyseSingle(key4, one, 300, "same-seed")).toEqual(single); // reproducible from its seed
+    // No agreement between annotators, no disagreement list, no adjudication: the design has none of them.
+    expect(Object.keys(single).sort()).toEqual(["answers", "comparison", "design", "enrichedBulkItems", "frames", "items", "keyItems", "replicates", "seed", "sourceAnswers", "support"]);
+    expect(Object.keys(single.support).sort()).toEqual(["rates", "withSource", "withoutSource"]);
+    expect(JSON.stringify(single)).not.toMatch(/kappa|adjudicat|disagree/i);
+  });
+
+  it("leaves out the items without a label, and reports the bulk part with and without the enriched claims", () => {
+    const partial = new Map([...one].filter(([id]) => id === "syn-1" || id === "syn-3"));
+    const part = analyseSingle(key4, partial, 50, "t");
+    expect(part).toMatchObject({ keyItems: 4, items: 2 });
+    expect(part.comparison[0]).toMatchObject({ judged: 2, cannotJudge: 0 });
+    expect(part.comparison[0].accuracy).toBeCloseTo(1, 12); // syn-1 for the 100 claims of S, syn-3 for the 10 of R
+    // syn-1 is an enriched claim; 20 of the 100 claims of its stratum are enriched.
+    const keyE = key4.map((k, i) => ({ ...k, enriched: i === 0, stratumEnriched: i < 2 ? 20 : 0 }));
+    const study = analyseSingle(keyE, labels(["RECORDED", "SETTLED", "RECORDED", "RECORDED"]), 50, "t");
+    expect(study.enrichedBulkItems).toBe(1);
+    expect(study.comparison.map((c) => [c.set, c.judged])).toEqual([["all", 4], ["bulk", 4], [BULK_NOT_ENRICHED, 3], [BULK_ENRICHED, 1]]);
+    const accuracy = (set: string) => study.comparison.find((c) => c.set === set)!.accuracy;
+    expect(accuracy("bulk")).toBeCloseTo(60 / 110, 12);     // syn-1 differs for 50 claims; syn-2 agrees for 50; syn-3 and syn-4 for 5 each
+    expect(accuracy(BULK_NOT_ENRICHED)).toBeCloseTo(1, 12); // syn-2 stands for the 80 other claims of its stratum
+    expect(accuracy(BULK_ENRICHED)).toBeCloseTo(0, 12);     // syn-1 stands for the 20 enriched claims
+    expect(study.support.rates.map((r) => r.set)).toEqual(["all", "bulk", BULK_NOT_ENRICHED, BULK_ENRICHED]);
+    expect(analyseSingle(key4, labels(["SETTLED", "SETTLED", CANNOT_JUDGE, CANNOT_JUDGE]), 20, "t").comparison[0].strataWithoutJudgedItems).toEqual([{ stratum: "bulk: courts × RECORDED", size: 10 }]);
+  });
+
+  it("writes a report that names the design and no measure of agreement between annotators", () => {
+    const text = renderSingle(analyseSingle(key4, one, 50, "t"), ["> banner"]);
+    expect(text).toContain("> banner");
+    expect(text).toContain("Design: one annotator, one pass.");
+    expect(text).toContain("Items labelled: 4 of 4.");
+    expect(text).toContain("## 2. The dataset's label against the annotator's label");
+    expect(text).toContain("Judged items: 3 (1 left out as CANNOT_JUDGE).");
+    expect(text).toContain("| SETTLED | 2 | 50.0");
+    expect(text).toContain("Counts, dataset label (rows) by the annotator's label (columns):");
+    expect(text).toContain("## 3. Does the linked source support the claim?");
+    expect(text).toContain("| All items | 3 | 1 | 4.8");
+    expect(text).toContain("yes 1, no 1, cannot open 1.");
+    expect(text).not.toMatch(/κ|kappa|Cohen|adjudicated|\bannotator [AB]\b|both annotators/i);
+    expect(text.match(/agreement between annotators/g)).toHaveLength(1); // the one sentence that says there is none
+  });
+
+  it("annotation-score.ts: checks a file without comparing it, scores a finished file once, and says so when it is scored again", () => {
+    const dir = fs.mkdtempSync(path.join(tmp, "score-"));
+    const keyFile = path.join(dir, "key.csv"), out = path.join(dir, "out");
+    fs.writeFileSync(keyFile, toCsv(KEY_COLUMNS, key4.map(keyRecord)));
+    const file = (name: string, rows: [string, string, string, string][]) => {
+      const f = path.join(dir, name);
+      fs.writeFileSync(f, toCsv(["item", "claim_id", "claim_text", "annotator_label", "source_supports", "notes"], rows.map(([id, label, supports, notes], i) => [i + 1, id, "synthetic text", label, supports, notes]), true));
+      return f;
+    };
+    const args = (labelsFile: string, ...more: string[]) => ["--labels", labelsFile, "--key", keyFile, "--out", out, "--replicates", "50", ...more];
+    const partial = file("synthetic-partial.csv", [["syn-1", "settled", "yes", ""], ["syn-2", "", "", ""], ["syn-3", "recorded", "", ""], ["syn-4", "cannot judge", "", ""]]);
+    const done = file("synthetic-labels.csv", [["syn-1", "settled", "yes", ""], ["syn-2", "recorded", "no", ""], ["syn-3", "recorded", "cannot open", ""], ["syn-4", "cannot judge", "", "made up"]]);
+
+    // --check: progress only. It writes nothing and prints nothing that depends on the dataset's labels.
+    const checked = scoreCli(args(partial, "--check"));
+    expect(checked.status).toBe(0);
+    expect(checked.text).toContain("items with a label: 3 of 4 (1 to go)");
+    expect(checked.text).toContain("with a label and no source_supports answer yet: 1 (items 3)");
+    expect(checked.text).toContain("CANNOT_JUDGE without a note (the guidelines ask for one): 1 (items 4)");
+    expect(checked.text).toContain("Nothing was compared with the dataset's labels and nothing was written.");
+    expect(checked.text).not.toMatch(/precision|recall|%/i);
+    expect(fs.existsSync(out)).toBe(false);
+    expect(scoreCli(args(done, "--check")).text).toContain("The file is complete. Commit it, then run the script without --check.");
+    const misspelt = scoreCli(args(file("synthetic-misspelt.csv", [["syn-1", "settld", "yes", ""], ["syn-2", "", "", ""], ["syn-3", "", "", ""], ["syn-4", "", "", ""]]), "--check"));
+    expect(misspelt.status).toBe(1);
+    expect(misspelt.text).toContain('1 label(s) outside the vocabulary (row 2: "settld")');
+
+    // An unfinished file is not scored.
+    const early = scoreCli(args(partial));
+    expect(early.status).toBe(1);
+    expect(early.text).toContain("1 item(s) have no label yet (syn-2)");
+    expect(fs.existsSync(out)).toBe(false);
+
+    // The finished file.
+    const scored = scoreCli(args(done, "--annotator", "SYN"));
+    expect(scored.status).toBe(0);
+    expect(scored.text).toContain("design: one annotator, one pass; items labelled: 4 of 4");
+    const report = fs.readFileSync(path.join(out, "results.md"), "utf8");
+    expect(report).toContain("SYNTHETIC TEST DATA. These are not study results.");
+    expect(report).toContain("Annotator: SYN.");
+    expect(report).toContain("- labels file in git: not committed when scored");
+    expect(report).toContain("| SETTLED | 2 | 50.0");
+    expect(report).not.toMatch(/κ|kappa|Cohen/i);
+    expect(report).not.toContain("Scored again");
+    const json = JSON.parse(fs.readFileSync(path.join(out, "results.json"), "utf8"));
+    expect(json).toMatchObject({ design: "one annotator, one pass", annotator: "SYN", items: 4, keyItems: 4, rescoredAfter: null });
+    expect(Object.keys(json.inputs)).toEqual(["labels", "key"]);
+    expect(json.comparison[0].accuracy).toBeCloseTo(60 / 110, 12);
+    expect(json.support.rates[0].rate).toBeCloseTo(0.5, 12);
+    expect(JSON.stringify(json)).not.toMatch(/kappa/i);
+    // Checksums stand first in their object, on a line of their own without the word "key" (the secret scanner's rule).
+    expect(fs.readFileSync(path.join(out, "results.json"), "utf8")).toMatch(/"key": \{\n\s+"sha256": "[0-9a-f]{64}",\n\s+"file": /);
+
+    // The same file again is the same score; another version of the labels is refused unless asked for, and then flagged.
+    expect(scoreCli(args(done, "--annotator", "SYN")).status).toBe(0);
+    const changed = file("synthetic-changed.csv", [["syn-1", "settled", "yes", ""], ["syn-2", "settled", "no", ""], ["syn-3", "recorded", "cannot open", ""], ["syn-4", "cannot judge", "", "made up"]]);
+    const refused = scoreCli(args(changed));
+    expect(refused.status).toBe(1);
+    expect(refused.text).toContain("holds the score of another version of the labels file");
+    expect(JSON.parse(fs.readFileSync(path.join(out, "results.json"), "utf8")).comparison[0].accuracy).toBeCloseTo(60 / 110, 12); // untouched
+    expect(scoreCli(args(changed, "--rescore")).status).toBe(0);
+    expect(fs.readFileSync(path.join(out, "results.md"), "utf8")).toContain("**Scored again.** The results this run replaces were the score of another version of the labels file");
+    expect(JSON.parse(fs.readFileSync(path.join(out, "results.json"), "utf8")).rescoredAfter).toMatch(/^another version of the labels file \(sha256 [0-9a-f]{16}\)$/);
+
+    // An unfinished file can be scored when asked; the report says what that means.
+    const out2 = path.join(dir, "out2");
+    expect(scoreCli(["--labels", partial, "--key", keyFile, "--out", out2, "--replicates", "50", "--allow-incomplete"]).status).toBe(0);
+    expect(fs.readFileSync(path.join(out2, "results.md"), "utf8")).toContain("**Incomplete:** 3 of 4 items are labelled.");
+
+    // sample.csv itself is never the labels file.
+    fs.writeFileSync(path.join(dir, "sample.csv"), fs.readFileSync(done));
+    const itself = scoreCli(["--labels", path.join(dir, "sample.csv"), "--key", keyFile, "--out", out2]);
+    expect(itself.status).toBe(1);
+    expect(itself.text).toContain("Fill in a copy");
+  });
+});
+
 // ── From a synthetic export to a report ─────────────────────────────────────────
 
 describe.skipIf(!duckdb)("drawSample and the whole run, on a synthetic export", () => {
@@ -624,5 +805,57 @@ describe.skipIf(!duckdb)("drawSample and the whole run, on a synthetic export", 
     expect(source.cannotOpenShare!).toBeGreaterThan(0);
     expect(study.support.rates.filter((r) => r.set === "bulk" || r.set === "curated").reduce((n, r) => n + r.answered, 0)).toBe(linked);
     expect(text).toContain("Share supported, of the opened, % (95 % interval)");
+  });
+
+  it("runs from the sample to a report with one made-up annotator", async () => {
+    const d = await drawSample(dir, base);
+    const key = readKey(write("e2e-single-key.csv", toCsv(KEY_COLUMNS, d.key.map(keyRecord))));
+    const linked = key.filter((k) => k.sourcesTotal > 0).length;
+    // An annotator who gives the dataset's label everywhere: precision and recall are 1 wherever they are defined.
+    const copy = readAnnotations(annotatorFile("synthetic-single0.csv", key.map((k): [string, string, string] => [k.claimId, k.modelLabel, k.sourcesTotal ? "yes" : ""])), key);
+    const same = analyseSingle(key, copy, 100, "t");
+    expect(same).toMatchObject({ design: "one annotator, one pass", keyItems: 120, items: 120 });
+    for (const c of same.comparison) { expect(c.accuracy).toBeCloseTo(1, 12); for (const x of c.axes) if (x.modelItems) { expect(x.precision).toBeCloseTo(1, 12); expect(x.recall).toBeCloseTo(1, 12); } }
+    expect(same.support.rates[0]).toMatchObject({ set: "all", answered: linked, cannotOpen: 0, opened: linked, supported: linked, rate: 1, cannotOpenShare: 0 });
+
+    // A made-up annotator who departs from the dataset's label at random.
+    const next = rng("one made-up annotator");
+    const answer = () => { const x = next(); return x < 0.8 ? "yes" : x < 0.92 ? "no" : "cannot open"; };
+    const noisy = readAnnotations(annotatorFile("synthetic-single1.csv", key.map((k): [string, string, string] => [
+      k.claimId, next() < 0.15 ? (next() < 0.1 ? CANNOT_JUDGE : AXES[Math.floor(next() * AXES.length)]) : k.modelLabel, k.sourcesTotal ? answer() : "",
+    ])), key);
+    const study = analyseSingle(key, noisy, 200, "t");
+    expect(study.comparison.map((c) => c.set)).toEqual(["all", "bulk", BULK_NOT_ENRICHED, BULK_ENRICHED, "curated"]);
+    const all = study.comparison[0];
+    expect(all.judged + all.cannotJudge).toBe(120);
+    expect(all.cannotJudge).toBe(study.answers.find((x) => x.label === CANNOT_JUDGE)!.items);
+    expect(study.answers.reduce((n, x) => n + x.items, 0)).toBe(120);
+    expect(all.accuracy!).toBeGreaterThan(0.6);
+    expect(all.accuracy!).toBeLessThan(1);
+    expect(all.accuracyCi!.lo).toBeLessThanOrEqual(all.accuracy!);
+    expect(all.accuracyCi!.hi).toBeGreaterThanOrEqual(all.accuracy!);
+    expect(all.matrix.flat().reduce((sum, x) => sum + x, 0)).toBe(all.judged);
+    for (const x of all.axes) for (const v of [x.precision, x.recall]) if (v !== null) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(1); }
+    const judged = (set: string) => study.comparison.find((c) => c.set === set)!.judged;
+    expect(judged("bulk") + judged("curated")).toBe(all.judged);
+    expect(judged(BULK_NOT_ENRICHED) + judged(BULK_ENRICHED)).toBe(judged("bulk"));
+    const source = study.support.rates[0];
+    expect(source.answered).toBe(linked);
+    expect(source.opened + source.cannotOpen).toBe(linked);
+    expect(source.rate!).toBeGreaterThan(0.6);
+    expect(source.rate!).toBeLessThan(1);
+    expect(source.rateCi!.lo).toBeLessThanOrEqual(source.rate!);
+    expect(source.rateCi!.hi).toBeGreaterThanOrEqual(source.rate!);
+    expect(study.sourceAnswers.reduce((n, x) => n + x.items, 0)).toBe(linked);
+    expect(analyseSingle(key, noisy, 200, "t")).toEqual(study); // reproducible
+    // The same labels handed in twice under the two-annotator design give the same comparison and the same shares.
+    const twin = analyse(key, noisy, noisy, null, 200, "t");
+    expect(study.comparison).toEqual(twin.comparison);
+    expect(study.support.rates).toEqual(twin.support.rates);
+    const text = renderSingle(study, ["> **SYNTHETIC TEST DATA. These are not study results.**"]);
+    expect(text).toContain("SYNTHETIC TEST DATA");
+    expect(text).toContain("### Curated trajectories");
+    expect(text).toContain("### Bulk records without the enriched claims");
+    expect(text).not.toMatch(/κ|kappa|Cohen/i);
   });
 });

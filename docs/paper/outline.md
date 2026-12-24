@@ -1,0 +1,400 @@
+# Outline of the Data Descriptor
+
+<!-- DRAFT: agent. A plan, not prose. Robert edits it; the builds follow it. -->
+
+Target journal: *Scientific Data* (Data Descriptor). Sole author: Robert Contofalsky. Rules that bind every
+section are in `journal-requirements.md`; decisions are in `decisions.md`; every number is a row of
+`figures-for-paper.md` and is cited by its id (ACC-8, TRJ-1 …). A bullet without an id carries no number.
+
+**Title** (JNL-1, ACC-9): A cross-domain corpus of 1.7 million source-linked claims with dated epistemic-status
+transitions
+
+Conventions for all sections:
+
+- The paper describes the **release** (Zenodo version 2.0.0, snapshot ACC-10), not the live database. Corpus
+  totals and exclusions appear once, in Methods.
+- **Two layers, described and validated separately.** Record layer: every released claim with its source link and
+  the status assigned at ingest. Trajectory layer: the claims with a dated, document-backed status change, always
+  as the pair T2 and T1 (TRJ-1, TRJ-2).
+- **Zenodo first, the site second.** Wherever the paper says where something can be inspected, it names the
+  release file or column first; the live explorer may follow and never stands alone.
+- No "first", no "novel", no "hand-curated" or "human-curated". Judgements are Robert's (§5).
+- Length targets are the least a section needs, in words of running text without tables, captions and references.
+
+| Section | Target (words) |
+|---|---:|
+| Abstract | 150 to 170 |
+| Background & Summary | 500 |
+| Methods | 1,950 |
+| Data Records | 650 |
+| Data Overview | 150 |
+| Technical Validation | 1,100 |
+| Usage Notes | 400 |
+| Data Availability | 90 |
+| Code Availability | 110 |
+| Funding, AI Declaration | 60 + 180 |
+| **Total** | **about 5,400** |
+
+## 1. Section skeletons
+
+### 1.1 Abstract (written last, Build 3; JNL-2: at most 170 words, no URL, no claim of a finding)
+
+- What it is: Epistemic Receipts, a corpus of claims, each a templated sentence rendering one structured
+  institutional record (a law, a vote, a court opinion, a drug label, a paper, an archive entry), with a link to
+  its source and a status label from a seven-value vocabulary. (ACC-8, REC-1, REC-4, SRC-4)
+- The two layers in one sentence each: the record layer; the trajectory layer as the pair. (TRJ-1, TRJ-2)
+- How it was made, with the disclosure in the same sentence: rule-based importers with no language model; a
+  curated subset of LLM-drafted, source-linked trajectories. (TRJ-5, LLM-7)
+- How it was checked: structural validation of the export, source-link coverage and liveness, a label check of a
+  stratified sample by one annotator, and a corrections record. (SRC-4; annotation values `[PENDING: annotation]`)
+- Where it is: files and formats, archive, licence (no URL in the abstract).
+
+### 1.2 Background & Summary (Build 3; no subjective claim of novelty, impact or utility)
+
+1. The gap, stated as a description of how named record systems store standing, not as a generalisation: a
+   register holds the current state of an entry; the retraction, repeal, overruling or withdrawal is a separate
+   record, often in another system, with its own date and document. Each statement about a named system carries
+   a citation checked in Build 3. (no number)
+2. What the dataset holds: one schema over records from legislatures, courts, regulators, archives, the
+   scholarly literature and international bodies. (ACC-8, REC-1, REC-4, SRC-1; F-structure)
+3. The two-layer picture, up front, with the sizes of the layers as the pair and what a row of each layer says.
+   A first history row is the status assigned at ingest, not a transition. (TRJ-1, TRJ-2)
+4. Where a recorded change comes from, in one sentence and without numbers here (the counts are in Methods M4 to
+   M6), because it is the first thing a reader must know about the trajectory layer: an upstream record read by
+   an importer, a per-claim script drafted by a language model, or an LLM-drafted curated trajectory.
+5. Related resources, one sentence each on what they cover, from `related-work.md` with every citation checked in
+   Build 3: the Retraction Watch data at Crossref; Wikidata ranks and temporal qualifiers; legal citators
+   (Shepard's, KeyCite); SciFact, CLIMATE-FEVER, LIAR, MultiFC, ClaimsKG; TempLAMA, TimeQA; FReD. Candidates not
+   yet read: AVeriTeC, FEVER, SituatedQA, StreamingQA, Scite, PubPeer, OpenAlex `is_retracted`, the CourtListener
+   citation graph, the Caselaw Access Project.
+6. `[ROBERT WRITES: the sentence that places this dataset among them]` (§5, sentence 1).
+7. What the rest of the paper gives: how the records were made, what is in the files, what was checked, how to
+   read the files. `[ROBERT WRITES: intended-use framing, if any]` (§5, sentence 2).
+
+### 1.3 Methods (Build 2; no results; inputs described so a reader can source them)
+
+**M1. Sources and what was taken from them** (150 words). (REC-1, REC-2, REC-3, REC-4, COV-7, SRC-9, SRC-10; T-domains)
+- The unit: one upstream record, one claim. Sources are public registers and datasets of institutions.
+- The selection rules as written in the repository (`AGENTS.md`): a source is ingested in bulk only if single
+  records of it would be cited directly; a curated list must trace to a verifiable external record; an importer
+  whose records cost more to audit than they are worth is retired.
+- T-domains: ten domains, the kind of record in each, example sources with their identifiers; the full list of
+  importers, sources, URLs and licence status is the `pipelines` file of the release.
+- Access dates and versions: the period of ingest (from the repository history), the snapshot date (ACC-10), and
+  for continuously updated sources the query or version where the importer records it.
+
+**M2. From record to claim** (120 words). (LLM-7, LLM-8)
+- Each importer is a script that reads the upstream record and fills a fixed sentence template; the claim keeps
+  the upstream identifier (`externalId`), the importer's tag (`ingestedBy`) and the record's date
+  (`claimEmergedAt`, with a precision). One example of a template beside its output.
+- No bulk importer calls a language model. The one exception among claim writers is named with its size.
+- `claimType` and the editorial domain map (`domain-map.csv`): what they are and who assigned them.
+
+**M3. The status vocabulary and the status assigned at ingest** (200 words). (T-status; REC-5, REC-6, REC-7, HIS-2, HIS-3)
+- The seven values with their definitions, quoted from the code: the enum `FactStatus` in `prisma/schema.prisma`
+  and the definitions the site prints (`components/EpistemicLegend.tsx`, `app/glossary/page.tsx`). Build 2 quotes
+  one and says where the two differ.
+- How a bulk importer's claim gets its label: a fixed rule per importer, with no language model
+  (`PIPELINE_TEMPLATES` in `scripts/ingest-auto-trajectories.ts`: status, community and reason). An enacted law,
+  an issued opinion or a granted approval starts SETTLED; a record that an item exists (a catalogue entry, a
+  vote, an indicator value, a published paper) starts RECORDED; a retraction notice starts REVERSED. The rule
+  writes the first history row on the record's date.
+- Undated claims get no history row (the date rule of the writer of first rows); they carry the label their
+  importer's dated claims start with. (REC-6, REC-14)
+- The same-day relabel: a bulk second row on the date of the first, a schema event of the record layer, never
+  counted as a change. (HIS-3)
+- The label is a statement about the record in its community of record. It is not a judgement that the sentence
+  is true.
+
+**M4. Status history and the trajectory layer** (220 words). (HIS-1, HIS-4, HIS-5, HIS-6, HIS-7, TRJ-1 to TRJ-4, TRJ-11, TRJ-14)
+- A history row: claim, from-status, to-status, date and precision, community, optional source of its own.
+- Where later rows of bulk claims come from: retraction notices matched to papers, repeals, withdrawals of
+  approval, delistings, overrulings, each from an upstream record, with the script that writes them; and how
+  the changes outside the curated set divide between upstream records and the enrichment of M6.
+  (TRJ-10, TRJ-13, TRJ-14)
+- The two definitions, in words and as the export computes them: T2, a documented status change; T1, a change
+  whose row carries its own dated source, later than the row before it. T2 without T1 is a retraction or repeal
+  documented by the claim's own source link. (TRJ-1, TRJ-2, TRJ-3)
+- Placeholder dates (1970-01-01, or later than the snapshot) are flagged and dropped before changes are counted.
+  (HIS-7)
+
+**M5. LLM-drafted, source-linked curated trajectories** (150 words). (TRJ-5 to TRJ-9, TRJ-12, LLM-1, LLM-2)
+- What they are: claims and their status histories written into seed scripts with a large language model, each
+  transition linked to a source; the model is recorded only in the commit trailers of those scripts.
+- What "source-linked" means here and what it does not: a source is attached to the row; the link was not checked
+  by a person except where `reviewedBy` names one. (TRJ-8)
+- How many meet T1, in all and by seed script. (TRJ-7, TRJ-4, TRJ-9)
+
+**M6. Per-claim enrichment of bulk claims by a language model** (130 words). (TRJ-13, TRJ-15, TRJ-16, SRC-13)
+- A loop gave a model one bulk claim at a time with a fixed prompt (`scripts/corpus-promoter-prompt.md`) and
+  committed one script per claim; the default model and where it is set; the model is not stored per row.
+- What the scripts left in the release, including the claims for which they added no row; the derived column
+  `enrichedTrajectory` that marks all of them.
+
+**M7. Source search for curated transitions by a language model** (170 words). (LLM-3 to LLM-6, SRC-12)
+- Targets: curated transitions whose source was an encyclopaedia page or missing.
+- The acceptance rule, as coded (`scripts/lib/transition-sourcing.ts`, `autoReviewDecision`): the URL answers
+  2xx, the quoted excerpt matches the page text above a threshold, the excerpt is not catalogue metadata, the
+  model's own confidence is above a threshold; only dead links are rejected; everything else stays a candidate
+  and is not in the release.
+- Every accepted source was accepted by that rule and none by a person; the rows carry the tag
+  `claude_sourcing_v1` and the model name.
+
+**M8. Source links and relations between claims** (120 words). (SRC-3, SRC-11, REL-1, REL-2, REL-4, REL-5, REL-6, REL-7)
+- An edge links a claim to a source document. Edge types and who writes them.
+- Relations between claims come in two kinds, shipped as two files: links taken from upstream records or
+  identifier matches, and machine-derived context links (name or text matches, time windows). How each kind is
+  made, by script.
+
+**M9. Quality gates, review and corrections** (220 words). (REC-8, REC-10 to REC-12, ACC-7, COR-2)
+- The approval procedure as it exists: what the code enforces (dry-run modes, count guards, read-only checks
+  after a run) and what is a written working rule (`specs/OPENCLAW-DATA-DOCTRINE.md`: probe, dry run, census,
+  pilot, approval, execution, audit), each with the date it was adopted, from the repository history. No claim
+  that every batch was reviewed by a person.
+- `verificationStatus` is written by importer code. It is a gate label, not a review. `humanReviewed` was also
+  set by scripts; `reviewedBy` names a person on few claims. (REC-8, REC-10, REC-11, REC-12)
+- Corrections: a correction changes the claim and leaves a record in `metadata.corrections` (before, after,
+  batch, date); it never adds a history row. The batches and what each changed, including the two applied on the
+  day of the export. (COR-2)
+- The patent importer: claims written from a model's recall with fabricated metadata, found in an audit, all
+  retired and left out of the release; the rule adopted after it (curated lists need a verifiable external
+  record). (ACC-7)
+
+**M10. Licence review and exclusions** (120 words). (ACC-4, ACC-5, ACC-6, REC-13)
+- Each importer's upstream terms were read and recorded (`upstream-licences.csv`, `licence-review.md`). Importers
+  whose terms bar redistribution are left out. Importers with share-alike or non-commercial upstream terms are
+  kept and marked per row; so are those whose terms are unclear or not yet checked.
+
+**M11. Export and freeze** (150 words). (ACC-1, ACC-2, ACC-3, ACC-8, ACC-10, RED-1)
+- One read-only transaction at the snapshot; the scheduled importer was switched off before it; what is left out
+  (deleted claims, the excluded importers, the retired patent claims) and what that leaves. (ACC-1 to ACC-8)
+- Derived columns are computed at export time from the rules of M3 to M6. Email addresses in claim text and
+  metadata are replaced. (RED-1)
+- The validator: referential integrity, row counts against a census of the same day, checksums.
+
+**M12. Personal data** (70 words). (RED-1)
+- Public records name people (authors, office-holders, sanctioned persons, parties to cases). What the release
+  carries, what was redacted, and that no data were collected from participants. Build 2 also checks that no
+  importer carries social-media text (the journal treats it as human data).
+
+**M13. Use of large language models** (130 words). (LLM-1 to LLM-8, TRJ-5, TRJ-15, SRC-12)
+- One headed paragraph that gathers M5, M6 and M7, adds the use of coding assistants to write the importers, the
+  census and the figure code, and the use of an assistant in drafting this manuscript; it points to the AI
+  Declaration.
+
+### 1.4 Data Records (Build 2; no summary statistics)
+
+1. Where the data are: the Zenodo record and version DOI (placeholder until published), CC BY 4.0, the per-row
+   upstream licence status. The live explorer second. (ACC-10)
+2. The files (T-files): seven tables, each as Parquet and as gzipped CSV, with `MANIFEST.json` (checksums,
+   snapshot, exclusions, counts), `DATA_DICTIONARY.md` and `README_DATA.md`. (FIL)
+3. Table by table, what a row is and how tables join (F-structure): `claims`, `status_history`, `sources`,
+   `edges`, `claim_relations`, `claim_relations_context`, `pipelines`.
+4. T-columns, the bespoke names a reader needs: `epistemicAxis`; `claimEmergedAt`, `claimEmergedPrecision`,
+   `claimEmergedPlaceholder`; `ingestedBy`, `domain`, `externalId`; `verificationStatus`, `humanReviewed`,
+   `reviewedBy`; `upstreamLicenceStatus`; `trajectoryT1`, `trajectoryT2`, `curatedTrajectory`,
+   `enrichedTrajectory`; in `status_history`: `fromAxis`, `toAxis`, `occurredAt`, `datePrecision`, `seq`,
+   `sourceId`, `rowKind`, `placeholderDate`, `trajectoryChange`; in the relation files: `relationType`,
+   `linkKind`. The full dictionary ships with the data.
+5. The two layers defined operationally, one sentence each with the filter a reader types: record layer = all
+   rows of `claims`; trajectory layer = `trajectoryT2`, and within it `trajectoryT1`; curated and enriched claims
+   by their flags.
+6. F-examples: the stored history rows of three or four curated trajectories, as an illustration of the row
+   structure (date, from, to, source).
+7. What is not in the release and why: tables of the site (accounts, feedback, candidates of the source search),
+   the excluded importers, deleted and retired claims.
+
+### 1.5 Data Overview (Build 3; one paragraph, F-axis and F-coverage)
+
+- Labels: most claims carry one of two labels; the other five are rare and sit mostly in the curated set.
+  (REC-AXIS-RECORDED, REC-AXIS-SETTLED, REC-AXIS-REVERSED, REC-AXIS-CONTESTED, TRJ-12, TRJ-16)
+- Layers by domain. (COV-D, TRJ-1, TRJ-2, TRJ-4)
+- Time: dated and undated claims, the range, the weight of recent decades. (COV-1, COV-2, COV-3, COV-4, COV-5, COV-E)
+- Concentration: the largest domain and the share of the five largest importers. (COV-6, COV-7, COV-8)
+
+### 1.6 Technical Validation (Build 3)
+
+**V1. Structure of the export** (80 words). The validator's checks and their outcome: every foreign key resolves, row counts
+equal the census of the same day, checksums match the manifest, no email-like string remains. (ACC-8, RED-1)
+
+**V2. Completeness** (100 words). Labels and source links. (REC-AXIS-none, REC-6, SRC-2, SRC-4, SRC-5, SRC-6, SRC-7, SRC-8)
+
+**V3. Consistency of labels, history and dates** (170 words). (REC-14 to REC-22, HIS-7, HIS-8, COV-9, COV-10)
+- Label against the latest history row: where they differ and why. (REC-18, REC-19, REC-21)
+- Undated claims and their labels after the correction. (REC-14, REC-15, REC-16)
+- Rows without a sequence number; placeholder dates; BCE years stored as CE years. (REC-22, HIS-7, HIS-8, COV-9)
+
+**V4. Do the source links resolve?** (170 words). Two samples drawn from the release, four outcomes, weighted and unweighted;
+a refusal of the automated client is not a dead link; the refusing hosts are named; the client name, date and
+request rule are stated. (URL-A0 to URL-A4, URL-A-202, URL-A-403, URL-A-429, URL-B0 to URL-B4, URL-B-202, URL-B-403)
+
+**V5. Do the labels hold, and do the sources support the claims? The annotation study** (220 words and T-validation).
+- Design: a stratified sample of the release, the two parts and their strata, the minimum per rare value; the
+  instrument (`annotation/guidelines.md`); one annotator, the author, one pass, blind to the dataset's label, the
+  importer and the stratum; labels fixed before scoring. (sample sizes from `annotation/sample-manifest.json`; a
+  figure row is added for each number printed)
+- Results: T-validation and the sentences that cite it are placeholders, `[PENDING: annotation]`, until the
+  labels file exists: precision and recall per status value, for the bulk records (with and without the enriched
+  claims) and for the curated trajectories; the share of claims whose listed source supports them; the share
+  whose source could not be opened.
+- `[ROBERT WRITES: the limitation of validation by a single annotator who is the author]` (§5, sentence 3).
+
+**V6. Corrections as a record of error, counted two ways and never summed** (170 words). (COR-1 to COR-11)
+- In the release: claims that carry a correction record, by batch, with and without the restored texts.
+  (COR-1, COR-2, COR-3, COR-4)
+- In the census of the export day: all claims a correction touched, and where they are. (COR-9, COR-10, COR-11)
+- On the public list of corrections: entries and records. (COR-5, COR-6, COR-7, COR-8)
+
+**V7. What the review flags do and do not show** (70 words). (REC-8, REC-10, REC-11, REC-12, TRJ-8, LLM-4)
+
+**V8. Limits a user should know, as facts** (120 words). (COV-8, REC-13, SRC-7, SRC-8, TRJ-3, TRJ-13, TRJ-16, REL-3)
+- Coverage follows what institutions publish as structured records; five importers hold half of the claims.
+- Most labels are the status assigned at ingest by rule.
+- T2 without T1 rests on the claim's own source link.
+- Outside the curated set, labels other than RECORDED, SETTLED and REVERSED are almost all on enriched claims.
+- Licence status is unresolved for part of the release.
+- `[ROBERT WRITES: the closing sentence of the limitations paragraph]` (§5, sentence 4).
+
+### 1.7 Usage Notes (Build 3; technical notes only, no conclusions, no selling points, no worked case study)
+
+- Loading: DuckDB, pandas and R snippets, each run against the export before it is printed.
+- Selecting a layer: the filters of Data Records, item 5.
+- What not to do, each with the column that prevents it:
+  - do not read a status label as a judgement that the claim is true;
+  - do not count claims with one history row, or same-day relabels, as trajectories (`rowKind`, HIS-3);
+  - do not quote T2 without T1 (TRJ-1, TRJ-2, TRJ-3);
+  - do not treat curated or enriched trajectories as reviewed by a person (`curatedTrajectory`,
+    `enrichedTrajectory`, `reviewedBy`; TRJ-8, TRJ-15);
+  - do not use `verificationStatus` or `humanReviewed` as evidence of review (REC-8, REC-11);
+  - respect `upstreamLicenceStatus` per row (REC-13);
+  - drop `placeholderDate` rows and mind `claimEmergedPlaceholder` (HIS-7, HIS-8);
+  - a claim has at most four history rows, and 761 rows have no sequence number, so order rows by date
+    (HIS-10, REC-22);
+  - undated claims have no history row (REC-6, COV-2); BCE events carry CE years (COV-9);
+  - the context relations are machine-derived and are most of the relation rows (REL-2, REL-3, REL-7);
+  - 814 roll-call results are listed as under review (COR-8);
+  - email addresses were replaced by a marker (RED-1).
+- Citing: the version DOI for a result, the concept DOI for the dataset.
+
+### 1.8 Data Availability (Build 2)
+
+The Zenodo record: concept DOI, the version DOI of 2.0.0 (placeholder until published), CC BY 4.0, direct
+download without registration. The NLM Dataset Catalog identifier. The live explorer second.
+`[ROBERT WRITES, if he wants it: whether later versions are planned]` (§5, sentence 5).
+
+### 1.9 Code Availability (Build 2)
+
+The repository and the tag that the paper's figures were made at (`v1.0-paper`, planned in Build 4); the scripts a
+reader needs (`scripts/paper/`: export, validator, figures, liveness, annotation); versions (PostgreSQL, Node,
+DuckDB); seeds and parameters. **Open: the repository has no licence file for the code** (§6).
+
+### 1.10 Funding, AI Declaration, and the statements kept out of the file (Build 2)
+
+- **Funding** (in the manuscript): Rutgers teaching assistantship; SOCRATES NSF NRT with
+  `[ROBERT WRITES: NSF award number]`.
+- **AI Declaration** (in the manuscript): system, purpose and extent for each use (§4), and the author's statement
+  of review and accountability, which only he can make. `[ROBERT WRITES: the accountability sentence]`
+  (§5, sentence 6).
+- **Author contributions, Competing interests, Acknowledgements**: templates in `docs/paper/statements.md` for
+  the submission form; not in the manuscript file.
+
+## 2. Figures and tables
+
+Working ids; printed numbers follow first citation (Build 4). Four figures and five tables, inside the journal's
+recommended limits (JNL-3). Every figure is made by a committed script from the
+export, saved as SVG and PNG under `docs/paper/figures/`, with its data beside it as CSV. Sans-serif, white
+background, a colour-blind-safe palette, thousands separated by commas, legends under 350 words. Each legend of a
+code-made figure carries the AI disclosure line.
+
+| Id | Content | Data | Section |
+|---|---|---|---|
+| **F-structure** | The files of the release as boxes with their join keys; the record layer and the trajectory layer marked; the three origins of a recorded change. Graphviz from a committed spec | the dictionary and the manifest | Background & Summary; Data Records |
+| **F-axis** | Share of each status label by domain, with the number of claims per domain | `claims.domain`, `epistemicAxis` (COV-D, REC-AXIS-*) | Data Overview |
+| **F-coverage** | Claims by period of `claimEmergedAt` and domain, with the claims of T2 and T1 overlaid | `claims.claimEmergedAt`, `domain`, `trajectoryT1`, `trajectoryT2` (COV-E, COV-Y) | Data Overview |
+| **F-examples** | Three or four curated trajectories as stored: one line per history row with date, from-status, to-status and source host | `status_history` joined to `sources`; selection by script (`decisions.md` 2.7) | Data Records |
+| **T-domains** | Domain; kind of record; example upstream sources with identifiers; importers | `pipelines` file, `domain-map.csv` (REC-1, REC-4) | Methods M1 |
+| **T-status** | The seven status values: definition as coded; how a bulk importer assigns it; where it occurs | code (M3) | Methods M3 |
+| **T-files** | File; rows; size; format; what a row is | `MANIFEST.json` (FIL) | Data Records |
+| **T-columns** | Column; file; meaning; values | `data-dictionary.md` | Data Records |
+| **T-validation** | Check; sample; result. Annotation rows (precision and recall per status value, source support) are `[PENDING: annotation]`; no κ, because there is one annotator; liveness (URL-*); source links (SRC-4, SRC-5); corrections (COR-1, COR-4, COR-9, COR-10) | as cited | Technical Validation |
+
+## 3. Where each number may appear
+
+| Section | Rule |
+|---|---|
+| Abstract, Background & Summary | Only ACC-8 or ACC-9, REC-1, REC-4, SRC-1, SRC-4, TRJ-1 with TRJ-2, TRJ-5 |
+| Methods | Counts that describe a procedure or an input (exclusions, importers, what a script wrote). No outcome of a check |
+| Data Records | Rows and sizes of files in T-files only. No distribution, no share |
+| Data Overview | The descriptive statistics, in one paragraph and two figures |
+| Technical Validation | The outcome of every check |
+| Usage Notes | A count only where it tells a user how much a caveat touches |
+
+Rows of `figures-for-paper.md` that the outline does not use: REC-9 (`claimType` counts: the values are listed
+in T-columns without counts), HIS-9 (history rows that name a source: HIS-5 carries the point) and JNL-4 (the
+article processing charge, not a matter for the manuscript).
+
+## 4. Disclosure plan
+
+Each item is stated where a reader first needs it and again where it affects use. "Abstract" means one clause.
+
+| # | What is disclosed | Where | How | Rows |
+|---|---|---|---|---|
+| a | The curated trajectories were drafted with a large language model | Abstract; Background & Summary item 4; Methods M5; Data Records (`curatedTrajectory`); Technical Validation V5 (their own results) and V7; Usage Notes; AI Declaration | Always by the full phrase "LLM-drafted, source-linked curated trajectories"; the model names from commit trailers; human review recorded on 21 | TRJ-5, TRJ-7, TRJ-8, LLM-1, LLM-2 |
+| b | Sources found by a language model were accepted by a machine rule, none by a person | Methods M7 (the rule, condition by condition); Data Records (tag `claude_sourcing_v1` on `sources` and `edges`); Technical Validation V7; AI Declaration | The rule quoted from the code; accepted, rejected and pending counts; pending candidates are not in the release | LLM-3, LLM-4, LLM-5, LLM-6, SRC-12 |
+| c | A language model drafted later status rows for claims of bulk importers | Background & Summary item 4; Methods M6; Data Records (`enrichedTrajectory`); Technical Validation V5 (bulk part with and without them) and V8; Usage Notes; AI Declaration | The count, what the scripts left, the flag; outside the curated set the rare labels are almost all theirs | TRJ-13, TRJ-15, TRJ-16, SRC-13 |
+| d | A language model assisted in drafting the manuscript and wrote code for the importers, the census and the figures | Methods M13; AI Declaration; each figure legend | System, purpose, extent; drafts were marked and edited by the author; the author reviewed and verified the figure code | — |
+| e | The patent importer failed: metadata from a model's recall, fabricated in part | Methods M9; Technical Validation V6 (as a retirement) | What happened, how it was found, that all its claims are retired and not released, the rule adopted | ACC-7 |
+| f | The export is a frozen snapshot; the one scheduled importer (new Supreme Court opinions, daily) was taken off the schedule before it | Methods M11; Data Records item 1 | Snapshot time, one transaction, what is excluded; the live database may differ from the release | ACC-1 to ACC-10 |
+| g | Labels were corrected on the day of the export | Methods M9; Technical Validation V3 and V6 | The two batches, what each changed, that no history row was written; the correction record on each claim | COR-1, COR-2, REC-14, REC-15 |
+| h | Validation of labels is by one annotator, the author | Abstract (the design, as a fact); Technical Validation V5 | The design stated plainly; the limitation sentence is Robert's | `[PENDING: annotation]` |
+| i | Most labels are a rule's output at ingest, and two values dominate | Background & Summary item 3; Methods M3; Data Overview; Usage Notes | "the status assigned at ingest"; the distribution | REC-5, REC-7, REC-AXIS-* |
+| j | Licence status is unresolved for part of the release; some rows inherit share-alike or non-commercial terms | Methods M10; Data Records item 1; Usage Notes; Data Availability | The per-row column and the counts by status | REC-13, ACC-4, ACC-5, ACC-6 |
+| k | `verificationStatus` and `humanReviewed` are set by code | Methods M9; Data Records (T-columns); Technical Validation V7; Usage Notes | What sets each value; who reviewed what | REC-8, REC-10, REC-11, REC-12 |
+| l | Known inconsistencies released as they are | Technical Validation V3; Usage Notes; the release README | 165 curated labels that differ from their latest row; BCE years; placeholder dates; 17 claims with no label | REC-18, COV-9, HIS-7, REC-AXIS-none |
+| m | The liveness check used an automated client | Technical Validation V4 | The client name as sent, the date, the request rule; refusals reported apart from dead links | URL-A*, URL-B* |
+
+## 5. Sentences Robert writes
+
+They are judgements, not facts. Each gets a `[ROBERT WRITES: …]` marker in the manuscript; where a wording is
+suggested it sits in an HTML comment beside the marker and is only a suggestion.
+
+1. **The sentence that places the dataset among related resources** (Background & Summary). The journal bars
+   "novel" and "first" in the title and subjective claims of novelty in this section. The agent never writes
+   "first".
+2. **Intended-use framing**, if he wants one (Background & Summary or Usage Notes). The journal bars claims of
+   utility and selling points; a factual statement of what the layers support may stand.
+3. **The limitation of validation by one annotator who is the author** (Technical Validation V5). Build 3 puts a
+   suggested wording in a comment.
+4. **The closing sentence of the limitations paragraph** (Technical Validation V8).
+5. **Anything about future work or later versions** (Data Availability or Usage Notes): whether the scheduled
+   importer returns, whether versions will follow, the second annotator.
+6. **The accountability sentence of the AI Declaration**: that he reviewed, verified and takes responsibility for
+   the text, the code and the figures.
+7. **Any sentence that says why a pattern exists** (for example why old statutes labelled SETTLED may score low in
+   the annotation, decision D2). The agent states the rule and the count; the reading is his.
+8. **Acknowledgements, Author contributions, Competing interests** (templates only, `statements.md`).
+9. **The NSF award number** in the Funding statement.
+10. **The choice of examples for F-examples**: the script proposes, he confirms.
+11. **The covering letter** (Build 5 gives a draft).
+
+## 6. Open points found while outlining (owner)
+
+1. **The site's licence page contradicts the release.** `app/license/page.tsx` and `legal/LICENSE-community.md`
+   state "ER-Community-1.0": non-commercial use only, no bulk redistribution, no use for training models. The
+   Zenodo release is CC BY 4.0, and the journal allows no non-commercial terms on the data. The paper points to
+   Zenodo first, but a reader who follows the second pointer finds terms that contradict the Data Availability
+   statement. Recommended: change the page to say that the archived release is CC BY 4.0 before submission (a
+   site change, its own PR).
+2. **No licence for the code.** The repository has no `LICENSE` file. Code Availability must say how the code can
+   be accessed, and a reader can reuse it only under a licence. Recommended: choose one (MIT or Apache-2.0 are the
+   usual ones) and add the file before the tag `v1.0-paper`.
+3. **The code is cited by a tag on GitHub, which is not an archive.** Recommended: archive the tagged code with a
+   DOI (Zenodo can do it from a GitHub release) or add a code snapshot to the data record; either is a Zenodo
+   action and needs his yes.
+4. **The title can be read as promising transitions on all 1.7 million claims.** The abstract's second sentence
+   gives the pair T2 and T1, which corrects that reading. A reviewer may still raise it
+   (`reviewer-questions.md`, Build 5). The title is the owner's approved wording; no change proposed.
+5. **Personal data.** The release carries names from public records, among them persons on a sanctions list
+   (`ofac_sdn_v1`). M12 states the facts; whether the paper needs more than that is his call.
+6. **One annotator.** A reviewer may ask for a second annotator or for inter-rater agreement. The two-annotator
+   analysis is kept ready (`scripts/paper/kappa.ts`).

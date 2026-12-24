@@ -1,9 +1,17 @@
 /**
  * annotation-lib.ts — the parts of the annotation study that run without a database or an export, so they can be
- * unit-tested: sample allocation, reading annotator files, Cohen's kappa, the comparison of the dataset's label
- * with the adjudicated human label, the bootstrap, and the report. Used by annotation-sample.ts and kappa.ts.
+ * unit-tested: sample allocation, reading annotator files, the comparison of the dataset's label with the human
+ * label, the share of claims whose source supports them, the bootstrap, and the reports.
  *
- * Nothing here assigns a label. The labels come from the two annotator files and the adjudication file.
+ * Two designs share this file:
+ *   one annotator, one pass (the study as it is run; owner, 2026-12-23): analyseSingle and renderSingle, used by
+ *     annotation-score.ts. No measure of agreement between annotators is computed.
+ *   two annotators and adjudication (kept in case a second annotator is added): cohenKappa, disagreements,
+ *     readAdjudication, analyse and render, used by kappa.ts.
+ * Both compute the comparison with the dataset's label and the source shares with the same two functions
+ * (compareWithDataset, supportRate). annotation-sample.ts uses the allocation and the file helpers.
+ *
+ * Nothing here assigns a label. The labels come from the annotator files and, with two annotators, the adjudication file.
  */
 import * as crypto from "crypto";
 import * as fs from "fs";
@@ -140,9 +148,9 @@ export const sha256 = (file: string) => crypto.createHash("sha256").update(fs.re
 // ── Key and annotator files ───────────────────────────────────────────────────
 
 /**
- * `enriched`: the claim is marked enrichedTrajectory in the release (a claim of a bulk importer whose later status
- * rows a language model drafted in a per-claim script). `stratumEnriched`: the claims so marked among the
- * `stratumSize` claims of the item's stratum, so that the bulk part can be weighted with and without them.
+ * `enriched`: the claim is marked enrichedTrajectory in the release (a claim of a bulk importer for which a language
+ * model drafted a per-claim script; not every script added a status row). `stratumEnriched`: the claims so marked
+ * among the `stratumSize` claims of the item's stratum, so that the bulk part can be weighted with and without them.
  */
 export type KeyRow = { item: number; claimId: string; frame: string; stratum: string; stratumSize: number; stratumSample: number; modelLabel: string; pipeline: string; domain: string; sourcesTotal: number; enriched: boolean; stratumEnriched: number };
 export const KEY_COLUMNS = ["item", "claim_id", "frame", "stratum", "stratum_size", "stratum_sample", "model_label", "pipeline", "domain", "sources_total", "enriched_trajectory", "stratum_enriched"] as const;
@@ -410,19 +418,17 @@ export type Study = {
   support: { withSource: number; withoutSource: number; agreement: SupportAgreementRow[]; rates: SupportRateRow[] };
 };
 
+// A set of items, and the number of claims an item's stratum holds for that set (the stratum size, unless the set
+// is the bulk part without the enriched claims, or the enriched claims alone).
+type SetDef = { set: string; keep: (k: KeyRow) => boolean; size?: (k: KeyRow) => number };
+
 /**
- * The whole analysis. Agreement between the two annotators is always computed, for the status label and for the
- * answer about the source. The comparison of the dataset's label with the human label, and the share of claims whose
- * source supports them, need a final answer for every item, so they are computed only when every disagreement has
- * been adjudicated (`adjudicated` given) or there is none.
+ * The sets every table reports: all labelled items, each part of the sample and, when the bulk part holds enriched
+ * claims, the bulk part without them and those claims alone. `rowsOf` gives the items of a set, each with the
+ * stratum size that holds for that set.
  */
-export function analyse(key: readonly KeyRow[], a: Map<string, Annotation>, b: Map<string, Annotation>, adjudicated: Map<string, Adjudicated> | null, replicates = 2000, seed = "er-annotation-2026"): Study {
-  const frames = [...new Set(key.map((k) => k.frame))].sort();
-  const both = key.filter((k) => a.has(k.claimId) && b.has(k.claimId));
-  // A set of items, and the number of claims an item's stratum holds for that set (the stratum size, unless the set
-  // is the bulk part without the enriched claims, or the enriched claims alone).
-  type SetDef = { set: string; keep: (k: KeyRow) => boolean; size?: (k: KeyRow) => number };
-  const enrichedBulkItems = both.filter((k) => k.frame === "bulk" && k.enriched).length;
+function studySets(labelled: readonly KeyRow[], frames: readonly string[]): { enrichedBulkItems: number; sets: SetDef[]; rowsOf: (d: SetDef) => KeyRow[] } {
+  const enrichedBulkItems = labelled.filter((k) => k.frame === "bulk" && k.enriched).length;
   const sets: SetDef[] = [{ set: "all", keep: () => true }, ...frames.flatMap((f): SetDef[] => [
     { set: f, keep: (k) => k.frame === f },
     ...(f === "bulk" && enrichedBulkItems > 0 ? [
@@ -430,10 +436,76 @@ export function analyse(key: readonly KeyRow[], a: Map<string, Annotation>, b: M
       { set: BULK_ENRICHED, keep: (k: KeyRow) => k.frame === "bulk" && k.enriched, size: (k: KeyRow) => k.stratumEnriched },
     ] : []),
   ])];
-  const rowsOf = (d: SetDef): KeyRow[] => both.filter(d.keep).map((k) => (d.size ? { ...k, stratumSize: d.size(k) } : k));
+  const rowsOf = (d: SetDef): KeyRow[] => labelled.filter(d.keep).map((k) => (d.size ? { ...k, stratumSize: d.size(k) } : k));
+  return { enrichedBulkItems, sets, rowsOf };
+}
+
+/** What each item stands for: the claims of its stratum divided by the items of that stratum among `rows`. */
+function stratumWeights(rows: readonly KeyRow[]): number[] {
+  const n = new Map<string, number>();
+  for (const k of rows) n.set(k.stratum, (n.get(k.stratum) ?? 0) + 1);
+  return rows.map((k) => k.stratumSize / n.get(k.stratum)!);
+}
+
+/**
+ * The dataset's label against the final human label of each item, for one set of items. `human` gives that label:
+ * a status value, or CANNOT_JUDGE, which leaves the item out of the comparison and is counted.
+ */
+function compareWithDataset(set: string, rows: readonly KeyRow[], human: (k: KeyRow) => string, replicates: number, seed: string): ComparisonRow {
+  const judged: (Judged & { claimId: string })[] = rows.filter((k) => isAxis(human(k))).map((k) => ({ claimId: k.claimId, stratum: k.stratum, stratumSize: k.stratumSize, model: k.modelLabel, human: human(k) }));
+  const s = score(judged);
+  const cis = bootstrap(judged, (sample) => { const r = score(sample); return [r.accuracy, ...r.axes.flatMap((x) => [x.precision, x.recall])]; }, replicates, `${seed}|score|${set}`);
+  const present = new Set(judged.map((j) => j.stratum));
+  const empty = new Map<string, number>();
+  for (const k of rows) if (!present.has(k.stratum)) empty.set(k.stratum, k.stratumSize);
+  return {
+    set, judged: judged.length, cannotJudge: rows.length - judged.length, accuracy: s.accuracy, accuracyCi: cis[0], accuracyUnweighted: s.accuracyUnweighted,
+    axes: s.axes.map((x, i) => ({ ...x, precisionCi: cis[1 + 2 * i], recallCi: cis[2 + 2 * i] })), matrix: s.matrix,
+    strataWithoutJudgedItems: [...empty].map(([stratum, size]) => ({ stratum, size })).sort((p, q) => (p.stratum < q.stratum ? -1 : 1)),
+  };
+}
+
+/**
+ * The share of claims whose listed source supports them, for one set of items. `answer` gives the final answer of
+ * an item: YES, NO, CANNOT_OPEN, or "" where there is none (the item lists no source, or the answer is missing).
+ * An item stands for (claims of its stratum) / (labelled items of that stratum in the set), whether or not it lists
+ * a source: the shares are then ratios of estimated claim counts in the release.
+ */
+function supportRate(set: string, rows: readonly KeyRow[], answer: (k: KeyRow) => string, replicates: number, seed: string): SupportRateRow {
+  const w = stratumWeights(rows);
+  const items = rows.map((k, i) => ({ stratum: k.stratum, w: w[i], answer: answer(k) }));
+  const shares = (sample: readonly { w: number; answer: string }[]) => {
+    let yes = 0, seen = 0, cannot = 0, answered = 0;
+    for (const it of sample) {
+      if (it.answer === "") continue;
+      answered += it.w;
+      if (it.answer === "CANNOT_OPEN") cannot += it.w; else { seen += it.w; if (it.answer === "YES") yes += it.w; }
+    }
+    return [seen > 0 ? yes / seen : null, answered > 0 ? cannot / answered : null];
+  };
+  const [rate, cannotOpenShare] = shares(items);
+  const [rateCi, cannotOpenCi] = bootstrap(items, shares, replicates, `${seed}|support|${set}`);
+  const count = (f: (answer: string) => boolean) => items.filter((it) => f(it.answer)).length;
+  const seenItems = count(opened), supported = count((x) => x === "YES");
+  return {
+    set, answered: count((x) => x !== ""), cannotOpen: count((x) => x === "CANNOT_OPEN"), cannotOpenShare, cannotOpenCi,
+    opened: seenItems, supported, rate, rateCi, rateUnweighted: seenItems ? supported / seenItems : null,
+  };
+}
+
+/**
+ * The whole analysis for two annotators. Agreement between them is always computed, for the status label and for the
+ * answer about the source. The comparison of the dataset's label with the human label, and the share of claims whose
+ * source supports them, need a final answer for every item, so they are computed only when every disagreement has
+ * been adjudicated (`adjudicated` given) or there is none.
+ */
+export function analyse(key: readonly KeyRow[], a: Map<string, Annotation>, b: Map<string, Annotation>, adjudicated: Map<string, Adjudicated> | null, replicates = 2000, seed = "er-annotation-2026"): Study {
+  const frames = [...new Set(key.map((k) => k.frame))].sort();
+  const both = key.filter((k) => a.has(k.claimId) && b.has(k.claimId));
+  const { enrichedBulkItems, sets, rowsOf } = studySets(both, frames);
   const pair = (k: KeyRow): [string, string] => [a.get(k.claimId)!.label, b.get(k.claimId)!.label];
   const supportPair = (k: KeyRow): [string, string] => [a.get(k.claimId)!.supports, b.get(k.claimId)!.supports];
-  const weight = (rows: KeyRow[]) => { const n = new Map<string, number>(); for (const k of rows) n.set(k.stratum, (n.get(k.stratum) ?? 0) + 1); return rows.map((k) => k.stratumSize / n.get(k.stratum)!); };
+  const weight = stratumWeights;
 
   const agreement = sets.map((d): AgreementRow => {
     const set = d.set, rows = rowsOf(d);
@@ -459,50 +531,57 @@ export function analyse(key: readonly KeyRow[], a: Map<string, Annotation>, b: M
   const open = disagreements(key, a, b);
   const done = open.length === 0 || (adjudicated !== null && open.every((d) => adjudicated.has(d.claimId)));
 
-  const comparison = !done ? [] : sets.map((d): ComparisonRow => {
-    const set = d.set, rows = rowsOf(d);
-    const final = (k: KeyRow) => (a.get(k.claimId)!.label === b.get(k.claimId)!.label ? a.get(k.claimId)!.label : adjudicated!.get(k.claimId)!.label);
-    const judged: (Judged & { claimId: string })[] = rows.filter((k) => isAxis(final(k))).map((k) => ({ claimId: k.claimId, stratum: k.stratum, stratumSize: k.stratumSize, model: k.modelLabel, human: final(k) }));
-    const s = score(judged);
-    const cis = bootstrap(judged, (sample) => { const r = score(sample); return [r.accuracy, ...r.axes.flatMap((x) => [x.precision, x.recall])]; }, replicates, `${seed}|score|${set}`);
-    const present = new Set(judged.map((j) => j.stratum));
-    const empty = new Map<string, number>();
-    for (const k of rows) if (!present.has(k.stratum)) empty.set(k.stratum, k.stratumSize);
-    return {
-      set, judged: judged.length, cannotJudge: rows.length - judged.length, accuracy: s.accuracy, accuracyCi: cis[0], accuracyUnweighted: s.accuracyUnweighted,
-      axes: s.axes.map((x, i) => ({ ...x, precisionCi: cis[1 + 2 * i], recallCi: cis[2 + 2 * i] })), matrix: s.matrix,
-      strataWithoutJudgedItems: [...empty].map(([stratum, size]) => ({ stratum, size })).sort((p, q) => (p.stratum < q.stratum ? -1 : 1)),
-    };
-  });
-  // The source answers. An item stands for (claims of its stratum) / (items of that stratum labelled by both annotators),
-  // whether or not it lists a source: the shares are then ratios of estimated claim counts in the release.
-  const rates = !done ? [] : sets.map((d): SupportRateRow => {
-    const set = d.set, rows = rowsOf(d);
-    const w = weight(rows);
-    const final = (k: KeyRow) => { const [x, y] = supportPair(k); return x === "" || y === "" ? "" : x === y ? x : adjudicated!.get(k.claimId)!.supports; };
-    const items = rows.map((k, i) => ({ stratum: k.stratum, w: w[i], answer: final(k) }));
-    const shares = (sample: readonly { w: number; answer: string }[]) => {
-      let yes = 0, seen = 0, cannot = 0, answered = 0;
-      for (const it of sample) {
-        if (it.answer === "") continue;
-        answered += it.w;
-        if (it.answer === "CANNOT_OPEN") cannot += it.w; else { seen += it.w; if (it.answer === "YES") yes += it.w; }
-      }
-      return [seen > 0 ? yes / seen : null, answered > 0 ? cannot / answered : null];
-    };
-    const [rate, cannotOpenShare] = shares(items);
-    const [rateCi, cannotOpenCi] = bootstrap(items, shares, replicates, `${seed}|support|${set}`);
-    const count = (f: (answer: string) => boolean) => items.filter((it) => f(it.answer)).length;
-    const seenItems = count(opened), supported = count((x) => x === "YES");
-    return {
-      set, answered: count((x) => x !== ""), cannotOpen: count((x) => x === "CANNOT_OPEN"), cannotOpenShare, cannotOpenCi,
-      opened: seenItems, supported, rate, rateCi, rateUnweighted: seenItems ? supported / seenItems : null,
-    };
-  });
+  // The final answers: the one both annotators gave, or the adjudicated one where they differed.
+  const finalLabel = (k: KeyRow) => (a.get(k.claimId)!.label === b.get(k.claimId)!.label ? a.get(k.claimId)!.label : adjudicated!.get(k.claimId)!.label);
+  const finalSupports = (k: KeyRow) => { const [x, y] = supportPair(k); return x === "" || y === "" ? "" : x === y ? x : adjudicated!.get(k.claimId)!.supports; };
+  const comparison = !done ? [] : sets.map((d) => compareWithDataset(d.set, rowsOf(d), finalLabel, replicates, seed));
+  const rates = !done ? [] : sets.map((d) => supportRate(d.set, rowsOf(d), finalSupports, replicates, seed));
   const withSource = both.filter((k) => k.sourcesTotal > 0).length;
   return {
     items: both.length, replicates, seed, frames, enrichedBulkItems, agreement, table: { categories: whole.categories, counts: whole.table }, disagreements: open, adjudicated: done, comparison,
     support: { withSource, withoutSource: both.length - withSource, agreement: supportAgreement, rates },
+  };
+}
+
+// ── One annotator, one pass ───────────────────────────────────────────────────
+
+export const SINGLE_DESIGN = "one annotator, one pass";
+
+/**
+ * The study as it is run: every item labelled once by one person. `answers` and `sourceAnswers` are plain counts
+ * of what the annotator typed. There is no second label, so nothing here measures agreement between annotators.
+ */
+export type SingleStudy = {
+  design: typeof SINGLE_DESIGN;
+  keyItems: number; items: number; replicates: number; seed: string; frames: string[];
+  /** Items of the bulk part that are marked enrichedTrajectory. When there are any, the bulk part is also reported without them and for them alone. */
+  enrichedBulkItems: number;
+  answers: { label: string; items: number }[];
+  sourceAnswers: { answer: string; items: number }[];
+  comparison: ComparisonRow[];
+  support: { withSource: number; withoutSource: number; rates: SupportRateRow[] };
+};
+
+/**
+ * The analysis for one annotator: the dataset's label against that person's label (precision and recall per status
+ * value, overall agreement, the count matrix) and the share of claims whose listed source supports them, for all
+ * items and for each part of the sample. Items the annotator has not labelled are left out; CANNOT_JUDGE is counted
+ * and left out of the comparison. Same weighting, same bootstrap and same seeds as the two-annotator analysis.
+ */
+export function analyseSingle(key: readonly KeyRow[], labels: Map<string, Annotation>, replicates = 2000, seed = "er-annotation-2026"): SingleStudy {
+  const frames = [...new Set(key.map((k) => k.frame))].sort();
+  const labelled = key.filter((k) => labels.has(k.claimId));
+  const { enrichedBulkItems, sets, rowsOf } = studySets(labelled, frames);
+  const label = (k: KeyRow) => labels.get(k.claimId)!.label;
+  const supports = (k: KeyRow) => labels.get(k.claimId)!.supports;
+  const tally = (values: readonly string[], order: readonly string[]) => order.map((v) => ({ v, items: values.filter((x) => x === v).length }));
+  const withSource = labelled.filter((k) => k.sourcesTotal > 0).length;
+  return {
+    design: SINGLE_DESIGN, keyItems: key.length, items: labelled.length, replicates, seed, frames, enrichedBulkItems,
+    answers: tally(labelled.map(label), LABELS).map(({ v, items }) => ({ label: v, items })),
+    sourceAnswers: tally(labelled.filter((k) => k.sourcesTotal > 0).map(supports), [...SUPPORT, ""]).map(({ v, items }) => ({ answer: v, items })),
+    comparison: sets.map((d) => compareWithDataset(d.set, rowsOf(d), label, replicates, seed)),
+    support: { withSource, withoutSource: labelled.length - withSource, rates: sets.map((d) => supportRate(d.set, rowsOf(d), supports, replicates, seed)) },
   };
 }
 
@@ -520,7 +599,7 @@ export function render(study: Study, banner: readonly string[] = []): string {
   const onLabel = study.disagreements.filter((d) => d.label).length, onSource = study.disagreements.filter((d) => d.supports).length;
   out.push(`Items labelled by both annotators: ${study.items}. Intervals are 95 % percentile intervals from ${study.replicates} bootstrap replicates that resample items within their sampling stratum (seed \`${study.seed}\`).`, "");
   if (study.enrichedBulkItems > 0) {
-    out.push(`${study.enrichedBulkItems} of the bulk items are enriched claims: claims of bulk importers whose later status rows were drafted by a language model in a per-claim script (\`enrichedTrajectory\` in the release, \`enriched_trajectory\` in the key). Every table reports the bulk part with them, without them and for them alone. In the two subsets an item counts for the claims of its own kind in its sampling stratum.`, "");
+    out.push(`${study.enrichedBulkItems} of the bulk items are enriched claims: claims of bulk importers for which a language model drafted a per-claim script (\`enrichedTrajectory\` in the release, \`enriched_trajectory\` in the key). Every table reports the bulk part with them, without them and for them alone. In the two subsets an item counts for the claims of its own kind in its sampling stratum.`, "");
   }
   out.push("## 1. Agreement between the two annotators", "",
     "Cohen's κ over the seven status values, on the items to which both annotators gave a status. Items where either annotator answered CANNOT_JUDGE are counted in their own column.", "",
@@ -562,5 +641,37 @@ export function render(study: Study, banner: readonly string[] = []): string {
       "|---|---:|---:|---:|---:|---:|---:|---:|",
       ...study.support.rates.map((r) => `| ${setName(r.set)} | ${r.answered} | ${r.cannotOpen} | ${r.cannotOpenShare === null ? "n/a" : (100 * r.cannotOpenShare).toFixed(1)}${ci(r.cannotOpenCi, true)} | ${r.opened} | ${r.supported} | ${r.rate === null ? "n/a" : (100 * r.rate).toFixed(1)}${ci(r.rateCi, true)} | ${pc(r.rateUnweighted)} |`), "");
   }
+  return out.join("\n");
+}
+
+/** The Markdown report of the one-annotator study. `banner` lines go first (inputs, warnings). It names no measure of agreement between annotators, because there is none. */
+export function renderSingle(study: SingleStudy, banner: readonly string[] = []): string {
+  const out: string[] = ["# Annotation study: results", "", ...banner, ""];
+  out.push(`Design: ${study.design}. One person labelled every item once. There is no second annotator and no adjudication, so this report has no measure of agreement between annotators; it compares the dataset's label with that one person's label.`, "",
+    `Items labelled: ${study.items} of ${study.keyItems}. Intervals are 95 % percentile intervals from ${study.replicates} bootstrap replicates that resample items within their sampling stratum (seed \`${study.seed}\`). They cover the error of sampling; they do not cover the annotator's own errors.`, "");
+  if (study.enrichedBulkItems > 0) {
+    out.push(`${study.enrichedBulkItems} of the bulk items are enriched claims: claims of bulk importers for which a language model drafted a per-claim script (\`enrichedTrajectory\` in the release, \`enriched_trajectory\` in the key). Every table reports the bulk part with them, without them and for them alone. In the two subsets an item counts for the claims of its own kind in its sampling stratum.`, "");
+  }
+  const missingSource = study.sourceAnswers.find((x) => x.answer === "")?.items ?? 0;
+  out.push("## 1. The annotator's answers", "",
+    "Plain counts over the labelled items. CANNOT_JUDGE is not a status: those items are left out of section 2 and counted there.", "",
+    "| Label | Items |", "|---|---:|", ...study.answers.map((x) => `| ${x.label} | ${x.items} |`), "",
+    `Of the ${study.items} labelled items ${study.support.withSource} list a source and ${study.support.withoutSource} list none. Answers to "does the source support the claim": ${study.sourceAnswers.filter((x) => x.answer !== "").map((x) => `${x.answer.toLowerCase().replace(/_/g, " ")} ${x.items}`).join(", ")}${missingSource ? `; no answer yet ${missingSource}` : ""}.`, "");
+  out.push("## 2. The dataset's label against the annotator's label", "",
+    "Precision: of the claims the dataset labels X, the share the annotator labels X. Recall: of the claims the annotator labels X, the share the dataset labels X. Both are weighted to the release (an item counts for the claims of its sampling stratum divided by the judged items of that stratum); the item counts are plain counts.", "");
+  for (const c of study.comparison) {
+    out.push(`### ${setName(c.set)}`, "",
+      `Judged items: ${c.judged} (${c.cannotJudge} left out as CANNOT_JUDGE). The dataset's label is the annotator's label for ${pc(c.accuracy)}${ci(c.accuracyCi, true)} of the claims, weighted; for ${pc(c.accuracyUnweighted)} of the sampled items.`, "",
+      "| Status | Items the dataset labels so | Precision, % (95 % interval) | Items the annotator labels so | Recall, % (95 % interval) |", "|---|---:|---:|---:|---:|",
+      ...c.axes.map((x) => `| ${x.axis} | ${x.modelItems} | ${x.precision === null ? "n/a" : (100 * x.precision).toFixed(1)}${ci(x.precisionCi, true)} | ${x.humanItems} | ${x.recall === null ? "n/a" : (100 * x.recall).toFixed(1)}${ci(x.recallCi, true)} |`), "",
+      "Counts, dataset label (rows) by the annotator's label (columns):", "",
+      `| | ${AXES.join(" | ")} |`, `|---|${AXES.map(() => "---:").join("|")}|`, ...AXES.map((x, i) => `| ${x} | ${c.matrix[i].join(" | ")} |`), "");
+    if (c.strataWithoutJudgedItems.length) out.push(`Strata with no judged item (not represented in the weighted figures): ${c.strataWithoutJudgedItems.map((s) => `${s.stratum} (${s.size} claims)`).join("; ")}.`, "");
+  }
+  out.push("## 3. Does the linked source support the claim?", "",
+    "For every item that lists a source, the annotator answered yes, no or cannot open. The shares are weighted to the release (an item counts for the claims of its sampling stratum divided by the labelled items of that stratum); the item counts are plain counts.", "",
+    "| Set | Items with an answer | Source could not be opened | Share that could not be opened, % (95 % interval) | Source opened | Source supports the claim | Share supported, of the opened, % (95 % interval) | Of the sampled items |",
+    "|---|---:|---:|---:|---:|---:|---:|---:|",
+    ...study.support.rates.map((r) => `| ${setName(r.set)} | ${r.answered} | ${r.cannotOpen} | ${r.cannotOpenShare === null ? "n/a" : (100 * r.cannotOpenShare).toFixed(1)}${ci(r.cannotOpenCi, true)} | ${r.opened} | ${r.supported} | ${r.rate === null ? "n/a" : (100 * r.rate).toFixed(1)}${ci(r.rateCi, true)} | ${pc(r.rateUnweighted)} |`), "");
   return out.join("\n");
 }

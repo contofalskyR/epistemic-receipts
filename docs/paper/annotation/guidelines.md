@@ -1,20 +1,32 @@
 # Annotation guidelines: status labels
 
 <!-- DRAFT: agent. This is the study instrument and it is Robert's to settle. The definitions are quoted from the
-site. Decisions D1 to D5 were made on 2026-12-23; the wording of the rules and the examples are still proposals.
-Settle them before anyone labels an item, because changing a rule afterwards means labelling again. -->
+site. Decisions D1 to D6 were made on 2026-12-23; the wording of the rules and the examples are still proposals.
+Settle them before the first item is labelled, because changing a rule afterwards means labelling again. -->
 
-## 0. Decisions (for Robert; not part of the annotators' copy)
+## 0. Decisions
 
-Give the annotators sections 1 to 6. This section names what the dataset's labels are, which they must not know.
+Sections 1 to 6 are the instrument. This section records the decisions behind it.
 
 | # | Decision | Status | Why it matters |
 |---|---|---|---|
-| D1 | Where RECORDED ends and SETTLED begins for institutional records: a completed institutional act is SETTLED, a record that an item exists is RECORDED (rule 2) | **Decided: yes** (Robert, 2026-12-23) | The site's definition gives "a law is recorded in the parliamentary record" as an example of RECORDED, while the data label enacted laws SETTLED (`lib/corpus-completeness.ts`, BORN_SETTLED). Annotators need one rule or they will disagree with each other and with the data for reasons that are not errors. |
+| D1 | Where RECORDED ends and SETTLED begins for institutional records: a completed institutional act is SETTLED, a record that an item exists is RECORDED (rule 2) | **Decided: yes** (Robert, 2026-12-23) | The site's definition gives "a law is recorded in the parliamentary record" as an example of RECORDED, while the data label enacted laws SETTLED (`lib/corpus-completeness.ts`, BORN_SETTLED). The annotator needs one rule, or his labels will differ from the data for reasons that are not errors. |
 | D2 | Status as of when: the status on the release snapshot date, so a repealed statute, a withdrawn drug or an overruled judgment is REVERSED (rule 9) | **Decided: yes** (Robert, 2026-12-23) | The data record repeal only where an importer supplies it. See the note below the table. |
-| D3 | Whether annotators see the pipeline name: no (the sampler's default; `--show-pipeline` adds it) | **Decided: hidden** (Robert, 2026-12-23) | The pipeline name nearly gives the label away for bulk records. |
-| D4 | What annotators may consult: the listed sources and the open web; not the Epistemic Receipts site, not the dataset (section 2) | **Decided: as proposed** (Robert, 2026-12-23) | The site and the dataset show the label under test. |
+| D3 | Whether the annotator sees the pipeline name: no (the sampler's default; `--show-pipeline` adds it) | **Decided: hidden** (Robert, 2026-12-23) | The pipeline name nearly gives the label away for bulk records. |
+| D4 | What the annotator may consult: the listed sources and the open web; not the Epistemic Receipts site, not the dataset (section 2) | **Decided: as proposed** (Robert, 2026-12-23) | The site and the dataset show the label under test. |
 | D5 | The second question, "does the listed source support the claim" (`source_supports`: yes / no / cannot open) | **Decided: add the column** (Robert, 2026-12-23). The rules for answering it (section 4, S1 to S5) are proposed | It measures the source links, which the status label does not. |
+| D6 | Who labels: one annotator, the dataset's author, in one pass. No second annotator, no adjudication, no measure of agreement between annotators | **Decided** (Robert, 2026-12-23; before that day the plan was two annotators) | What the study can show changes with it: how often the dataset's label is the label one person gives under these rules, and how often a listed source supports its claim. It cannot show how far two people would agree on the labels. See the note below. |
+
+**What one annotator means (D6).** The annotator built the dataset and made decisions D1 to D5, so he knows how the
+importers assign labels. What he does not see while labelling is the label of an item: `sample.csv` carries no
+label, no pipeline name and no sampling stratum, and `key.csv` stays closed until the file is scored (section 2,
+rules 1 and 2). The analysis is `scripts/paper/annotation-score.ts`: precision and recall of the dataset's label
+per status value, the count matrix, and the share of claims whose listed source supports them. It computes nothing
+between annotators. `scripts/paper/kappa.ts`, written for two annotators, stays in the repository in case a second
+annotator is added later; it is not part of this study. The paper states the single annotator as a limitation, in
+a sentence that is Robert's to write.
+
+**Time.** At about three minutes an item (rule 4), the 850 items are about 42 hours of work.
 
 **Expected under D2 (Robert, 2026-12-23).** Old statutes that the dataset labels SETTLED are expected to score low:
 many have since been repealed or replaced, an annotator who checks will answer REVERSED, and the dataset records a
@@ -26,7 +38,8 @@ Also kept (Robert, 2026-12-23): claims already reviewed by a person stay outside
 
 ## 1. What you do
 
-You get a spreadsheet, `sample.csv`, with one claim per row:
+Copy `sample.csv` to `labels.csv` in the same folder and work in the copy (`sample.csv` stays as it was drawn; its
+checksum is in `sample-manifest.json`). The file has one claim per row:
 
 | Column | What it is |
 |---|---|
@@ -52,16 +65,17 @@ that leads nowhere. Spelling in upper or lower case is fine.
 
 ## 2. Rules of the study
 
-1. Work alone. Do not discuss any item with the other annotator until both files are handed in.
-2. Do not look the claim up on the Epistemic Receipts site or in the dataset, and do not open `key.csv`. They show
-   the label you are being asked to give independently.
+1. One annotator, one pass. Label every item once, in the order of the file. Do not open `key.csv` and do not run
+   the scoring (section 6, step 3) until every item has its answers: both show how the dataset labels the items.
+   Checking the file (section 6, step 1) is safe at any time; it compares nothing.
+2. Do not look the claim up on the Epistemic Receipts site or in the dataset. They show the label you are being
+   asked to give independently.
 3. You may open the listed sources and search the web. Machine translation is fine for sources in other languages.
 4. Aim for about three minutes an item. If the sources do not open and a short search does not settle it, answer
    CANNOT_JUDGE.
 5. Do not change, sort, add or delete rows or columns. Save as CSV.
-6. When both annotators are done, `scripts/paper/kappa.ts` lists the items on which the two labels or the two
-   source answers differ. The two annotators then agree one answer for each of those (the adjudicated answer) and
-   record it in `adjudication.csv`.
+6. A label stands once it is given. Correct a typing mistake when you see it; do not go back over earlier items
+   because later ones made you think again. There is no second annotator and no adjudication.
 
 ## 3. The labels
 
@@ -169,16 +183,36 @@ UNRESOLVABLE have one example each, because the release holds four claims of eac
 
 ## 6. After labelling
 
-Hand in your file under your own name (for example `annotator-a.csv`). Robert runs:
+Three steps, in this order.
 
-```
-npx tsx scripts/paper/kappa.ts --a annotator-a.csv --b annotator-b.csv
-```
+1. **Check the file.** At any time while labelling, and once more at the end:
 
-It checks both files against the key, reports the agreement between the two annotators (Cohen's κ) for the status
-label and for the source question, and writes `adjudication.csv` with the items on which either answer differs.
-A cell the two annotators agree on is already filled in; the empty `adjudicated_label` and `adjudicated_supports`
-cells are the ones to settle together. The same command with
-`--adjudicated docs/paper/annotation/adjudication.csv` then reports how often the dataset's label matches the human
-label, for each status value, and the share of claims whose listed source supports them, for the bulk records and
-for the curated trajectories.
+   ```
+   npx tsx scripts/paper/annotation-score.ts --labels docs/paper/annotation/labels.csv --check
+   ```
+
+   It reads the file against the item list and says which rows have no label or no source answer yet, which
+   spellings it does not know, and how many items carry each answer. It compares nothing with the dataset's
+   labels and writes nothing.
+
+2. **Commit the finished file**, so that its history shows it was final before it was scored.
+
+3. **Score it, once:**
+
+   ```
+   npx tsx scripts/paper/annotation-score.ts --labels docs/paper/annotation/labels.csv --annotator RC
+   ```
+
+   It writes `results.md` and `results.json` beside the key: for each status value, precision and recall of the
+   dataset's label against yours, weighted to the release, with 95 % intervals; the overall agreement of the
+   dataset's label with yours; the count matrix; and the share of claims whose listed source supports them, with
+   the share whose source could not be opened. Each is given for all items, for the bulk records (with the
+   enriched claims, without them, and for them alone) and for the curated trajectories. Items answered
+   CANNOT_JUDGE are counted and left out of the comparison. No figure describes agreement between annotators,
+   because there is one annotator.
+
+The score shows how the dataset's labels compare with yours, so the labels have to be final before step 3. If the
+labels file is changed after it was scored, the script refuses to score it again unless it is told to
+(`--rescore`), and the report then says that the labels changed after they were first scored. A file that is not
+finished can be scored with `--allow-incomplete`; the report says so, and labels given afterwards are no longer
+blind to the comparison.
