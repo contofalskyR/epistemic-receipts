@@ -39,6 +39,48 @@ const reviewTotal = reviewList.votes.length;
 
 const ENTRIES: AuditEntry[] = [
   {
+    date: "2026-12-24",
+    kind: "CORRECTED",
+    source: "epistemicAxis (undated records, 13 pipelines)",
+    title: "162,628 undated records were labelled SETTLED, or not labelled, where dated records of the same kind are RECORDED: relabelled",
+    description:
+      "A record gets its status label from the first entry of its status history, and that entry is written only when the record has a date. Records without a date never got one: most kept the label of an older blanket mapping, SETTLED, and some had no label. In the importers concerned a dated record starts as RECORDED (an archive catalogue entry, a chemical-ontology entry, a sanctions-list entry), so the same kind of record carried two labels depending on whether its date was known. Each undated record now carries the label its importer gives dated records. No record's history changed: no status-history entry was added, and each record's metadata keeps the old label, the new one and the rule.",
+    details: [
+      "Labelled SETTLED where the importer's dated records start RECORDED, 137,706: nara_catalog_v1 68,733 · chebi_v1 36,591 · jacar_v1 30,767 · ofac_sdn_v1 1,311 · wikidata_chips_v1 132 · taiwan_archives_v1 64 · loc_collections_v1 56 · uk_national_archives_v1 34 · europeana_wwi_v1 11 · openalex_v1 6 · romania_cnsas_v1 1",
+      "Labelled SETTLED in an importer with no dated record, whose ingest rule says RECORDED, 1,867: omim_v1 1,512 · pubchem_v1 355",
+      "No label at all, 23,055: nara_catalog_v1",
+      "Checked against the database: every dated record starts RECORDED in ten of the eleven importers of the first group, 99.9 % in openalex_v1",
+      "Unchanged: 15,143 undated records in eleven importers whose dated records start SETTLED or, where there is no dated record, whose ingest rule says SETTLED (drug nomenclature, enacted laws, reference tables)",
+      "Cause: the 2026-06-08 mapping of the retired status field (HARD_FACT to SETTLED) was the only label undated records ever received",
+    ],
+    recordsAffected: 162628,
+    resolutionLinks: [
+      { label: "Correction script", href: "https://github.com/contofalskyR/epistemic-receipts/blob/main/scripts/paper/corrections/2026-12-undated-axis.sql" },
+      { label: "Dry run and sample", href: "https://github.com/contofalskyR/epistemic-receipts/blob/main/scripts/paper/corrections/out/2026-12-undated-axis.dryrun.out" },
+      { label: "What was applied", href: "https://github.com/contofalskyR/epistemic-receipts/blob/main/scripts/paper/corrections/README.md" },
+    ],
+  },
+  {
+    date: "2026-12-24",
+    kind: "CORRECTED",
+    source: "openalex_v1, courtlistener_scotus_v1 (status labels)",
+    title: "271 papers were labelled RECORDED after their status history had moved on, and 60 court opinions had no label: labels brought in line",
+    description:
+      "A record's label is a copy of the last entry in its status history. For 271 research papers the copy was stale. Entries added between 15 July and 3 September 2026 say the paper's finding was later accepted, disputed or reversed, and the label stayed RECORDED. Sixty Supreme Court opinions had a first history entry and no label. Each label now matches the last entry of the record's history. The history entries are unchanged, and each record's metadata keeps the old label, the new one and the entry it follows.",
+    details: [
+      "Papers (openalex_v1): RECORDED to SETTLED 205 · RECORDED to CONTESTED 58 · RECORDED to REVERSED 8",
+      "Supreme Court opinions (courtlistener_scotus_v1): no label to SETTLED 60",
+      "Cause, for the papers: the later entries were researched and drafted by a language model, one script per paper, and those scripts insert history entries directly, without the routine that numbers each entry and copies the last one into the label",
+      "Not changed: 165 curated trajectories whose label differs from their last dated entry; they are listed for review",
+    ],
+    recordsAffected: 331,
+    resolutionLinks: [
+      { label: "Correction script", href: "https://github.com/contofalskyR/epistemic-receipts/blob/main/scripts/paper/corrections/2026-12-axis-restamp.sql" },
+      { label: "Dry run and sample", href: "https://github.com/contofalskyR/epistemic-receipts/blob/main/scripts/paper/corrections/out/2026-12-axis-restamp.dryrun.out" },
+      { label: "The curated trajectories not changed", href: "https://github.com/contofalskyR/epistemic-receipts/blob/main/LATER.md" },
+    ],
+  },
+  {
     date: "2026-10-13",
     kind: "DIAGNOSTIC",
     anchor: "vote-results-under-review",
