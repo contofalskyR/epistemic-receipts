@@ -63,7 +63,8 @@ SELECT count(*) FILTER (WHERE NOT deleted) AS corpus_touched,
 FROM b;
 
 \echo '== 8h. claims with a metadata.corrections record: where they are (released, or why not)'
--- :excluded is the list of pipelines the release leaves out on licence grounds (scripts/paper/run-sql.sh).
+-- :excluded is the list of pipelines the release leaves out, on licence grounds or because their entries
+-- failed a check against their own sources (scripts/paper/run-sql.sh).
 SELECT CASE WHEN c.deleted THEN 'deleted'
             WHEN c."verificationStatus" = 'DEPRECATED' THEN 'DEPRECATED, not released'
             WHEN c."ingestedBy" IN :excluded THEN 'pipeline excluded from the release: ' || c."ingestedBy"

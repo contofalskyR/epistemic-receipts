@@ -10,15 +10,24 @@
  *   - MANIFEST checksums; CSV and Parquet hold the same row count per table;
  *   - referential integrity (history → claims, edges → claims/sources, relations →
  *     claims, history.sourceId → sources) and no unreferenced source;
- *   - the release rule: no DEPRECATED claim, no claim of an excluded pipeline, the
- *     pipelines file agrees with the claims file, and MANIFEST.census adds up
- *     (released = corpus − licence-excluded − deprecated = rows of claims);
+ *   - the release rule: no DEPRECATED claim, no claim of an excluded pipeline (on licence
+ *     grounds, docs/paper/upstream-licences.csv, or on verification grounds,
+ *     docs/paper/release-exclusions.csv), the pipelines file agrees with the claims file, and
+ *     MANIFEST.census adds up (released = corpus − excluded importers − deprecated = rows of claims);
+ *   - the enrichment check: status_history.sourceCheck and unverifiedEnrichment are the committed
+ *     verdicts (docs/paper/enrichment-check/results.csv), every row in the check's scope has one,
+ *     no unverified row is a counted change, and trajectoryChange, trajectoryT1 and trajectoryT2
+ *     equal a recount of the files over the rows that are kept;
+ *   - the list check: claims.listCheck, listCheckOtherPage and listCheckParticulars are the
+ *     committed results (docs/paper/list-check/results.csv) for the importers in the release, and
+ *     the results of an importer withdrawn on verification grounds stand in its MANIFEST entry;
+ *   - pipelines.textForm is docs/paper/claim-text-forms.csv;
  *   - claims.enrichedTrajectory: never on a curated trajectory, true on every released claim that a
  *     script under scripts/enrichments/ names, explained by a tagged source row where no script
  *     names the claim, and counted the same way in MANIFEST.enrichment;
  *   - no email-like string left in exported text;
- *   - the two documents carry no unfilled {{placeholder}}, and the counts they were
- *     filled from (MANIFEST.profile) equal a recount of the files;
+ *   - the two documents carry no unfilled {{placeholder}}, never call the source of a T1 change
+ *     independent, and the counts they were filled from (MANIFEST.profile) equal a recount of the files;
  *   - the example claim the README queries is in the release.
  * Informational: the export's figures beside the census run on the release basis
  * (16_release_basis.out, written by scripts/paper/run-sql.sh). The two are separate
@@ -32,6 +41,7 @@ import { pipeline } from "stream/promises";
 import { DuckDBInstance } from "@duckdb/node-api";
 import { ENRICHMENT_DIR, enrichmentSourceTag, scanEnrichmentScripts } from "./enrichment-claims";
 import { placeholders, profileExport, stable } from "./export-profile";
+import { CHECKED_STATE, RETRACTION_REPEAL_IMPORTERS, URL_PATTERN, claimsOfState, isUnverified, listChecks, readExclusions, sourceChecks, textForms } from "./release-inputs";
 
 const argv = process.argv.slice(2);
 const opt = (k: string) => (argv.includes(`--${k}`) ? argv[argv.indexOf(`--${k}`) + 1] : undefined);
@@ -92,10 +102,21 @@ async function main() {
   const claims = await one(`SELECT count(*) FROM ${pq("claims")}`);
   const deprecated = await one(`SELECT count(*) FROM ${pq("claims")} WHERE verificationStatus = 'DEPRECATED'`);
   check(deprecated === 0, `claims with verificationStatus = DEPRECATED: ${deprecated}`);
-  const excluded: { pipeline: string; claims?: number }[] = m.excludedPipelines ?? [];
+  type Excluded = { pipeline: string; claims?: number; ground?: string; reason?: string; check?: { entries?: number; results?: { claimId: string; result: string; otherPage: string | null; particulars: Record<string, string> }[] } };
+  const excluded: Excluded[] = m.excludedPipelines ?? [];
   const exclList = excluded.length ? excluded.map((e) => `'${e.pipeline.replace(/'/g, "''")}'`).join(",") : "''";
   const fromExcluded = await one(`SELECT count(*) FROM ${pq("claims")} WHERE ingestedBy IN (${exclList})`);
   check(fromExcluded === 0, `claims from the ${excluded.length} excluded pipelines: ${fromExcluded}`);
+  // The importers withdrawn on verification grounds, as the committed list has them.
+  const withdrawn = readExclusions(fs.readFileSync("docs/paper/release-exclusions.csv", "utf8"));
+  const byGround = (g: string) => excluded.filter((e) => e.ground === g);
+  check(excluded.every((e) => e.ground === "licence" || e.ground === "verification"), `every excluded pipeline states its ground: licence ${byGround("licence").length}, verification ${byGround("verification").length}`);
+  check(stable(byGround("verification").map((e) => e.pipeline).sort()) === stable(withdrawn.map((w) => w.pipeline).sort()),
+    `pipelines excluded on verification grounds are those of docs/paper/release-exclusions.csv: ${withdrawn.map((w) => w.pipeline).join(", ") || "none"}`);
+  for (const w of withdrawn) {
+    const e = excluded.find((x) => x.pipeline === w.pipeline);
+    check(e?.reason === w.reason, `${w.pipeline}: MANIFEST gives the reason of the committed list ("${w.reason}")`);
+  }
   if (m.sample) {
     console.log("skip pipelines file vs claims file, and the census identity (sample export)");
   } else {
@@ -107,12 +128,16 @@ async function main() {
     if (!m.census) {
       check(false, "MANIFEST.census is missing (export predates the 2026-12-23 release rule)");
     } else {
-      const k = m.census as { corpusClaims: number; excludedPipelineClaims: number; excludedDeprecatedClaims: number; releasedClaims: number };
+      const k = m.census as { corpusClaims: number; excludedPipelineClaims: number; excludedPipelineClaimsByGround?: Record<string, number>; excludedDeprecatedClaims: number; releasedClaims: number };
       const listed = excluded.reduce((s, e) => s + (e.claims ?? 0), 0);
+      const g = k.excludedPipelineClaimsByGround ?? {};
       check(k.corpusClaims - k.excludedPipelineClaims - k.excludedDeprecatedClaims === k.releasedClaims,
-        `census adds up: corpus ${n(k.corpusClaims)} − licence-excluded ${n(k.excludedPipelineClaims)} − deprecated ${n(k.excludedDeprecatedClaims)} = released ${n(k.releasedClaims)}`);
+        `census adds up: corpus ${n(k.corpusClaims)} − excluded importers ${n(k.excludedPipelineClaims)} − deprecated ${n(k.excludedDeprecatedClaims)} = released ${n(k.releasedClaims)}`);
       check(k.releasedClaims === claims, `claims file holds the released claims: ${n(claims)} rows, snapshot counted ${n(k.releasedClaims)}`);
       check(listed === k.excludedPipelineClaims, `excludedPipelines lists ${n(listed)} claims; census.excludedPipelineClaims is ${n(k.excludedPipelineClaims)}`);
+      const sumOf = (ground: string) => byGround(ground).reduce((s, e) => s + (e.claims ?? 0), 0);
+      check(g.licence === sumOf("licence") && (g.verification ?? 0) === sumOf("verification") && (g.licence ?? 0) + (g.verification ?? 0) === k.excludedPipelineClaims,
+        `excluded claims by ground: licence ${n(g.licence ?? 0)} + verification ${n(g.verification ?? 0)} = ${n(k.excludedPipelineClaims)}`);
     }
   }
 
@@ -145,6 +170,98 @@ async function main() {
     }
   }
 
+  console.log("\n## The enrichment check in the files");
+  const historyCols = (await c.runAndReadAll(`DESCRIBE SELECT * FROM ${pq("status_history")}`)).getRows().map((r) => String(r[0]));
+  if (!historyCols.includes("unverifiedEnrichment") || !historyCols.includes("sourceCheck")) {
+    check(false, "status_history.unverifiedEnrichment and sourceCheck are in the file (export predates the columns)");
+  } else if (m.sample) {
+    console.log("skip (sample export: the files are cut independently)");
+  } else {
+    const verdicts = sourceChecks(fs.readFileSync("docs/paper/enrichment-check/results.csv", "utf8"));
+    const scope = claimsOfState(fs.readFileSync("docs/paper/enrichment-states.csv", "utf8"));
+    await c.run(`CREATE OR REPLACE TEMP TABLE verdicts (id VARCHAR, claimId VARCHAR, value VARCHAR, unverified BOOLEAN)`);
+    for (let i = 0; i < verdicts.length; i += 500) await c.run(`INSERT INTO verdicts VALUES ${verdicts.slice(i, i + 500).map((v) => `('${v.historyId}', '${v.claimId}', '${v.value}', ${isUnverified(v.value)})`).join(", ")}`);
+    await c.run(`CREATE OR REPLACE TEMP TABLE check_scope (claimId VARCHAR)`);
+    for (let i = 0; i < scope.length; i += 500) await c.run(`INSERT INTO check_scope VALUES ${scope.slice(i, i + 500).map((id) => `('${id}')`).join(", ")}`);
+    const H = pq("status_history");
+    const checked = await one(`SELECT count(*) FROM ${H} WHERE sourceCheck IS NOT NULL`);
+    const flagged = await one(`SELECT count(*) FROM ${H} WHERE unverifiedEnrichment`);
+    const agree = await one(`SELECT count(*) FROM ${H} h JOIN verdicts v ON v.id = h.id AND v.claimId = h.claimId AND v.value = h.sourceCheck AND v.unverified = h.unverifiedEnrichment`);
+    check(checked === verdicts.length && agree === verdicts.length, `sourceCheck and unverifiedEnrichment are the committed verdicts: ${n(verdicts.length)} verdicts, ${n(checked)} rows with a sourceCheck, ${n(agree)} agree`);
+    check(flagged === verdicts.filter((v) => isUnverified(v.value)).length, `rows marked unverifiedEnrichment: ${n(flagged)} = the ${n(verdicts.filter((v) => isUnverified(v.value)).length)} verdicts other than supported`);
+    const unflaggedElsewhere = await one(`SELECT count(*) FROM ${H} WHERE unverifiedEnrichment AND (sourceCheck IS NULL OR sourceCheck = 'supported')`);
+    check(unflaggedElsewhere === 0, `rows marked unverifiedEnrichment without a failing sourceCheck: ${unflaggedElsewhere}`);
+    const inScope = await one(`SELECT count(*) FROM ${H} h SEMI JOIN check_scope s ON s.claimId = h.claimId WHERE h.rowKind = 'row_sourced'`);
+    const inScopeUnchecked = await one(`SELECT count(*) FROM ${H} h SEMI JOIN check_scope s ON s.claimId = h.claimId WHERE h.rowKind = 'row_sourced' AND h.sourceCheck IS NULL`);
+    const outOfScope = await one(`SELECT count(*) FROM ${H} h WHERE h.sourceCheck IS NOT NULL AND (h.rowKind <> 'row_sourced' OR h.claimId NOT IN (SELECT claimId FROM check_scope))`);
+    check(inScopeUnchecked === 0 && outOfScope === 0, `scope (row_sourced rows on the claims of the ${n(scope.length)} scripts in the state "${CHECKED_STATE}"): ${n(inScope)} rows, ${inScopeUnchecked} without a verdict, ${outOfScope} verdicts outside it`);
+    const countedFlagged = await one(`SELECT count(*) FROM ${H} WHERE unverifiedEnrichment AND trajectoryChange IS NOT NULL`);
+    check(countedFlagged === 0, `rows marked unverifiedEnrichment that are counted as a change: ${countedFlagged}`);
+    // A recount of trajectoryChange from the files alone: placeholder-dated and unverified rows set aside, each
+    // kept row compared with the kept row before it.
+    await c.run(`CREATE OR REPLACE TEMP TABLE recount AS
+      WITH urlclaims AS (SELECT DISTINCT e.claimId FROM ${pq("edges")} e JOIN ${pq("sources")} s ON s.id = e.sourceId WHERE regexp_matches(s.url, '${URL_PATTERN}', 'i')),
+      kept AS (SELECT id, lag(toAxis) OVER w AS p_to, lag(occurredAt) OVER w AS p_at, row_number() OVER w AS rn
+               FROM ${H} WHERE NOT placeholderDate AND NOT unverifiedEnrichment
+               WINDOW w AS (PARTITION BY claimId ORDER BY seq ASC NULLS LAST, occurredAt, createdAt))
+      SELECT h.id, h.claimId, h.trajectoryChange AS stored,
+        CASE WHEN h.placeholderDate OR h.unverifiedEnrichment OR k.rn = 1 OR h.toAxis IS NOT DISTINCT FROM k.p_to OR NOT (h.occurredAt > k.p_at) THEN NULL
+             WHEN h.sourceId IS NOT NULL THEN 't1'
+             WHEN cl.ingestedBy IN (${RETRACTION_REPEAL_IMPORTERS.map((p) => `'${p}'`).join(", ")}) AND u.claimId IS NOT NULL THEN 't2_only' ELSE NULL END AS recounted
+      FROM ${H} h JOIN ${pq("claims")} cl ON cl.id = h.claimId LEFT JOIN kept k ON k.id = h.id LEFT JOIN urlclaims u ON u.claimId = h.claimId`);
+    const rowsDiffer = await one(`SELECT count(*) FROM recount WHERE stored IS DISTINCT FROM recounted`);
+    check(rowsDiffer === 0, `trajectoryChange equals a recount over the kept rows: ${n(rowsDiffer)} of ${n(await one(`SELECT count(*) FROM recount`))} rows differ`);
+    const flagsDiffer = await one(`SELECT count(*) FROM ${pq("claims")} cl LEFT JOIN (SELECT claimId, bool_or(stored = 't1') AS t1, bool_or(stored IS NOT NULL) AS t2 FROM recount GROUP BY 1) r ON r.claimId = cl.id
+      WHERE cl.trajectoryT1 IS DISTINCT FROM coalesce(r.t1, false) OR cl.trajectoryT2 IS DISTINCT FROM coalesce(r.t2, false)`);
+    check(flagsDiffer === 0, `claims.trajectoryT1 and trajectoryT2 follow from status_history.trajectoryChange: ${flagsDiffer} claims differ`);
+    const flaggedClaims = await one(`SELECT count(DISTINCT claimId) FROM ${H} WHERE unverifiedEnrichment`);
+    const e = m.checks?.enrichmentSources as { rowsChecked: number; unverifiedRows: number; claimsWithAnUnverifiedRow: number; rowsByOutcome: Record<string, number> } | undefined;
+    check(e !== undefined && e.rowsChecked === checked && e.unverifiedRows === flagged && e.claimsWithAnUnverifiedRow === flaggedClaims,
+      `MANIFEST.checks.enrichmentSources agrees with the files: ${n(checked)} rows checked, ${n(flagged)} unverified on ${n(flaggedClaims)} claims`);
+  }
+
+  console.log("\n## The list check in the files");
+  const claimCols = (await c.runAndReadAll(`DESCRIBE SELECT * FROM ${pq("claims")}`)).getRows().map((r) => String(r[0]));
+  if (!["listCheck", "listCheckOtherPage", "listCheckParticulars"].every((x) => claimCols.includes(x))) {
+    check(false, "claims.listCheck, listCheckOtherPage and listCheckParticulars are in the file (export predates the columns)");
+  } else if (m.sample) {
+    console.log("skip (sample export)");
+  } else {
+    const entries = listChecks(fs.readFileSync("docs/paper/list-check/results.csv", "utf8"));
+    const released = new Set((await c.runAndReadAll(`SELECT pipeline FROM ${pq("pipelines")}`)).getRows().map((r) => String(r[0])));
+    const inRelease = entries.filter((e) => released.has(e.importer));
+    const stored = new Map((await c.runAndReadAll(`SELECT id, ingestedBy, listCheck, listCheckOtherPage, listCheckParticulars FROM ${pq("claims")} WHERE listCheck IS NOT NULL OR listCheckOtherPage IS NOT NULL OR listCheckParticulars IS NOT NULL`)).getRows()
+      .map((r) => [String(r[0]), { importer: String(r[1]), own: r[2] === null ? null : String(r[2]), other: r[3] === null ? null : String(r[3]), particulars: r[4] === null ? null : String(r[4]) }]));
+    const wrong = inRelease.filter((e) => { const s = stored.get(e.claimId); return !s || s.importer !== e.importer || s.own !== e.own || s.other !== e.other || s.particulars === null || stable(JSON.parse(s.particulars)) !== stable(e.particulars); });
+    check(wrong.length === 0 && stored.size === inRelease.length, `claims carry the committed results of the list check: ${n(inRelease.length)} entries of importers in the release, ${n(stored.size)} claims with a result, ${wrong.length} differ`);
+    const listImporters = [...new Set(inRelease.map((e) => e.importer))];
+    const uncovered = listImporters.length ? await one(`SELECT count(*) FROM ${pq("claims")} WHERE ingestedBy IN (${listImporters.map((i) => `'${i}'`).join(", ")}) AND listCheck IS NULL`) : 0;
+    check(uncovered === 0, `claims of ${listImporters.join(", ")} without a result: ${uncovered}`);
+    for (const imp of [...new Set(entries.filter((e) => !released.has(e.importer)).map((e) => e.importer))]) {
+      const mine = entries.filter((e) => e.importer === imp);
+      const ex = excluded.find((x) => x.pipeline === imp);
+      const results = new Map((ex?.check?.results ?? []).map((r) => [r.claimId, r]));
+      const differ = mine.filter((e) => { const r = results.get(e.claimId); return !r || r.result !== e.own || r.otherPage !== e.other || stable(r.particulars) !== stable(e.particulars); });
+      check(ex?.ground === "verification" && ex.claims === mine.length && results.size === mine.length && differ.length === 0,
+        `${imp} is excluded on verification grounds and its MANIFEST entry carries the committed results: ${n(mine.length)} entries, ${n(results.size)} listed, ${differ.length} differ`);
+    }
+    const l = m.checks?.lists as { entriesChecked: number; entriesInRelease: number } | undefined;
+    check(l !== undefined && l.entriesChecked === entries.length && l.entriesInRelease === inRelease.length, `MANIFEST.checks.lists agrees with the files: ${n(entries.length)} entries checked, ${n(inRelease.length)} in the release`);
+  }
+
+  console.log("\n## The form of the claim text");
+  const pipelineCols = (await c.runAndReadAll(`DESCRIBE SELECT * FROM ${pq("pipelines")}`)).getRows().map((r) => String(r[0]));
+  if (!pipelineCols.includes("textForm")) {
+    check(false, "pipelines.textForm is in the file (export predates the column)");
+  } else {
+    const forms = textForms(fs.readFileSync("docs/paper/claim-text-forms.csv", "utf8"));
+    const rows = (await c.runAndReadAll(`SELECT pipeline, textForm FROM ${pq("pipelines")}`)).getRows().map((r) => [String(r[0]), r[1] === null ? null : String(r[1])] as const);
+    const wrongForm = rows.filter(([p, f]) => f === null || forms.get(p) !== f);
+    check(wrongForm.length === 0, `pipelines.textForm is the form docs/paper/claim-text-forms.csv gives: ${n(rows.length)} importers, ${wrongForm.length} differ or have none`);
+    const stray = [...forms.keys()].filter((p) => !rows.some(([r]) => r === p) && !excluded.some((e) => e.pipeline === p));
+    check(m.sample ? true : stray.length === 0, `forms listed for an importer that is neither released nor excluded: ${stray.length}${stray.length ? ` (${stray.slice(0, 5).join(", ")})` : ""}`);
+  }
+
   console.log("\n## Personal data");
   for (const [t, col] of [["claims", "text"], ["claims", "metadata"], ["status_history", "reason"], ["sources", "name"], ["claim_relations", "followUpContext"], ["claim_relations_context", "followUpContext"]]) {
     const k = await one(`SELECT count(*) FROM ${pq(t)} WHERE regexp_matches(${col}, '${EMAIL}')`);
@@ -159,6 +276,9 @@ async function main() {
     const left = placeholders(text);
     check(left.length === 0, `${d}: ${left.length} unfilled placeholders${left.length ? ` ({{${left.slice(0, 5).join("}}, {{")}}})` : ""}`);
     check(!/template-note:/.test(text), `${d}: template note removed`);
+    // The source of a T1 change is "a dated source of its own": the files do not show that it is independent of the claim's.
+    const independent = text.match(/\bindependen\w*/gi) ?? [];
+    check(independent.length === 0, `${d}: the word "independent" is not used (${independent.length} uses)`);
   }
   const profile = await profileExport(c, dir);
   check(m.profile !== undefined && stable(m.profile) === stable(profile), "MANIFEST.profile equals a recount of the files");
@@ -193,7 +313,7 @@ async function main() {
   };
   row("claims", "claims", claims);
   row("T2 claims (documented change)", "t2", await one(`SELECT count(*) FROM ${pq("claims")} WHERE trajectoryT2`));
-  row("T1 claims (independent dated source)", "t1", await one(`SELECT count(*) FROM ${pq("claims")} WHERE trajectoryT1`));
+  row("T1 claims (a dated source of its own)", "t1", await one(`SELECT count(*) FROM ${pq("claims")} WHERE trajectoryT1`));
   row("curated trajectories", "curated", await one(`SELECT count(*) FROM ${pq("claims")} WHERE curatedTrajectory`));
   row("pipelines", "pipelines", await one(`SELECT count(*) FROM ${pq("pipelines")}`));
   row("status_history rows", "history_rows", await one(`SELECT count(*) FROM ${pq("status_history")}`));
@@ -201,6 +321,12 @@ async function main() {
     row(`rowKind ${k}`, `rowkind_${k}`, await one(`SELECT count(*) FROM ${pq("status_history")} WHERE rowKind = '${k}'`));
   }
   row("placeholderDate rows", "placeholder_rows", await one(`SELECT count(*) FROM ${pq("status_history")} WHERE placeholderDate`));
+  if (historyCols.includes("unverifiedEnrichment")) {
+    row("rows with a verdict of the enrichment check", "checked_rows", await one(`SELECT count(*) FROM ${pq("status_history")} WHERE sourceCheck IS NOT NULL`));
+    row("rows set aside as unverified enrichment", "unverified_rows", await one(`SELECT count(*) FROM ${pq("status_history")} WHERE unverifiedEnrichment`));
+    row("counted changes with a source of their own (t1 rows)", "t1_rows", await one(`SELECT count(*) FROM ${pq("status_history")} WHERE trajectoryChange = 't1'`));
+    row("counted changes of retraction and repeal importers (t2_only rows)", "t2_only_rows", await one(`SELECT count(*) FROM ${pq("status_history")} WHERE trajectoryChange = 't2_only'`));
+  }
   row("claims without a history row", "claims_without_history", profile.figures["claims.withoutHistory"]);
   row("sources", "sources", await one(`SELECT count(*) FROM ${pq("sources")}`));
   row("edges", "edges", await one(`SELECT count(*) FROM ${pq("edges")}`));

@@ -28,13 +28,13 @@ export const TABLES = ["claims", "status_history", "sources", "edges", "claim_re
 
 /** Columns with a small closed vocabulary: the count of every value is recorded. */
 const CATEGORICAL: Record<string, string[]> = {
-  claims: ["epistemicAxis", "claimEmergedPrecision", "domain", "upstreamLicenceStatus", "verificationStatus", "claimType", "reviewedBy", "reviewConfidence", "legacy_currentStatus", "legacy_epistemicStatus"],
-  status_history: ["fromAxis", "toAxis", "datePrecision", "community", "rowKind", "trajectoryChange"],
+  claims: ["epistemicAxis", "claimEmergedPrecision", "domain", "upstreamLicenceStatus", "verificationStatus", "claimType", "reviewedBy", "reviewConfidence", "legacy_currentStatus", "legacy_epistemicStatus", "listCheck", "listCheckOtherPage"],
+  status_history: ["fromAxis", "toAxis", "datePrecision", "community", "rowKind", "trajectoryChange", "sourceCheck"],
   sources: ["methodologyType"],
   edges: ["type", "evidenceType"],
   claim_relations: ["relationType", "linkKind", "heuristic"],
   claim_relations_context: ["relationType", "linkKind", "heuristic"],
-  pipelines: ["domain", "upstreamLicenceStatus"],
+  pipelines: ["domain", "textForm", "upstreamLicenceStatus"],
 };
 const MAX_VALUES = 100; // a "categorical" column with more distinct values than this is a mistake in the list above
 const METADATA_KEYS = 40;
@@ -43,9 +43,11 @@ const BOTH_RELATIONS = `(SELECT * FROM claim_relations UNION ALL SELECT * FROM c
 
 /**
  * The latest row of each claim's history, by date. Rows with a placeholder date are left out; on one date a row that
- * carries a fromAxis is later than a first row, then the higher seq. One row per claim: (claimId, toAxis).
+ * carries a fromAxis is later than a first row, then the higher seq. One row per claim: (claimId, toAxis,
+ * unverifiedEnrichment). A row that the enrichment check did not support is a row of the file like any other here:
+ * the label was stored with it, whether or not its source bears it out.
  */
-export const LATEST_ROW_BY_DATE = `(SELECT claimId, toAxis FROM (SELECT claimId, toAxis, row_number() OVER (PARTITION BY claimId ORDER BY occurredAt DESC, (fromAxis IS NOT NULL) DESC, seq DESC NULLS LAST, createdAt DESC) AS rn FROM status_history WHERE NOT placeholderDate) WHERE rn = 1)`;
+export const LATEST_ROW_BY_DATE = `(SELECT claimId, toAxis, unverifiedEnrichment FROM (SELECT claimId, toAxis, unverifiedEnrichment, row_number() OVER (PARTITION BY claimId ORDER BY occurredAt DESC, (fromAxis IS NOT NULL) DESC, seq DESC NULLS LAST, createdAt DESC) AS rn FROM status_history WHERE NOT placeholderDate) WHERE rn = 1)`;
 /** FROM … WHERE for the claims (alias c) whose label is not the toAxis of that row. release-figures.ts counts REC-18 with it. */
 export const LABEL_DIFFERS = `claims c JOIN ${LATEST_ROW_BY_DATE} d ON d.claimId = c.id WHERE c.epistemicAxis IS NOT NULL AND c.epistemicAxis <> d.toAxis`;
 
@@ -64,6 +66,14 @@ const FIGURES: Record<string, string> = {
   // Claims of bulk importers whose history a per-claim script extended (claims.enrichedTrajectory) and that have a counted change.
   "claims.enriched.t1": `SELECT count(*) FROM claims WHERE enrichedTrajectory AND trajectoryT1`,
   "claims.enriched.t2": `SELECT count(*) FROM claims WHERE enrichedTrajectory AND trajectoryT2`,
+  // The enrichment check: claims with a history row that the check did not support (status_history.unverifiedEnrichment),
+  // and those among them that keep a counted change on another row.
+  "claims.withUnverifiedEnrichmentRow": `SELECT count(DISTINCT claimId) FROM status_history WHERE unverifiedEnrichment`,
+  "claims.withUnverifiedEnrichmentRow.t1": `SELECT count(*) FROM claims WHERE trajectoryT1 AND id IN (SELECT claimId FROM status_history WHERE unverifiedEnrichment)`,
+  // Claims whose label is the status that an unsupported row records: the latest dated row is such a row and the label is its toAxis.
+  "claims.labelFromUnverifiedRow": `SELECT count(*) FROM claims c JOIN ${LATEST_ROW_BY_DATE} d ON d.claimId = c.id WHERE d.unverifiedEnrichment AND c.epistemicAxis = d.toAxis`,
+  // Counted changes that directly follow an unsupported row: their stored fromAxis is the status that row recorded.
+  "history.countedAfterUnverifiedRow": `SELECT count(*) FROM (SELECT trajectoryChange, lag(unverifiedEnrichment) OVER (PARTITION BY claimId ORDER BY seq ASC NULLS LAST, occurredAt, createdAt) AS follows FROM status_history) WHERE trajectoryChange IS NOT NULL AND follows`,
   // Claims whose metadata records a correction made after ingest (metadata.corrections, a list of entries).
   "claims.withCorrectionRecord": `SELECT count(*) FROM claims WHERE metadata IS NOT NULL AND json_valid(metadata) AND json_type(metadata, '$.corrections') = 'ARRAY'`,
   // Claims whose text is a publisher's cookie notice where the abstract should be (LATER.md).

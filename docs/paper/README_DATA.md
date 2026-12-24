@@ -11,8 +11,9 @@ https://github.com/contofalskyR/epistemic-receipts · Browse: https://epistemic-
 
 This release holds {{rows.claims}} claims from {{rows.pipelines}} ingest pipelines. Row counts, checksums, the
 database snapshot and the exact git commit are in `MANIFEST.json`, which also records what was left out
-(`census`, `excludedPipelines`, `excludedClaims`, `excludedTables`) and, under `profile`, the null count of every
-column and the value counts of every categorical column. Column definitions are in `DATA_DICTIONARY.md`.
+(`census`, `excludedPipelines`, `excludedClaims`, `excludedTables`), the two checks whose results the files carry
+(`checks`) and, under `profile`, the null count of every column and the value counts of every categorical column.
+Column definitions are in `DATA_DICTIONARY.md`.
 
 ## Two layers
 
@@ -21,9 +22,11 @@ column and the value counts of every categorical column. Column definitions are 
    UNRESOLVABLE, REVERSED, ABANDONED); {{nulls.claims.epistemicAxis}} claims have none. For most claims the label
    is the status assigned when the record was ingested. It is not a judgement made later.
 2. **Trajectory layer** — claims whose status **changed** at a documented date. In `status_history` a claim's first
-   row is its ingest status, never a change. Later rows marked `trajectoryChange = 't1'` are changes with an
-   independent dated source on the row. `'t2_only'` marks retraction or repeal changes documented by the claim's own
-   source link. Claims carry `trajectoryT1` / `trajectoryT2`; always report the two numbers together.
+   row is its ingest status, never a change. Later rows marked `trajectoryChange = 't1'` are changes whose row
+   names a dated source of its own. `'t2_only'` marks retraction or repeal changes documented by the claim's own
+   source link. Claims carry `trajectoryT1` / `trajectoryT2`; always report the two numbers together. "A dated
+   source of its own" means that the row carries the date of the change and names a document. It says nothing
+   about the kind of document, how it was found, or whether the document bears out the date.
 
 Rows that are **not** changes and should not be counted as transitions:
 
@@ -31,16 +34,43 @@ Rows that are **not** changes and should not be counted as transitions:
   row. It is a schema event in the record layer.
 - `placeholderDate = true`: rows whose date is a placeholder (1970-01-01, or later than the snapshot). These are
   ignored when deciding `trajectoryChange`.
+- `unverifiedEnrichment = true`: {{true.status_history.unverifiedEnrichment}} rows that a per-claim script
+  drafted, whose source did not bear the row out when it was checked ("Two checks", below). They stay in the file
+  and are set aside, with the placeholder rows, before changes are counted.
 
 A subset of claims (`curatedTrajectory = true`) are **curated trajectories drafted with a large language model and
 linked to sources** in the project's seed scripts. For {{true.claims.enrichedTrajectory}} claims of bulk importers
 (`enrichedTrajectory = true`, most of them in `openalex_v1` and `openfda_labels_v1`) a script per claim, drafted
 the same way, looked up what became of the claim and added later status rows with their sources where it found
 any (the folder `scripts/enrichments/` of the code repository): {{figure.claims.enriched.t2}} of them have a
-documented change (T2) and {{figure.claims.enriched.t1}} one with an independent dated source (T1). On every other
-claim of a bulk importer the status rows were derived by rule from the upstream record. Only rows whose
-`reviewedBy` names a person were reviewed by a person. The `humanReviewed` flag was also set by some scripts; use
-`reviewedBy`.
+documented change (T2) and {{figure.claims.enriched.t1}} one whose row names a dated source of its own (T1). On
+every other claim of a bulk importer the status rows were derived by rule from the upstream record. Only rows
+whose `reviewedBy` names a person were reviewed by a person. The `humanReviewed` flag was also set by some
+scripts; use `reviewedBy`.
+
+**Two checks are carried in the files** (`MANIFEST.json` → `checks`; protocols and the evidence for each verdict
+are in `docs/paper/enrichment-check/` and `docs/paper/list-check/` of the code repository). Both were made by a
+language model reading the fetched pages, with code that confirms that every quoted span stands in the page it
+is quoted from. No person has reviewed the verdicts.
+
+- *Enrichment rows drafted without web access.* Some of the per-claim scripts were written while the model could
+  not open a web page, so the sources of the rows they added came from the model's recall. Every row that names
+  a source of its own on the claims of those scripts ({{nonnull.status_history.sourceCheck}} rows) was compared
+  with the page the source names: `sourceCheck` gives the outcome, and `unverifiedEnrichment` is true on the
+  {{true.status_history.unverifiedEnrichment}} rows the check did not support
+  ({{figure.claims.withUnverifiedEnrichmentRow}} claims, of which {{figure.claims.withUnverifiedEnrichmentRow.t1}}
+  keep a counted change on another row). A row that failed is not shown to be false:
+  {{count.status_history.sourceCheck.full_text_unread}} of them fail only because the document could be read no
+  further than its title and abstract. The rows of the other scripts, written when the model could search the
+  web, were not checked in this way.
+- *Lists written into importer scripts.* The records of {{nonnull.claims.listCheck}} claims (the importers
+  `iau_constellations_v1`, `solar_system_v1`, `iau_v1` and `stasi_v1`) do not come from an upstream file or
+  interface: a language model wrote them as a list in the importer's script. Each entry was compared with the
+  page the claim cites; `listCheck` gives the result ({{count.claims.listCheck.no_page}} entries cite an address
+  with no page to compare, {{count.claims.listCheck.differs}} differ from their page in a particular),
+  `listCheckParticulars` the outcome for each particular, and `listCheckOtherPage` a second comparison, with a
+  page the claim does not cite, for entries that have no page of their own. A fifth such list, of nuclear tests
+  (`nuclear_tests_v1`), failed this check and is not in the release (see "Not included").
 
 ## Files
 
@@ -55,7 +85,7 @@ unquoted field = null, `""` = empty string; timestamps ISO 8601 UTC).
 | `edges` | a claim → source link | `claimId`, `sourceId` |
 | `claim_relations` | a claim → claim link taken from an upstream record or an exact identifier match (`linkKind` = upstream_record, identifier_match) | `fromClaimId`, `toClaimId` |
 | `claim_relations_context` | a **machine-derived context link** (name/text match or country × year window; `linkKind` = name_or_text_match, time_window). Not part of the core graph; `heuristic` names the rule | `fromClaimId`, `toClaimId` |
-| `pipelines` | an ingest pipeline: domain, claim count, upstream source and licence status | `pipeline` = claims.ingestedBy |
+| `pipelines` | an ingest pipeline: domain, claim count, the form of its claim text, upstream source and licence status | `pipeline` = claims.ingestedBy |
 
 `claims.metadata` and `claim_relations*.followUpContext` are JSON strings with pipeline-specific keys. Email addresses inside exported text were replaced with `[email removed]`
 (counts in `MANIFEST.json`). No table holding user accounts, sessions, keys, feedback or any other non-corpus data
@@ -70,7 +100,7 @@ CREATE VIEW claims  AS SELECT * FROM 'claims.parquet';
 CREATE VIEW history AS SELECT * FROM 'status_history.parquet';
 -- trajectory layer, both numbers
 SELECT count(*) FILTER (WHERE trajectoryT2) AS documented_change,
-       count(*) FILTER (WHERE trajectoryT1) AS with_independent_dated_source
+       count(*) FILTER (WHERE trajectoryT1) AS with_a_dated_source_of_its_own
 FROM claims;
 -- one claim's history in order
 SELECT seq, fromAxis, toAxis, occurredAt, rowKind, trajectoryChange FROM history
@@ -120,6 +150,11 @@ On a curated trajectory such a row can be dated between the numbered rows; read 
   read the label and the history as two statements and check the sources. `trajectoryT1` and `trajectoryT2` are
   computed from the history rows, not from the label; where two rows are stored in swapped order, the change that
   `trajectoryChange` marks reads backwards (SETTLED to RECORDED).
+- The label is not changed by the enrichment check. {{figure.claims.labelFromUnverifiedRow}} claims carry as
+  `epistemicAxis` the status of a row marked `unverifiedEnrichment`: the label says what the script concluded,
+  and the row that would document it was not borne out by its source. Find them by joining the claim to its
+  latest dated row. On {{figure.history.countedAfterUnverifiedRow}} counted changes the stored `fromAxis` is the
+  status that such a row recorded; the change itself was checked and stands.
 - A value corrected after ingest keeps a record of the change in `metadata` → `corrections` (batch, date, value
   before, value after): {{figure.claims.withCorrectionRecord}} claims carry one. A correction is never recorded as
   a new history row.
@@ -140,15 +175,26 @@ terms add a condition, each claim says so: `upstreamLicenceStatus` = `nc` (recor
 `sa` (records inherit a share-alike condition), or `unclear` / `not_checked` (upstream terms not established); the
 terms and their source are in `pipelines`. Upstream data remain subject to their providers' terms.
 
-Not included: pipelines whose upstream terms do not allow redistribution in a compiled dataset (WHO GHO, ICD-11 and
-the Essential Medicines List; FRED; OMIM; the UN resolution and treaty collections; Quiver congressional-trading
-data), SIPRI military expenditure (permission needed above 10 % of the data set), and Cypriot legislation from
-CyLaw (redistribution of the compilation reported as prohibited). They are listed, with the terms
-that exclude them, in `MANIFEST.json` → `excludedPipelines`.
+## Not included
 
-Also not included: claims labelled `verificationStatus = DEPRECATED`, the records of an ingester that was retired
+On licence grounds: pipelines whose upstream terms do not allow redistribution in a compiled dataset (WHO GHO,
+ICD-11 and the Essential Medicines List; FRED; OMIM; the UN resolution and treaty collections; Quiver
+congressional-trading data), SIPRI military expenditure (permission needed above 10 % of the data set), and
+Cypriot legislation from CyLaw (redistribution of the compilation reported as prohibited). They are listed, with
+the terms that exclude them, in `MANIFEST.json` → `excludedPipelines` (`ground` = `licence`).
+
+Retired records: claims labelled `verificationStatus = DEPRECATED`, the records of an ingester that was retired
 after a failed audit. They stay in the project's database for the audit trail and are listed at
 https://epistemic-receipts.vercel.app/corrections; the count is in `MANIFEST.json` → `excludedClaims`.
+
+On verification grounds: the claims of `nuclear_tests_v1`, a list of nuclear tests that a language model wrote
+into the importer's script. Compared entry by entry with the pages the claims cite, more than half of the entries
+cite an address where there is no page to compare, and most of those entries do not match Wikipedia's lists of
+the country's tests either. The whole importer is withdrawn from this release until the list has been drawn again
+from a source that can be checked. Nothing was changed in the project's database for this: the claims are still
+there and on the site, and https://epistemic-receipts.vercel.app/corrections records the withdrawal. The count,
+the reason and the result for every entry are in `MANIFEST.json` → `excludedPipelines` (the entry with `ground` =
+`verification`).
 
 ## Citation
 

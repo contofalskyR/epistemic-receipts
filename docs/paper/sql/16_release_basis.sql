@@ -3,15 +3,18 @@
 -- them beside the same figures counted from the exported files.
 --
 -- Release rule (scripts/paper/export.ts): deleted = false, verificationStatus is not
--- DEPRECATED, and the pipeline is not excluded on licence grounds. :excluded is the list
--- of excluded pipelines, built by scripts/paper/run-sql.sh from
--- docs/paper/upstream-licences.csv (decision = exclude).
+-- DEPRECATED, and the pipeline is not excluded. scripts/paper/run-sql.sh builds the lists:
+-- :excluded_licence from docs/paper/upstream-licences.csv (decision = exclude),
+-- :excluded_verification from docs/paper/release-exclusions.csv (entries that failed a
+-- check against their own sources), :excluded the two together.
 --
 -- Sections 16a and 16c–16g print "figure | value" rows; the validator reads those.
 -- Definitions are the census ones: row classes as in 03_status_history.sql 3l, placeholder
--- dates and T1 / T2 as in 3p and 3q (placeholder rows dropped before ordering). "After
--- run time" is this query's now(); the export uses its own snapshot time, so run both on
--- the same day.
+-- dates and T1 / T2 as in 3p and 3q, with one addition made for the release: the history
+-- rows that the enrichment check did not support (:unverified_rows, from
+-- docs/paper/enrichment-check/results.csv) are dropped with the placeholder rows before
+-- the ordering that decides what is a change. "After run time" is this query's now(); the
+-- export uses its own snapshot time, so run both on the same day.
 
 \set released 'SELECT c.id, c."ingestedBy", c."claimEmergedAt", c."externalId" FROM "Claim" c WHERE NOT c.deleted AND c."verificationStatus" IS DISTINCT FROM ''DEPRECATED'' AND c."ingestedBy" NOT IN ' :excluded
 
@@ -20,7 +23,9 @@ WITH rel AS (:released)
 SELECT t.figure, t.value FROM (VALUES
   ('claim_rows',          (SELECT count(*) FROM "Claim")),
   ('corpus',              (SELECT count(*) FROM "Claim" WHERE NOT deleted)),
-  ('licence_excluded',    (SELECT count(*) FROM "Claim" WHERE NOT deleted AND "ingestedBy" IN :excluded)),
+  ('licence_excluded',    (SELECT count(*) FROM "Claim" WHERE NOT deleted AND "ingestedBy" IN :excluded_licence)),
+  ('verification_excluded', (SELECT count(*) FROM "Claim" WHERE NOT deleted AND "ingestedBy" IN :excluded_verification)),
+  ('pipelines_excluded',  (SELECT count(*) FROM "Claim" WHERE NOT deleted AND "ingestedBy" IN :excluded)),
   ('deprecated_excluded', (SELECT count(*) FROM "Claim" WHERE NOT deleted AND "verificationStatus" = 'DEPRECATED' AND "ingestedBy" NOT IN :excluded)),
   ('claims',              (SELECT count(*) FROM rel)),
   ('pipelines',           (SELECT count(DISTINCT "ingestedBy") FROM rel)),
@@ -28,15 +33,17 @@ SELECT t.figure, t.value FROM (VALUES
 ) AS t(figure, value);
 
 \echo '== 16b. corpus claims left out of the release, by rule and pipeline'
-SELECT CASE WHEN "ingestedBy" IN :excluded THEN 'pipeline excluded on licence grounds' ELSE 'verificationStatus = DEPRECATED' END AS rule,
+SELECT CASE WHEN "ingestedBy" IN :excluded_licence THEN 'pipeline excluded on licence grounds'
+            WHEN "ingestedBy" IN :excluded_verification THEN 'pipeline excluded on verification grounds'
+            ELSE 'verificationStatus = DEPRECATED' END AS rule,
        "ingestedBy" AS pipeline, count(*) AS claims
 FROM "Claim"
 WHERE NOT deleted AND ("ingestedBy" IN :excluded OR "verificationStatus" = 'DEPRECATED')
 GROUP BY 1, 2 ORDER BY 1, 3 DESC;
 
-\echo '== 16c. status history of released claims: rows, row classes, placeholder dates'
-WITH rel AS (:released), h AS (
-  SELECT h."toAxis", h."occurredAt", rel."ingestedBy",
+\echo '== 16c. status history of released claims: rows, row classes, placeholder dates, rows of the enrichment check'
+WITH rel AS (:released), chk(id) AS (VALUES :checked_rows), unv(id) AS (VALUES :unverified_rows), h AS (
+  SELECT h.id, h."toAxis", h."occurredAt", rel."ingestedBy",
          row_number() OVER w AS rn, lag(h."toAxis") OVER w AS prev_to,
          (s.id IS NOT NULL AND NOT s.deleted) AS sourced
   FROM "ClaimStatusHistory" h JOIN rel ON rel.id = h."claimId"
@@ -51,7 +58,8 @@ WITH rel AS (:released), h AS (
            AND prev_to = 'RECORDED' AND "toAxis" = 'SETTLED' THEN 'same_day_relabel'
       WHEN "ingestedBy" IN ('crossref_retractions_v1','nz_repealed_acts_v1','retraction_watch_v1') THEN 'retraction_repeal_entry'
       ELSE 'other' END AS class,
-    ("occurredAt"::date = DATE '1970-01-01' OR "occurredAt" > now()) AS placeholder
+    ("occurredAt"::date = DATE '1970-01-01' OR "occurredAt" > now()) AS placeholder,
+    (id IN (SELECT id FROM chk)) AS checked, (id IN (SELECT id FROM unv)) AS unverified
   FROM h
 ), a AS (
   SELECT count(*) AS n,
@@ -60,20 +68,24 @@ WITH rel AS (:released), h AS (
          count(*) FILTER (WHERE class = 'same_day_relabel') AS k_relabel,
          count(*) FILTER (WHERE class = 'retraction_repeal_entry') AS k_entry,
          count(*) FILTER (WHERE class = 'other') AS k_other,
-         count(*) FILTER (WHERE placeholder) AS k_placeholder
+         count(*) FILTER (WHERE placeholder) AS k_placeholder,
+         count(*) FILTER (WHERE checked) AS k_checked,
+         count(*) FILTER (WHERE unverified) AS k_unverified
   FROM k
 )
 SELECT t.figure, t.value FROM a, LATERAL (VALUES
   ('history_rows', a.n), ('rowkind_first', a.k_first), ('rowkind_row_sourced', a.k_sourced),
   ('rowkind_same_day_relabel', a.k_relabel), ('rowkind_retraction_repeal_entry', a.k_entry),
-  ('rowkind_other', a.k_other), ('placeholder_rows', a.k_placeholder)
+  ('rowkind_other', a.k_other), ('placeholder_rows', a.k_placeholder),
+  ('checked_rows', a.k_checked), ('unverified_rows', a.k_unverified)
 ) AS t(figure, value);
 
-\echo '== 16d. trajectory layer of the release, placeholder rows excluded (T1 / T2 as in 3q)'
-WITH rel AS (:released), h0 AS (
+\echo '== 16d. trajectory layer of the release, placeholder rows and unverified enrichment rows set aside (T1 / T2 as in 3q)'
+WITH rel AS (:released), unv(id) AS (VALUES :unverified_rows), h0 AS (
   SELECT h.*, rel."ingestedBy", rel."externalId"
   FROM "ClaimStatusHistory" h JOIN rel ON rel.id = h."claimId"
   WHERE NOT (h."occurredAt"::date = DATE '1970-01-01' OR h."occurredAt" > now())
+    AND h.id NOT IN (SELECT id FROM unv)
 ), h AS (
   SELECT h0."claimId", h0."toAxis", h0."occurredAt", h0."ingestedBy", h0."externalId",
          row_number() OVER w AS rn, lag(h0."toAxis") OVER w AS prev_to, lag(h0."occurredAt") OVER w AS prev_at,
@@ -88,6 +100,9 @@ WITH rel AS (:released), h0 AS (
          bool_or(rn > 1 AND "toAxis" IS DISTINCT FROM prev_to AND sourced AND "occurredAt" > prev_at) AS t1,
          bool_or(rn > 1 AND "toAxis" IS DISTINCT FROM prev_to AND NOT sourced AND "occurredAt" > prev_at
                  AND "ingestedBy" IN ('crossref_retractions_v1','nz_repealed_acts_v1','retraction_watch_v1')) AS w2,
+         count(*) FILTER (WHERE rn > 1 AND "toAxis" IS DISTINCT FROM prev_to AND sourced AND "occurredAt" > prev_at) AS t1_rows,
+         count(*) FILTER (WHERE rn > 1 AND "toAxis" IS DISTINCT FROM prev_to AND NOT sourced AND "occurredAt" > prev_at
+                 AND "ingestedBy" IN ('crossref_retractions_v1','nz_repealed_acts_v1','retraction_watch_v1')) AS w2_rows,
          bool_or(coalesce("externalId" LIKE 'trajectory:%', false)) AS curated
   FROM h GROUP BY h."claimId"
 ), a AS (
@@ -95,12 +110,15 @@ WITH rel AS (:released), h0 AS (
          count(*) FILTER (WHERE t1 OR (w2 AND u."claimId" IS NOT NULL)) AS t2,
          count(*) FILTER (WHERE t1 AND curated) AS t1_curated,
          count(*) FILTER (WHERE (t1 OR (w2 AND u."claimId" IS NOT NULL)) AND curated) AS t2_curated,
-         count(*) FILTER (WHERE curated AND n_rows >= 2) AS curated_ge2
+         count(*) FILTER (WHERE curated AND n_rows >= 2) AS curated_ge2,
+         coalesce(sum(t1_rows), 0) AS t1_rows,
+         coalesce(sum(w2_rows) FILTER (WHERE u."claimId" IS NOT NULL), 0) AS t2_only_rows
   FROM per LEFT JOIN urlclaims u ON u."claimId" = per."claimId"
 )
 SELECT t.figure, t.value FROM a, LATERAL (VALUES
   ('t1', a.t1), ('t2', a.t2), ('t2_minus_t1', a.t2 - a.t1),
-  ('t1_curated', a.t1_curated), ('t2_curated', a.t2_curated), ('curated_ge2_rows', a.curated_ge2)
+  ('t1_curated', a.t1_curated), ('t2_curated', a.t2_curated), ('curated_ge2_rows', a.curated_ge2),
+  ('t1_rows', a.t1_rows), ('t2_only_rows', a.t2_only_rows)
 ) AS t(figure, value);
 
 \echo '== 16e. released claims with no history row'
