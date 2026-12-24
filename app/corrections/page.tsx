@@ -37,7 +37,51 @@ interface AuditEntry {
 const reviewCounts = Object.entries(reviewList.counts as Partial<Record<ReviewGroup, number>>).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0));
 const reviewTotal = reviewList.votes.length;
 
+// The links of the two entries of 2026-12-24 name a commit, not `main`: the scripts, their dry runs and the list in
+// LATER.md are on the branch paper/scientific-data until it is merged. Point them at `main` after that.
 const ENTRIES: AuditEntry[] = [
+  {
+    date: "2026-12-24",
+    kind: "CORRECTED",
+    source: "epistemicAxis (undated records, 13 pipelines)",
+    title: "162,628 undated records were labelled SETTLED, or not labelled, where dated records of the same kind are RECORDED: relabelled",
+    description:
+      "A record gets its status label from the first entry of its status history, and that entry is written only when the record has a date. Records without a date never got one: most kept the label of an older blanket mapping, SETTLED, and some had no label. In the importers concerned a dated record starts as RECORDED (an archive catalogue entry, a chemical-ontology entry, a sanctions-list entry), so the same kind of record carried two labels depending on whether its date was known. Each undated record now carries the label its importer gives dated records. No record's history changed: no status-history entry was added, and each record's metadata keeps the old label, the new one and the rule.",
+    details: [
+      "Labelled SETTLED where the importer's dated records start RECORDED, 137,706: nara_catalog_v1 68,733 · chebi_v1 36,591 · jacar_v1 30,767 · ofac_sdn_v1 1,311 · wikidata_chips_v1 132 · taiwan_archives_v1 64 · loc_collections_v1 56 · uk_national_archives_v1 34 · europeana_wwi_v1 11 · openalex_v1 6 · romania_cnsas_v1 1",
+      "Labelled SETTLED in an importer with no dated record, whose ingest rule says RECORDED, 1,867: omim_v1 1,512 · pubchem_v1 355",
+      "No label at all, 23,055: nara_catalog_v1",
+      "Checked against the database: every dated record starts RECORDED in ten of the eleven importers of the first group, 99.9 % in openalex_v1",
+      "Unchanged: 15,143 undated records in eleven importers whose dated records start SETTLED or, where there is no dated record, whose ingest rule says SETTLED (drug nomenclature, enacted laws, reference tables)",
+      "Cause: the 2026-06-08 mapping of the retired status field (HARD_FACT to SETTLED) was the only label undated records ever received",
+    ],
+    recordsAffected: 162628,
+    resolutionLinks: [
+      { label: "Correction script", href: "https://github.com/contofalskyR/epistemic-receipts/blob/797233cb3edcce00569378aad4f0c045365e88f2/scripts/paper/corrections/2026-12-undated-axis.sql" },
+      { label: "Dry run and sample", href: "https://github.com/contofalskyR/epistemic-receipts/blob/797233cb3edcce00569378aad4f0c045365e88f2/scripts/paper/corrections/out/2026-12-undated-axis.dryrun.out" },
+      { label: "What was applied", href: "https://github.com/contofalskyR/epistemic-receipts/blob/797233cb3edcce00569378aad4f0c045365e88f2/scripts/paper/corrections/README.md" },
+    ],
+  },
+  {
+    date: "2026-12-24",
+    kind: "CORRECTED",
+    source: "openalex_v1, courtlistener_scotus_v1 (status labels)",
+    title: "271 papers were labelled RECORDED after their status history had moved on, and 60 court opinions had no label: labels brought in line",
+    description:
+      "A record's label is a copy of the last entry in its status history. For 271 research papers the copy was stale. Entries added between 15 July and 3 September 2026 say the paper's finding was later accepted, disputed or reversed, and the label stayed RECORDED. Sixty Supreme Court opinions had a first history entry and no label. Each label now matches the last entry of the record's history. The history entries are unchanged, and each record's metadata keeps the old label, the new one and the entry it follows.",
+    details: [
+      "Papers (openalex_v1): RECORDED to SETTLED 205 · RECORDED to CONTESTED 58 · RECORDED to REVERSED 8",
+      "Supreme Court opinions (courtlistener_scotus_v1): no label to SETTLED 60",
+      "Cause, for the papers: the later entries were researched and drafted by a language model, one script per paper, and those scripts insert history entries directly, without the routine that numbers each entry and copies the last one into the label",
+      "Not changed: 165 curated trajectories whose label differs from their last dated entry; they are listed for review",
+    ],
+    recordsAffected: 331,
+    resolutionLinks: [
+      { label: "Correction script", href: "https://github.com/contofalskyR/epistemic-receipts/blob/797233cb3edcce00569378aad4f0c045365e88f2/scripts/paper/corrections/2026-12-axis-restamp.sql" },
+      { label: "Dry run and sample", href: "https://github.com/contofalskyR/epistemic-receipts/blob/797233cb3edcce00569378aad4f0c045365e88f2/scripts/paper/corrections/out/2026-12-axis-restamp.dryrun.out" },
+      { label: "The curated trajectories not changed", href: "https://github.com/contofalskyR/epistemic-receipts/blob/797233cb3edcce00569378aad4f0c045365e88f2/LATER.md" },
+    ],
+  },
   {
     date: "2026-10-13",
     kind: "DIAGNOSTIC",
@@ -51,6 +95,58 @@ const ENTRIES: AuditEntry[] = [
     resolutionLinks: [
       { label: "The list", href: "https://github.com/contofalskyR/epistemic-receipts/blob/main/data/vote-results-under-review.json" },
       { label: "How it is built", href: "https://github.com/contofalskyR/epistemic-receipts/blob/main/scripts/build-vote-review-list.ts" },
+    ],
+  },
+  {
+    date: "2026-10-13",
+    kind: "CORRECTED",
+    source: "voteview_v1 (claim texts)",
+    title: "85,987 roll-call claims had their vote description cut short — full text restored",
+    description:
+      "The Voteview importer cut each roll call's description to 77 characters and an ellipsis, so most vote claims named only the start of the question voted on. Each claim was matched to Voteview's record by Congress, chamber and roll-call number, and the full description put back. Nothing else in the text changed, and no vote result changed. Each claim's metadata keeps the old text.",
+    details: [
+      "Matched on Voteview's HSall_rollcalls.csv: Congress + chamber + roll-call number, one record per claim",
+      "Whitespace runs in Voteview's descriptions collapsed to single spaces; the 2 texts that still end in \"...\" are Voteview's own",
+      "The semantic-search embeddings for these claims were computed from the shortened texts and have not been recomputed yet",
+    ],
+    recordsAffected: 85987,
+    resolutionLinks: [
+      { label: "Restoration script", href: "https://github.com/contofalskyR/epistemic-receipts/blob/main/scripts/restore-voteview-full-text.ts" },
+      { label: "Voteview roll-call data", href: "https://voteview.com/data" },
+    ],
+  },
+  {
+    date: "2026-10-13",
+    kind: "CORRECTED",
+    source: "congress_stock_act_v1 (sources)",
+    title: "921 STOCK Act trade sources relabelled: they come from Quiver Quantitative, not the official filings",
+    description:
+      "The congressional stock-trade claims were imported from Quiver Quantitative's congressional-trading data, but each one's source was marked as a primary record and linked to the member's congressional biography page. Each source is now marked derivative, credits Quiver Quantitative by name, and links to Quiver's page for that member (checked live), or to Quiver's congressional-trading page for the 8 members without a congressional biography id. The trades themselves are unchanged. Each claim's metadata keeps the old source values.",
+    details: [
+      "Source type primary → derivative; \", via Quiver Quantitative\" added to each source name",
+      "913 links point to the member's Quiver page (all 59 member pages loaded with a Quiver title); 8 point to Quiver's congressional-trading page",
+      "The set is a single 2026-06-08 snapshot and does not grow",
+    ],
+    recordsAffected: 921,
+    resolutionLinks: [
+      { label: "Relabelling script", href: "https://github.com/contofalskyR/epistemic-receipts/blob/main/scripts/relabel-stock-act-sources.ts" },
+    ],
+  },
+  {
+    date: "2026-10-13",
+    kind: "CORRECTED",
+    source: "congress_votes_v1 (roll-call results)",
+    title: "39 retired roll-call records still called failed votes \"passed\" or \"tied\" — corrected to match Voteview",
+    description:
+      "Among the 497 duplicate roll-call claims retired in favour of their Voteview records (entry below), 39 still carried the same wrong result the Senate cloture fix had already corrected on the Voteview side: 37 read \"passed\" and 2 \"tied\" where the motion failed for want of three-fifths. Each now carries the corrected result of the Voteview record that replaced it, so every pair of twins agrees. These claims stay retired; their old addresses redirect to the Voteview records.",
+    details: [
+      "37 read \"passed\" and 2 \"tied\"; all 39 now read failed, as their Voteview twins do",
+      "Threshold recorded as three-fifths, from the Voteview twin",
+      "Each retired claim's metadata keeps the correction",
+    ],
+    recordsAffected: 39,
+    resolutionLinks: [
+      { label: "Correction script", href: "https://github.com/contofalskyR/epistemic-receipts/blob/main/scripts/correct-congress-votes-lv-results.ts" },
     ],
   },
   {
