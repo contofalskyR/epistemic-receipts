@@ -8,11 +8,12 @@
  *   sample.csv            what an annotator gets: item, claim_id, claim_date, claim_text, source_1 … source_6,
  *                         sources_total, annotator_label (blank), source_supports (blank), notes (blank).
  *                         No label of the dataset, no pipeline.
- *   key.csv               the dataset's label, the sampling stratum and the number of source links of each item.
- *                         Not for the annotators.
+ *   key.csv               the dataset's label, the sampling stratum and the number of source links of each item,
+ *                         and whether the claim is marked enrichedTrajectory (with the number of such claims in
+ *                         its stratum). Not for the annotators.
  *   sample-manifest.json  the export it was drawn from, the options, the allocation and the file checksums.
  *
- * Options: --n 800 · --curated 300 · --seed er-annotation-2026 · --power 0.5 · --floor 15 · --sources 6
+ * Options: --n 850 · --curated 350 (owner, 2026-12-23) · --seed er-annotation-2026 · --power 0.5 · --floor 15 · --sources 6
  *          --rare-min 30 (items of each rare status value, or all there are; 0 switches it off)
  *          --rare-scope sample|part (the minimum counts the whole sample, or each part on its own; default sample)
  *          --show-pipeline (adds the pipeline column to sample.csv) · --include-human-reviewed
@@ -63,7 +64,7 @@ function printPlan(plan: PlanRow[]) {
     }
     const hw = plannedHalfWidth(mine.filter((p) => p.n > 0));
     console.log(`  ${"all".padEnd(13)} ${String(mine.length).padStart(7)} ${fmt(total.size).padStart(8)} ${String(total.n).padStart(9)}   ${hw === null ? "n/a" : `±${(100 * hw).toFixed(1)} points`}`);
-    for (const p of mine) console.log(`      ${p.group} × ${p.axis}: ${p.n} of ${fmt(p.size)}`);
+    for (const p of mine) console.log(`      ${p.group} × ${p.axis}: ${p.n} of ${fmt(p.size)}${p.enriched ? `  (${fmt(p.enriched)} of the claims are enriched)` : ""}`);
   }
 }
 
@@ -74,7 +75,7 @@ async function main() {
   const release = !manifest.sample && !/TEST FIXTURE/i.test(String(manifest.dataset ?? ""));
   const excludeIds = fs.existsSync(GUIDELINES) ? [...new Set([...fs.readFileSync(GUIDELINES, "utf8").matchAll(ID)].map((m) => m[1]))] : [];
   const options = {
-    n: Number(opt("n", "800")), curated: Number(opt("curated", "300")), seed: opt("seed", "er-annotation-2026"), power: Number(opt("power", "0.5")), floor: Number(opt("floor", "15")),
+    n: Number(opt("n", "850")), curated: Number(opt("curated", "350")), seed: opt("seed", "er-annotation-2026"), power: Number(opt("power", "0.5")), floor: Number(opt("floor", "15")),
     rareMin: Number(opt("rare-min", "30")), rareScope: opt("rare-scope", "sample") as "sample" | "part",
     excludeIds, includeHumanReviewed: has("include-human-reviewed"), maxSources: Number(opt("sources", "6")),
   };
@@ -87,7 +88,9 @@ async function main() {
   console.log(`options: n ${options.n}, curated ${options.curated}, seed ${options.seed}, power ${options.power}, floor ${options.floor}, rare-min ${options.rareMin} (${options.rareScope})`);
   printPlan(draw.plan);
   printRare(draw.plan, draw.rare, options.floor);
-  console.log(`\nsample: ${draw.sample.length} items (${draw.key.filter((k) => k.frame === "curated").length} curated); ${draw.sample.filter((s) => s.sourcesTotal === 0).length} without a source URL; longest text ${fmt(Math.max(0, ...draw.sample.map((s) => s.text.length)))} characters`);
+  const enrichedItems = draw.key.filter((k) => k.enriched);
+  console.log(`\nenriched claims (enrichedTrajectory) in the bulk frame: ${fmt(draw.frame.enriched)}; in the sample: ${enrichedItems.length}${enrichedItems.length ? ` (${AXES.filter((x) => enrichedItems.some((k) => k.modelLabel === x)).map((x) => `${x} ${enrichedItems.filter((k) => k.modelLabel === x).length}`).join(", ")})` : ""}`);
+  console.log(`sample: ${draw.sample.length} items (${draw.key.filter((k) => k.frame === "curated").length} curated); ${draw.sample.filter((s) => s.sourcesTotal === 0).length} without a source URL; longest text ${fmt(Math.max(0, ...draw.sample.map((s) => s.text.length)))} characters`);
   if (has("plan")) { console.log("\n--plan: nothing was written."); return; }
 
   if (!release && !has("allow-non-release")) throw new Error("this export is a sample or a test fixture; the study sample is drawn from the release (pass --allow-non-release and --out <dir> to write a trial sample elsewhere)");
@@ -106,7 +109,7 @@ async function main() {
     createdAt: new Date().toISOString(), release,
     export: { dir: path.basename(dir), snapshot: manifest.snapshot?.at ?? null, claimsParquetSha256: (manifest.files as { path: string; sha256: string }[] | undefined)?.find((f) => f.path === "claims.parquet")?.sha256 ?? null },
     options: { ...options, excludeIds: undefined, guidelines: GUIDELINES, guidelineExampleIds: excludeIds.length, showPipeline },
-    frame: draw.frame, excluded: draw.excluded, items: draw.sample.length, strata: draw.plan, rareValues: draw.rare,
+    frame: draw.frame, excluded: draw.excluded, items: draw.sample.length, enrichedItems: enrichedItems.length, strata: draw.plan, rareValues: draw.rare,
     files: { "sample.csv": sha256(sampleFile), "key.csv": sha256(keyFile) },
   }, null, 2) + "\n");
   console.log(`\nwrote ${sampleFile}, ${keyFile}, ${manifestFile}`);

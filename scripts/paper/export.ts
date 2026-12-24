@@ -11,7 +11,8 @@
  *
  * Files (each as .csv.gz and .parquet, zstd):
  *   claims                     Claim: deleted = false, verificationStatus not DEPRECATED, pipeline not
- *                              excluded on licence grounds (the release rule; MANIFEST.rules, .census)
+ *                              excluded on licence grounds (the release rule; MANIFEST.rules, .census),
+ *                              + curatedTrajectory, enrichedTrajectory, trajectoryT1, trajectoryT2
  *   status_history             ClaimStatusHistory rows of exported claims, + rowKind, placeholderDate, trajectoryChange
  *   sources                    Sources referenced by an exported edge or history row
  *   edges                      Edge, not deleted, both ends exported
@@ -43,6 +44,12 @@
  * the previous real-dated row; t2_only = a retraction/repeal change documented by
  * the claim's own URL-bearing Edge). Claims carry trajectoryT1 / trajectoryT2.
  *
+ * enrichedTrajectory is derived here as well, not read from the database (which has no such
+ * column): true for a claim of a bulk importer that a per-claim script under scripts/enrichments/
+ * names, or that carries a history row with an enrichment source tag (enrichment-claims.ts). A
+ * language model drafted those scripts, so the claim's rows after the first are its work.
+ * MANIFEST.enrichment counts both routes.
+ *
  * Options: --out <dir> (required), --sample <n> (LIMIT n per file, for testing;
  * flags a sample in the manifest), --exclude-pipelines a,b (drop those pipelines'
  * claims and everything attached to them), --keep-csv (keep uncompressed CSV),
@@ -58,6 +65,7 @@ import { pipeline } from "stream/promises";
 import { createGzip } from "zlib";
 import { DuckDBInstance } from "@duckdb/node-api";
 import { PIPELINES } from "../../lib/pipelines/registry";
+import { ENRICHMENT_DIR, enrichmentSourceTag, scanEnrichmentScripts } from "./enrichment-claims";
 import { profileExport, renderTemplate } from "./export-profile";
 
 loadEnv({ path: ".env.local", quiet: true });
@@ -91,6 +99,11 @@ const LICENCE_EXCLUDED = licences.filter((l) => l.decision === "exclude");
 const EXCLUDE = [...new Set([...LICENCE_EXCLUDED.map((l) => l.pipeline), ...EXTRA_EXCLUDE])];
 const exclList = EXCLUDE.length ? EXCLUDE.map(q).join(",") : "''";
 const LICENCE_VALUES = `(VALUES ${licences.length ? licences.map((l) => `(${q(l.pipeline)},${q(l.licence)},${q(l.status)})`).join(",") : "('', '', '')"})`;
+
+// ── Claims of bulk importers whose history a per-claim script extended (enrichment-claims.ts) ──
+// One script, one claim; the scan has checked the ids (letters, digits and hyphens only).
+const ENRICHMENT = scanEnrichmentScripts();
+const ENRICHMENT_VALUES = `(VALUES ${ENRICHMENT.length ? ENRICHMENT.map((e) => `(${q(e.claimId)})`).join(",") : "(NULL::text)"})`;
 
 // ── Shared SQL fragments ───────────────────────────────────────────────────────
 // The release rule. Records retired after a failed audit keep their rows in the database
@@ -166,11 +179,16 @@ const FILES: FileSpec[] = [
       WITH ${HISTORY_CTE},
       traj AS (SELECT "claimId", bool_or(trajectory_change = 't1') AS t1, bool_or(trajectory_change IS NOT NULL) AS t2 FROM hist GROUP BY 1),
       dm(pipeline, domain) AS ${DOMAIN_VALUES},
-      lic(pipeline, licence, status) AS ${LICENCE_VALUES}
+      lic(pipeline, licence, status) AS ${LICENCE_VALUES},
+      enr_script(id) AS ${ENRICHMENT_VALUES},
+      enr_tag AS (
+        SELECT DISTINCT h."claimId" AS id FROM "ClaimStatusHistory" h JOIN "Source" s ON s.id = h."sourceId"
+        WHERE NOT s.deleted AND ${enrichmentSourceTag(`s."ingestedBy"`)})
       SELECT c.id, ${redact("c.text")} AS text, c."epistemicAxis", ${iso(`c."claimEmergedAt"`)} AS "claimEmergedAt",
              c."claimEmergedPrecision", (c."claimEmergedAt"::date = DATE '1970-01-01' OR c."claimEmergedAt" > snap.t) AS "claimEmergedPlaceholder",
              c."ingestedBy", coalesce(dm.domain, 'UNMAPPED') AS domain, c."externalId",
              coalesce(c."externalId" LIKE 'trajectory:%', false) AS "curatedTrajectory",
+             (NOT coalesce(c."externalId" LIKE 'trajectory:%', false) AND (es.id IS NOT NULL OR et.id IS NOT NULL)) AS "enrichedTrajectory",
              coalesce(traj.t1, false) AS "trajectoryT1", coalesce(traj.t2, false) AS "trajectoryT2",
              lic.licence AS "upstreamLicence", lic.status AS "upstreamLicenceStatus",
              c."verificationStatus", c."claimType", ${redact("c.metadata::text")} AS metadata,
@@ -181,11 +199,12 @@ const FILES: FileSpec[] = [
       FROM "Claim" c JOIN live ON live.id = c.id CROSS JOIN snap
       LEFT JOIN traj ON traj."claimId" = c.id LEFT JOIN dm ON dm.pipeline = c."ingestedBy"
       LEFT JOIN lic ON lic.pipeline = c."ingestedBy"
+      LEFT JOIN enr_script es ON es.id = c.id LEFT JOIN enr_tag et ON et.id = c.id
       ORDER BY c.id${LIMIT}`,
     types: {
       id: "VARCHAR", text: "VARCHAR", epistemicAxis: "VARCHAR", claimEmergedAt: "TIMESTAMP", claimEmergedPrecision: "VARCHAR",
       claimEmergedPlaceholder: "BOOLEAN", ingestedBy: "VARCHAR", domain: "VARCHAR", externalId: "VARCHAR",
-      curatedTrajectory: "BOOLEAN", trajectoryT1: "BOOLEAN", trajectoryT2: "BOOLEAN",
+      curatedTrajectory: "BOOLEAN", enrichedTrajectory: "BOOLEAN", trajectoryT1: "BOOLEAN", trajectoryT2: "BOOLEAN",
       upstreamLicence: "VARCHAR", upstreamLicenceStatus: "VARCHAR", verificationStatus: "VARCHAR",
       claimType: "VARCHAR", metadata: "VARCHAR", parentClaimId: "VARCHAR", openAlexId: "VARCHAR", autoApproved: "BOOLEAN",
       humanReviewed: "BOOLEAN", reviewedBy: "VARCHAR", reviewedAt: "TIMESTAMP", reviewConfidence: "VARCHAR",
@@ -322,8 +341,9 @@ async function main() {
   fs.mkdirSync(out, { recursive: true });
   const csvPath = (n: string) => path.join(out, `${n}.csv`);
   const gitSha = execSync("git rev-parse HEAD").toString().trim();
-  // The export's own inputs: scripts/paper, docs/paper (domain map, licences, dictionary, README), the registry.
-  const gitDirty = execSync("git status --porcelain -- scripts/paper docs/paper lib/pipelines/registry.ts").toString().trim() !== "";
+  // The export's own inputs: scripts/paper, docs/paper (domain map, licences, dictionary, README), the registry,
+  // and the per-claim enrichment scripts that enrichedTrajectory is read from.
+  const gitDirty = execSync(`git status --porcelain -- scripts/paper docs/paper lib/pipelines/registry.ts ${ENRICHMENT_DIR}`).toString().trim() !== "";
 
   // 1. One read-only snapshot: metadata, scans, then every \copy.
   console.error(`exporting to ${out}${SAMPLE ? ` (sample ${SAMPLE})` : ""}${EXCLUDE.length ? `, excluding ${EXCLUDE.join(", ")}` : ""}`);
@@ -411,6 +431,29 @@ async function main() {
       throw new Error(`claims.parquet holds ${exportedClaims} claims; the snapshot counted ${census.releasedClaims} released (corpus ${census.corpusClaims} − licence ${sum(census.excludedPipelineClaims)} − deprecated ${sum(census.deprecatedClaims)} = ${expected})`);
     }
   }
+  // enrichedTrajectory against the scripts it is read from. A script must name a claim of the importer in
+  // its file name, never a curated trajectory, and every claim it names that is in the release must be marked.
+  await duck.run(`CREATE OR REPLACE TEMP TABLE enrichment_scripts (id VARCHAR, filePipeline VARCHAR, script VARCHAR)`);
+  for (let i = 0; i < ENRICHMENT.length; i += 500) {
+    await duck.run(`INSERT INTO enrichment_scripts VALUES ${ENRICHMENT.slice(i, i + 500).map((e) => `(${q(e.claimId)}, ${q(e.pipeline)}, ${q(e.script)})`).join(", ")}`);
+  }
+  const column = async (sql: string) => (await duck.runAndReadAll(sql)).getRows().map((r) => String(r[0]));
+  const enrichment = {
+    rule: `not a curated trajectory, and either named by a script under ${ENRICHMENT_DIR}/ of the code repository (one script, one claim) or carrying a status_history row whose source has an ingestedBy that begins "enrich" or ends "enrichment"`,
+    scriptsInRepository: ENRICHMENT.length,
+    claimsNamedByAScript: (await column(`SELECT c.id FROM claims c JOIN enrichment_scripts e ON e.id = c.id WHERE c.enrichedTrajectory`)).length,
+    claimsBySourceTagOnly: await column(`SELECT c.id FROM claims c ANTI JOIN enrichment_scripts e ON e.id = c.id WHERE c.enrichedTrajectory ORDER BY 1`),
+    scriptClaimsNotInRelease: await column(`SELECT e.id FROM enrichment_scripts e ANTI JOIN claims c ON c.id = e.id ORDER BY 1`),
+    enrichedTrajectory: profile.tables.claims.true.enrichedTrajectory,
+  };
+  const curatedNamed = await column(`SELECT e.script FROM enrichment_scripts e JOIN claims c ON c.id = e.id WHERE c.curatedTrajectory ORDER BY 1`);
+  const otherImporter = await column(`SELECT e.script FROM enrichment_scripts e JOIN claims c ON c.id = e.id WHERE c.ingestedBy <> e.filePipeline ORDER BY 1`);
+  const unmarked = await column(`SELECT e.id FROM enrichment_scripts e JOIN claims c ON c.id = e.id WHERE NOT c.enrichedTrajectory AND NOT c.curatedTrajectory ORDER BY 1`);
+  if (curatedNamed.length) throw new Error(`${ENRICHMENT_DIR}: ${curatedNamed.length} script(s) name a curated trajectory (${curatedNamed.slice(0, 3).join(", ")})`);
+  if (otherImporter.length) throw new Error(`${ENRICHMENT_DIR}: ${otherImporter.length} script(s) name a claim of another importer than their file name says (${otherImporter.slice(0, 3).join(", ")})`);
+  if (unmarked.length) throw new Error(`claims.enrichedTrajectory is false on ${unmarked.length} claim(s) that a script names (${unmarked.slice(0, 3).join(", ")})`);
+  if (enrichment.claimsNamedByAScript + enrichment.claimsBySourceTagOnly.length !== enrichment.enrichedTrajectory) throw new Error("claims.enrichedTrajectory does not add up to its two routes");
+
   // Rows of each exported text column that carry the email replacement.
   const redactions: Record<string, number> = {};
   for (const [t, col] of [["claims", "text"], ["claims", "metadata"], ["status_history", "reason"], ["sources", "name"], ["claim_relations", "followUpContext"], ["claim_relations_context", "followUpContext"]]) {
@@ -455,6 +498,7 @@ async function main() {
     }],
     rules: {
       claims: "Claim.deleted = false AND verificationStatus IS DISTINCT FROM 'DEPRECATED' AND ingestedBy not in excludedPipelines",
+      "claims.enrichedTrajectory": "derived at export time, see enrichment.rule; the database has no such column",
       status_history: "rows of exported claims; placeholderDate = occurredAt on 1970-01-01 or after snapshot.at",
       sources: "referenced by an exported edge or by a history row of an exported claim",
       edges: "Edge.deleted = false, claim exported, source not deleted",
@@ -462,6 +506,8 @@ async function main() {
       claim_relations_context: "both claims exported; linkKind name_or_text_match | time_window — machine-derived context, not core graph",
     },
     files,
+    // claims.enrichedTrajectory, by route: named by a committed per-claim script, or by a source tag alone.
+    enrichment,
     // Counted from the files above (scripts/paper/export-profile.ts): rows, nulls per column,
     // true counts of boolean columns, value counts of categorical columns, named figures.
     profile,

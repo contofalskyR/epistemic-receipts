@@ -139,27 +139,42 @@ export const sha256 = (file: string) => crypto.createHash("sha256").update(fs.re
 
 // ── Key and annotator files ───────────────────────────────────────────────────
 
-export type KeyRow = { item: number; claimId: string; frame: string; stratum: string; stratumSize: number; stratumSample: number; modelLabel: string; pipeline: string; domain: string; sourcesTotal: number };
-export const KEY_COLUMNS = ["item", "claim_id", "frame", "stratum", "stratum_size", "stratum_sample", "model_label", "pipeline", "domain", "sources_total"] as const;
-export const keyRecord = (k: KeyRow) => [k.item, k.claimId, k.frame, k.stratum, k.stratumSize, k.stratumSample, k.modelLabel, k.pipeline, k.domain, k.sourcesTotal];
+/**
+ * `enriched`: the claim is marked enrichedTrajectory in the release (a claim of a bulk importer whose later status
+ * rows a language model drafted in a per-claim script). `stratumEnriched`: the claims so marked among the
+ * `stratumSize` claims of the item's stratum, so that the bulk part can be weighted with and without them.
+ */
+export type KeyRow = { item: number; claimId: string; frame: string; stratum: string; stratumSize: number; stratumSample: number; modelLabel: string; pipeline: string; domain: string; sourcesTotal: number; enriched: boolean; stratumEnriched: number };
+export const KEY_COLUMNS = ["item", "claim_id", "frame", "stratum", "stratum_size", "stratum_sample", "model_label", "pipeline", "domain", "sources_total", "enriched_trajectory", "stratum_enriched"] as const;
+export const keyRecord = (k: KeyRow) => [k.item, k.claimId, k.frame, k.stratum, k.stratumSize, k.stratumSample, k.modelLabel, k.pipeline, k.domain, k.sourcesTotal, k.enriched ? "yes" : "no", k.stratumEnriched];
 
 export function readKey(file: string): KeyRow[] {
-  const rows = readCsv(file, KEY_COLUMNS).map((r) => ({
+  const raw = readCsv(file, KEY_COLUMNS);
+  const rows: KeyRow[] = raw.map((r) => ({
     item: Number(r.item), claimId: r.claim_id, frame: r.frame, stratum: r.stratum, stratumSize: Number(r.stratum_size), stratumSample: Number(r.stratum_sample),
     modelLabel: r.model_label, pipeline: r.pipeline, domain: r.domain, sourcesTotal: Number(r.sources_total),
+    enriched: r.enriched_trajectory === "yes", stratumEnriched: Number(r.stratum_enriched),
   }));
   const problems: string[] = [];
   if (!rows.length) problems.push("no rows");
   if (new Set(rows.map((r) => r.claimId)).size !== rows.length) problems.push("a claim id occurs twice");
-  const perStratum = new Map<string, number>();
+  const perStratum = new Map<string, number>(), enrichedItems = new Map<string, number>();
+  raw.forEach((r, i) => { if (r.enriched_trajectory !== "yes" && r.enriched_trajectory !== "no") problems.push(`item ${rows[i].item}: enriched_trajectory "${r.enriched_trajectory}" is not yes or no`); });
   for (const r of rows) {
     perStratum.set(r.stratum, (perStratum.get(r.stratum) ?? 0) + 1);
+    if (r.enriched) enrichedItems.set(r.stratum, (enrichedItems.get(r.stratum) ?? 0) + 1);
+    if (r.enriched && r.frame !== "bulk") problems.push(`item ${r.item}: enriched_trajectory is yes outside the bulk part`);
+    if (!(Number.isInteger(r.stratumEnriched) && r.stratumEnriched >= 0 && r.stratumEnriched <= r.stratumSize)) problems.push(`item ${r.item}: stratum_enriched ${r.stratumEnriched} of ${r.stratumSize}`);
     if (!r.claimId) problems.push(`item ${r.item}: no claim id`);
     if (!isAxis(r.modelLabel)) problems.push(`item ${r.item}: model_label "${r.modelLabel}" is not a status value`);
     if (!(Number.isInteger(r.sourcesTotal) && r.sourcesTotal >= 0)) problems.push(`item ${r.item}: sources_total is not a count`);
     if (!(Number.isInteger(r.stratumSize) && Number.isInteger(r.stratumSample) && r.stratumSample >= 1 && r.stratumSize >= r.stratumSample)) problems.push(`item ${r.item}: stratum sizes ${r.stratumSize} / ${r.stratumSample}`);
   }
   for (const r of rows) if (perStratum.get(r.stratum) !== r.stratumSample) { problems.push(`stratum "${r.stratum}": ${perStratum.get(r.stratum)} rows, stratum_sample says ${r.stratumSample}`); break; }
+  for (const r of rows) {
+    const marked = enrichedItems.get(r.stratum) ?? 0, plain = perStratum.get(r.stratum)! - marked;
+    if (marked > r.stratumEnriched || plain > r.stratumSize - r.stratumEnriched) { problems.push(`stratum "${r.stratum}": ${marked} enriched and ${plain} other items, from ${r.stratumEnriched} and ${r.stratumSize - r.stratumEnriched} claims`); break; }
+  }
   if (problems.length) throw new Error(`${file}: ${problems.slice(0, 8).join("; ")}`);
   return rows;
 }
@@ -384,8 +399,12 @@ export type SupportRateRow = {
   set: string; answered: number; cannotOpen: number; cannotOpenShare: number | null; cannotOpenCi: Interval;
   opened: number; supported: number; rate: number | null; rateCi: Interval; rateUnweighted: number | null;
 };
+/** The bulk part without the claims marked enrichedTrajectory, and those claims alone (KeyRow.enriched). */
+export const BULK_NOT_ENRICHED = "bulk-not-enriched", BULK_ENRICHED = "bulk-enriched";
 export type Study = {
   items: number; replicates: number; seed: string; frames: string[];
+  /** Items of the bulk part that are marked enrichedTrajectory. When there are any, the bulk part is also reported without them and for them alone. */
+  enrichedBulkItems: number;
   agreement: AgreementRow[]; table: { categories: string[]; counts: number[][] };
   disagreements: Disagreement[]; adjudicated: boolean; comparison: ComparisonRow[];
   support: { withSource: number; withoutSource: number; agreement: SupportAgreementRow[]; rates: SupportRateRow[] };
@@ -399,14 +418,25 @@ export type Study = {
  */
 export function analyse(key: readonly KeyRow[], a: Map<string, Annotation>, b: Map<string, Annotation>, adjudicated: Map<string, Adjudicated> | null, replicates = 2000, seed = "er-annotation-2026"): Study {
   const frames = [...new Set(key.map((k) => k.frame))].sort();
-  const sets: [string, (k: KeyRow) => boolean][] = [["all", () => true], ...frames.map((f): [string, (k: KeyRow) => boolean] => [f, (k) => k.frame === f])];
   const both = key.filter((k) => a.has(k.claimId) && b.has(k.claimId));
+  // A set of items, and the number of claims an item's stratum holds for that set (the stratum size, unless the set
+  // is the bulk part without the enriched claims, or the enriched claims alone).
+  type SetDef = { set: string; keep: (k: KeyRow) => boolean; size?: (k: KeyRow) => number };
+  const enrichedBulkItems = both.filter((k) => k.frame === "bulk" && k.enriched).length;
+  const sets: SetDef[] = [{ set: "all", keep: () => true }, ...frames.flatMap((f): SetDef[] => [
+    { set: f, keep: (k) => k.frame === f },
+    ...(f === "bulk" && enrichedBulkItems > 0 ? [
+      { set: BULK_NOT_ENRICHED, keep: (k: KeyRow) => k.frame === "bulk" && !k.enriched, size: (k: KeyRow) => k.stratumSize - k.stratumEnriched },
+      { set: BULK_ENRICHED, keep: (k: KeyRow) => k.frame === "bulk" && k.enriched, size: (k: KeyRow) => k.stratumEnriched },
+    ] : []),
+  ])];
+  const rowsOf = (d: SetDef): KeyRow[] => both.filter(d.keep).map((k) => (d.size ? { ...k, stratumSize: d.size(k) } : k));
   const pair = (k: KeyRow): [string, string] => [a.get(k.claimId)!.label, b.get(k.claimId)!.label];
   const supportPair = (k: KeyRow): [string, string] => [a.get(k.claimId)!.supports, b.get(k.claimId)!.supports];
   const weight = (rows: KeyRow[]) => { const n = new Map<string, number>(); for (const k of rows) n.set(k.stratum, (n.get(k.stratum) ?? 0) + 1); return rows.map((k) => k.stratumSize / n.get(k.stratum)!); };
 
-  const agreement = sets.map(([set, keep]): AgreementRow => {
-    const rows = both.filter(keep);
+  const agreement = sets.map((d): AgreementRow => {
+    const set = d.set, rows = rowsOf(d);
     const status = rows.filter((k) => pair(k).every(isAxis));
     const plain = cohenKappa(status.map(pair));
     const [kappaCi] = bootstrap(status, (s) => [cohenKappa(s.map(pair)).kappa], replicates, `${seed}|kappa|${set}`);
@@ -415,8 +445,8 @@ export function analyse(key: readonly KeyRow[], a: Map<string, Annotation>, b: M
       kappaWithCannotJudge: cohenKappa(rows.map(pair)).kappa, kappaWeighted: cohenKappa(status.map(pair), weight(status)).kappa,
     };
   });
-  const supportAgreement = sets.map(([set, keep]): SupportAgreementRow => {
-    const rows = both.filter(keep).filter((k) => supportPair(k).every((x) => x !== ""));
+  const supportAgreement = sets.map((d): SupportAgreementRow => {
+    const set = d.set, rows = rowsOf(d).filter((k) => supportPair(k).every((x) => x !== ""));
     const two = rows.filter((k) => supportPair(k).every(opened));
     const plain = cohenKappa(two.map(supportPair));
     const [kappaCi] = bootstrap(two, (s) => [cohenKappa(s.map(supportPair)).kappa], replicates, `${seed}|support-kappa|${set}`);
@@ -429,8 +459,8 @@ export function analyse(key: readonly KeyRow[], a: Map<string, Annotation>, b: M
   const open = disagreements(key, a, b);
   const done = open.length === 0 || (adjudicated !== null && open.every((d) => adjudicated.has(d.claimId)));
 
-  const comparison = !done ? [] : sets.map(([set, keep]): ComparisonRow => {
-    const rows = both.filter(keep);
+  const comparison = !done ? [] : sets.map((d): ComparisonRow => {
+    const set = d.set, rows = rowsOf(d);
     const final = (k: KeyRow) => (a.get(k.claimId)!.label === b.get(k.claimId)!.label ? a.get(k.claimId)!.label : adjudicated!.get(k.claimId)!.label);
     const judged: (Judged & { claimId: string })[] = rows.filter((k) => isAxis(final(k))).map((k) => ({ claimId: k.claimId, stratum: k.stratum, stratumSize: k.stratumSize, model: k.modelLabel, human: final(k) }));
     const s = score(judged);
@@ -446,8 +476,8 @@ export function analyse(key: readonly KeyRow[], a: Map<string, Annotation>, b: M
   });
   // The source answers. An item stands for (claims of its stratum) / (items of that stratum labelled by both annotators),
   // whether or not it lists a source: the shares are then ratios of estimated claim counts in the release.
-  const rates = !done ? [] : sets.map(([set, keep]): SupportRateRow => {
-    const rows = both.filter(keep);
+  const rates = !done ? [] : sets.map((d): SupportRateRow => {
+    const set = d.set, rows = rowsOf(d);
     const w = weight(rows);
     const final = (k: KeyRow) => { const [x, y] = supportPair(k); return x === "" || y === "" ? "" : x === y ? x : adjudicated!.get(k.claimId)!.supports; };
     const items = rows.map((k, i) => ({ stratum: k.stratum, w: w[i], answer: final(k) }));
@@ -471,7 +501,7 @@ export function analyse(key: readonly KeyRow[], a: Map<string, Annotation>, b: M
   });
   const withSource = both.filter((k) => k.sourcesTotal > 0).length;
   return {
-    items: both.length, replicates, seed, frames, agreement, table: { categories: whole.categories, counts: whole.table }, disagreements: open, adjudicated: done, comparison,
+    items: both.length, replicates, seed, frames, enrichedBulkItems, agreement, table: { categories: whole.categories, counts: whole.table }, disagreements: open, adjudicated: done, comparison,
     support: { withSource, withoutSource: both.length - withSource, agreement: supportAgreement, rates },
   };
 }
@@ -481,7 +511,7 @@ export function analyse(key: readonly KeyRow[], a: Map<string, Annotation>, b: M
 const f2 = (x: number | null) => (x === null ? "n/a" : x.toFixed(2));
 const pc = (x: number | null) => (x === null ? "n/a" : `${(100 * x).toFixed(1)} %`);
 const ci = (i: Interval, asPercent = false) => (i === null ? "" : asPercent ? ` (${(100 * i.lo).toFixed(1)}–${(100 * i.hi).toFixed(1)})` : ` (${i.lo.toFixed(2)}–${i.hi.toFixed(2)})`);
-const SET_NAME: Record<string, string> = { all: "All items", bulk: "Bulk records", curated: "Curated trajectories" };
+const SET_NAME: Record<string, string> = { all: "All items", bulk: "Bulk records", curated: "Curated trajectories", [BULK_NOT_ENRICHED]: "Bulk records without the enriched claims", [BULK_ENRICHED]: "Bulk records: the enriched claims alone" };
 const setName = (s: string) => SET_NAME[s] ?? s;
 
 /** The Markdown report. `banner` lines go first (inputs, warnings). */
@@ -489,6 +519,9 @@ export function render(study: Study, banner: readonly string[] = []): string {
   const out: string[] = ["# Annotation study: results", "", ...banner, ""];
   const onLabel = study.disagreements.filter((d) => d.label).length, onSource = study.disagreements.filter((d) => d.supports).length;
   out.push(`Items labelled by both annotators: ${study.items}. Intervals are 95 % percentile intervals from ${study.replicates} bootstrap replicates that resample items within their sampling stratum (seed \`${study.seed}\`).`, "");
+  if (study.enrichedBulkItems > 0) {
+    out.push(`${study.enrichedBulkItems} of the bulk items are enriched claims: claims of bulk importers whose later status rows were drafted by a language model in a per-claim script (\`enrichedTrajectory\` in the release, \`enriched_trajectory\` in the key). Every table reports the bulk part with them, without them and for them alone. In the two subsets an item counts for the claims of its own kind in its sampling stratum.`, "");
+  }
   out.push("## 1. Agreement between the two annotators", "",
     "Cohen's κ over the seven status values, on the items to which both annotators gave a status. Items where either annotator answered CANNOT_JUDGE are counted in their own column.", "",
     "| Set | Items | Both gave a status | Either CANNOT_JUDGE | Raw agreement | Cohen's κ (95 % interval) | κ with CANNOT_JUDGE as a category | κ weighted to the release |",

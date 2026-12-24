@@ -1,0 +1,58 @@
+-- script:  scripts/paper/corrections/2026-12-undated-axis.sql
+-- run:     2026-12-24T01:37:46Z · git 08d3320 · role app_ro, read-only session · options: -v template_only=1 -v unlabelled=1
+
+== 0. run
+  role  | read_only_session |       utc        | apply | template_only | unlabelled |        batch         
+--------+-------------------+------------------+-------+---------------+------------+----------------------
+ app_ro | on                | 2026-12-24 01:37 |     0 |             1 |          1 | undated-axis-2026-12
+
+
+== 1. the decision table against the database
+   one row per pipeline with an undated claim in scope. share = dated claims whose first row is the table's label
+        pipeline         | undated | u_settled | u_recorded | u_no_label | u_other | dated_with_row | start_recorded | start_settled | start_other | table_label |     basis      |     share      | what_happens 
+-------------------------+---------+-----------+------------+------------+---------+----------------+----------------+---------------+-------------+-------------+----------------+----------------+--------------
+ nara_catalog_v1         |   91788 |         0 |      91788 |          0 |       0 |         216263 |         216263 |             0 |           0 | RECORDED    | dated_siblings | 100.00 %       | no change
+ chebi_v1                |   36591 |         0 |      36591 |          0 |       0 |          25409 |          25409 |             0 |           0 | RECORDED    | dated_siblings | 100.00 %       | no change
+ jacar_v1                |   30767 |         0 |      30767 |          0 |       0 |          13833 |          13833 |             0 |           0 | RECORDED    | dated_siblings | 100.00 %       | no change
+ rxnorm_v1               |   14632 |     14632 |          0 |          0 |       0 |              0 |                |               |             | SETTLED     | template_only  | no dated claim | no change
+ omim_v1                 |    1512 |         0 |       1512 |          0 |       0 |              0 |                |               |             | RECORDED    | template_only  | no dated claim | no change
+ ofac_sdn_v1             |    1311 |         0 |       1311 |          0 |       0 |          17723 |          17723 |             0 |           0 | RECORDED    | dated_siblings | 100.00 %       | no change
+ pubchem_v1              |     355 |         0 |        355 |          0 |       0 |              0 |                |               |             | RECORDED    | template_only  | no dated claim | no change
+ impact_craters_v1       |     214 |       214 |          0 |          0 |       0 |              0 |                |               |             | SETTLED     | template_only  | no dated claim | no change
+ wikidata_chips_v1       |     132 |         0 |        132 |          0 |       0 |             50 |             50 |             0 |           0 | RECORDED    | dated_siblings | 100.00 %       | no change
+ periodic_table_v1       |     119 |       119 |          0 |          0 |       0 |              0 |                |               |             | SETTLED     | template_only  | no dated claim | no change
+ africanlii_v1           |      70 |        70 |          0 |          0 |       0 |            892 |              0 |           892 |           0 | SETTLED     | dated_siblings | 100.00 %       | no change
+ paclii_legislation_v1   |      64 |        64 |          0 |          0 |       0 |           1519 |              0 |          1519 |           0 | SETTLED     | dated_siblings | 100.00 %       | no change
+ taiwan_archives_v1      |      64 |         0 |         64 |          0 |       0 |           3871 |           3871 |             0 |           0 | RECORDED    | dated_siblings | 100.00 %       | no change
+ loc_collections_v1      |      56 |         0 |         56 |          0 |       0 |           3505 |           3505 |             0 |           0 | RECORDED    | dated_siblings | 100.00 %       | no change
+ uk_national_archives_v1 |      34 |         0 |         34 |          0 |       0 |           4966 |           4966 |             0 |           0 | RECORDED    | dated_siblings | 100.00 %       | no change
+ nist_webbook_v1         |      20 |        20 |          0 |          0 |       0 |              0 |                |               |             | SETTLED     | template_only  | no dated claim | no change
+ europeana_wwi_v1        |      11 |         0 |         11 |          0 |       0 |           9989 |           9989 |             0 |           0 | RECORDED    | dated_siblings | 100.00 %       | no change
+ wikidata_elements_v1    |      10 |        10 |          0 |          0 |       0 |            108 |              0 |           108 |           0 | SETTLED     | dated_siblings | 100.00 %       | no change
+ solar_system_v1         |       7 |         7 |          0 |          0 |       0 |             21 |              0 |            21 |           0 | SETTLED     | dated_siblings | 100.00 %       | no change
+ openalex_v1             |       6 |         0 |          6 |          0 |       0 |         318768 |         318422 |             1 |         345 | RECORDED    | dated_siblings | 99.89 %        | no change
+ slovenia_legislation_v1 |       5 |         5 |          0 |          0 |       0 |              5 |              0 |             5 |           0 | SETTLED     | dated_siblings | 100.00 %       | no change
+ uae_legislation_v1      |       1 |         1 |          0 |          0 |       0 |            176 |              0 |           176 |           0 | SETTLED     | dated_siblings | 100.00 %       | no change
+ romania_cnsas_v1        |       1 |         0 |          1 |          0 |       0 |           3926 |           3926 |             0 |           0 | RECORDED    | dated_siblings | 100.00 %       | no change
+ wikidata_nobel_v1       |       1 |         1 |          0 |          0 |       0 |           1022 |              0 |          1022 |           0 | SETTLED     | dated_siblings | 100.00 %       | no change
+
+
+   the table covers every pipeline in scope and agrees with the dated claims (at least 99 % start with its label): t
+
+== 2. claims to change, by part and pipeline
+   on = this run would change them (A always; B with -v template_only=1; C with -v unlabelled=1)
+ part | on | pipeline | label_now | label_after | basis | claims 
+------+----+----------+-----------+-------------+-------+--------
+
+
+   this run:  0  claims (A  0 , B  0 , C  0 ); recorded dry run for these options:  162628
+
+== 3. sample (deterministic: the first rows of each pipeline in md5(id) order)
+   part A: 50 rows. Parts B and C: 6 rows each, shown whether or not they are switched on
+ part | id | pipeline | claim_text | label_now | label_after | convention_it_follows | a_dated_sibling 
+------+----+----------+------------+-----------+-------------+-----------------------+-----------------
+
+
+Dry run: nothing written. The write is -v apply=1, by the owner, with the app role.
+
+-- psql exit status: 0

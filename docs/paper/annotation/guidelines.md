@@ -1,7 +1,7 @@
 # Annotation guidelines: status labels
 
 <!-- DRAFT: agent. This is the study instrument and it is Robert's to settle. The definitions are quoted from the
-site. Decisions D1 to D3 were made on 2026-12-23; D4, the wording of the rules and the examples are still proposals.
+site. Decisions D1 to D5 were made on 2026-12-23; the wording of the rules and the examples are still proposals.
 Settle them before anyone labels an item, because changing a rule afterwards means labelling again. -->
 
 ## 0. Decisions (for Robert; not part of the annotators' copy)
@@ -13,7 +13,7 @@ Give the annotators sections 1 to 6. This section names what the dataset's label
 | D1 | Where RECORDED ends and SETTLED begins for institutional records: a completed institutional act is SETTLED, a record that an item exists is RECORDED (rule 2) | **Decided: yes** (Robert, 2026-12-23) | The site's definition gives "a law is recorded in the parliamentary record" as an example of RECORDED, while the data label enacted laws SETTLED (`lib/corpus-completeness.ts`, BORN_SETTLED). Annotators need one rule or they will disagree with each other and with the data for reasons that are not errors. |
 | D2 | Status as of when: the status on the release snapshot date, so a repealed statute, a withdrawn drug or an overruled judgment is REVERSED (rule 9) | **Decided: yes** (Robert, 2026-12-23) | The data record repeal only where an importer supplies it. See the note below the table. |
 | D3 | Whether annotators see the pipeline name: no (the sampler's default; `--show-pipeline` adds it) | **Decided: hidden** (Robert, 2026-12-23) | The pipeline name nearly gives the label away for bulk records. |
-| D4 | What annotators may consult: the listed sources and the open web; not the Epistemic Receipts site, not the dataset (section 2) | Proposed | The site and the dataset show the label under test. |
+| D4 | What annotators may consult: the listed sources and the open web; not the Epistemic Receipts site, not the dataset (section 2) | **Decided: as proposed** (Robert, 2026-12-23) | The site and the dataset show the label under test. |
 | D5 | The second question, "does the listed source support the claim" (`source_supports`: yes / no / cannot open) | **Decided: add the column** (Robert, 2026-12-23). The rules for answering it (section 4, S1 to S5) are proposed | It measures the source links, which the status label does not. |
 
 **Expected under D2 (Robert, 2026-12-23).** Old statutes that the dataset labels SETTLED are expected to score low:

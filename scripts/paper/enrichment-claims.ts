@@ -12,6 +12,10 @@
  * nothing), or that no other claim has such rows (a script that ran and was never committed leaves no file).
  * release-figures.ts counts both sides from the export.
  *
+ * The release marks these claims: claims.enrichedTrajectory (export.ts) is true for a claim that is not a
+ * curated trajectory and is named by a script here, or carries a history row with an enrichment source tag
+ * (enrichmentSourceTag below). The database has no such column (LATER.md).
+ *
  * No database access.
  */
 import * as fs from "fs";
@@ -25,6 +29,14 @@ export interface EnrichmentClaim {
   pipeline: string;
   script: string;
 }
+
+/**
+ * The scripts gave the Source of a row they drafted a tag of their own in Source.ingestedBy, most often one that
+ * begins "enrich" or ends "enrichment" (some left the default, "manual", so the tag alone is not the list). A
+ * claim of a bulk importer with a history row sourced that way is counted with the scripts' claims even when no
+ * script in the folder names it. A predicate over the tag column, valid in PostgreSQL and in DuckDB.
+ */
+export const enrichmentSourceTag = (column: string) => `(${column} LIKE 'enrich%' OR ${column} LIKE '%enrichment')`;
 
 const NAME = /^enrich-corpus-([a-z0-9_]+_v\d+)-.+\.ts$/;
 const ID = /\b(?:CLAIM_ID|claimId)\s*=\s*['"]([A-Za-z0-9-]{20,40})['"]/g;

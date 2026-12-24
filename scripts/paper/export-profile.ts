@@ -61,6 +61,13 @@ const FIGURES: Record<string, string> = {
   // The label is a stored copy of the last history row and can disagree with it (README_DATA.md, Caveats).
   "claims.labelDiffersFromLatestRow": `SELECT count(*) FROM ${LABEL_DIFFERS}`,
   "claims.labelDiffersFromLatestRow.curated": `SELECT count(*) FROM ${LABEL_DIFFERS} AND c.curatedTrajectory`,
+  // Claims of bulk importers whose history a per-claim script extended (claims.enrichedTrajectory) and that have a counted change.
+  "claims.enriched.t1": `SELECT count(*) FROM claims WHERE enrichedTrajectory AND trajectoryT1`,
+  "claims.enriched.t2": `SELECT count(*) FROM claims WHERE enrichedTrajectory AND trajectoryT2`,
+  // Claims whose metadata records a correction made after ingest (metadata.corrections, a list of entries).
+  "claims.withCorrectionRecord": `SELECT count(*) FROM claims WHERE metadata IS NOT NULL AND json_valid(metadata) AND json_type(metadata, '$.corrections') = 'ARRAY'`,
+  // Claims whose text is a publisher's cookie notice where the abstract should be (LATER.md).
+  "claims.cookieNoticeText": `SELECT count(*) FROM claims WHERE starts_with(text, 'Our website uses cookies')`,
   // History rows without a sequence number, and the claims that have one.
   "history.claimsWithUnnumberedRows": `SELECT count(DISTINCT claimId) FROM status_history WHERE seq IS NULL`,
   // humanReviewed = true where the reviewer is a script tag (…_auto), not a person.

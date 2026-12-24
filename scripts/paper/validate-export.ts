@@ -13,6 +13,9 @@
  *   - the release rule: no DEPRECATED claim, no claim of an excluded pipeline, the
  *     pipelines file agrees with the claims file, and MANIFEST.census adds up
  *     (released = corpus − licence-excluded − deprecated = rows of claims);
+ *   - claims.enrichedTrajectory: never on a curated trajectory, true on every released claim that a
+ *     script under scripts/enrichments/ names, explained by a tagged source row where no script
+ *     names the claim, and counted the same way in MANIFEST.enrichment;
  *   - no email-like string left in exported text;
  *   - the two documents carry no unfilled {{placeholder}}, and the counts they were
  *     filled from (MANIFEST.profile) equal a recount of the files;
@@ -27,6 +30,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { pipeline } from "stream/promises";
 import { DuckDBInstance } from "@duckdb/node-api";
+import { ENRICHMENT_DIR, enrichmentSourceTag, scanEnrichmentScripts } from "./enrichment-claims";
 import { placeholders, profileExport, stable } from "./export-profile";
 
 const argv = process.argv.slice(2);
@@ -109,6 +113,35 @@ async function main() {
         `census adds up: corpus ${n(k.corpusClaims)} − licence-excluded ${n(k.excludedPipelineClaims)} − deprecated ${n(k.excludedDeprecatedClaims)} = released ${n(k.releasedClaims)}`);
       check(k.releasedClaims === claims, `claims file holds the released claims: ${n(claims)} rows, snapshot counted ${n(k.releasedClaims)}`);
       check(listed === k.excludedPipelineClaims, `excludedPipelines lists ${n(listed)} claims; census.excludedPipelineClaims is ${n(k.excludedPipelineClaims)}`);
+    }
+  }
+
+  console.log("\n## Enriched trajectories");
+  const hasColumn = (await c.runAndReadAll(`DESCRIBE SELECT * FROM ${pq("claims")}`)).getRows().some((r) => String(r[0]) === "enrichedTrajectory");
+  if (!hasColumn) {
+    check(false, "claims.enrichedTrajectory is in the file (export predates the column)");
+  } else {
+    const scripts = scanEnrichmentScripts();
+    await c.run(`CREATE OR REPLACE TEMP TABLE enrichment_scripts (id VARCHAR)`);
+    for (let i = 0; i < scripts.length; i += 500) await c.run(`INSERT INTO enrichment_scripts VALUES ${scripts.slice(i, i + 500).map((e) => `('${e.claimId}')`).join(", ")}`);
+    const marked = await one(`SELECT count(*) FROM ${pq("claims")} WHERE enrichedTrajectory`);
+    const both = await one(`SELECT count(*) FROM ${pq("claims")} WHERE enrichedTrajectory AND curatedTrajectory`);
+    check(both === 0, `claims marked both curatedTrajectory and enrichedTrajectory: ${both}`);
+    const unmarked = await one(`SELECT count(*) FROM ${pq("claims")} c JOIN enrichment_scripts e ON e.id = c.id WHERE NOT c.enrichedTrajectory`);
+    check(unmarked === 0, `released claims named by one of the ${n(scripts.length)} scripts under ${ENRICHMENT_DIR}/ and not marked: ${unmarked}`);
+    const byScript = await one(`SELECT count(*) FROM ${pq("claims")} c JOIN enrichment_scripts e ON e.id = c.id WHERE c.enrichedTrajectory`);
+    if (m.sample) {
+      console.log("skip the source-tag route and MANIFEST.enrichment (sample export: the files are cut independently)");
+    } else {
+      const TAGGED = `EXISTS (SELECT 1 FROM ${pq("status_history")} h JOIN ${pq("sources")} s ON s.id = h.sourceId WHERE h.claimId = c.id AND ${enrichmentSourceTag("s.ingestedBy")})`;
+      const unexplained = await one(`SELECT count(*) FROM ${pq("claims")} c WHERE c.enrichedTrajectory AND c.id NOT IN (SELECT id FROM enrichment_scripts) AND NOT ${TAGGED}`);
+      check(unexplained === 0, `claims marked with neither a script nor a row with an enrichment source tag: ${unexplained}`);
+      const missed = await one(`SELECT count(*) FROM ${pq("claims")} c WHERE NOT c.enrichedTrajectory AND NOT c.curatedTrajectory AND ${TAGGED}`);
+      check(missed === 0, `claims of bulk importers with an enrichment-tagged row and not marked: ${missed}`);
+      const e = m.enrichment as { enrichedTrajectory: number; claimsNamedByAScript: number; claimsBySourceTagOnly: string[]; scriptsInRepository: number; scriptClaimsNotInRelease: string[] } | undefined;
+      check(e !== undefined && e.enrichedTrajectory === marked && e.claimsNamedByAScript === byScript && e.claimsBySourceTagOnly.length === marked - byScript && e.scriptsInRepository === scripts.length,
+        `MANIFEST.enrichment agrees with the files and the folder: ${n(marked)} marked = ${n(byScript)} named by a script + ${n(marked - byScript)} by source tag alone; ${n(scripts.length)} scripts`);
+      if (e?.scriptClaimsNotInRelease.length) console.log(`note ${e.scriptClaimsNotInRelease.length} claim(s) named by a script are not in the release: ${e.scriptClaimsNotInRelease.slice(0, 5).join(", ")}`);
     }
   }
 

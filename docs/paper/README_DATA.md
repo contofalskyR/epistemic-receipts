@@ -33,9 +33,12 @@ Rows that are **not** changes and should not be counted as transitions:
   ignored when deciding `trajectoryChange`.
 
 A subset of claims (`curatedTrajectory = true`) are **curated trajectories drafted with a large language model and
-linked to sources** in the project's seed scripts. Later status rows of some claims of bulk importers (most of
-them in `openalex_v1` and `openfda_labels_v1`) were drafted the same way, one script per claim; the folder
-`scripts/enrichments/` of the code repository names those claims, and the files do not mark them. Only rows whose
+linked to sources** in the project's seed scripts. For {{true.claims.enrichedTrajectory}} claims of bulk importers
+(`enrichedTrajectory = true`, most of them in `openalex_v1` and `openfda_labels_v1`) a script per claim, drafted
+the same way, looked up what became of the claim and added later status rows with their sources where it found
+any (the folder `scripts/enrichments/` of the code repository): {{figure.claims.enriched.t2}} of them have a
+documented change (T2) and {{figure.claims.enriched.t1}} one with an independent dated source (T1). On every other
+claim of a bulk importer the status rows were derived by rule from the upstream record. Only rows whose
 `reviewedBy` names a person were reviewed by a person. The `humanReviewed` flag was also set by some scripts; use
 `reviewedBy`.
 
@@ -118,7 +121,10 @@ On a curated trajectory such a row can be dated between the numbered rows; read 
   computed from the history rows, not from the label; where two rows are stored in swapped order, the change that
   `trajectoryChange` marks reads backwards (SETTLED to RECORDED).
 - A value corrected after ingest keeps a record of the change in `metadata` → `corrections` (batch, date, value
-  before, value after). A correction is never recorded as a new history row.
+  before, value after): {{figure.claims.withCorrectionRecord}} claims carry one. A correction is never recorded as
+  a new history row.
+- {{figure.claims.cookieNoticeText}} `openalex_v1` claims have a publisher's cookie notice as their `text` where
+  the abstract should be.
 - Dates before the common era are not represented. A claim about a BCE event carries that year as a CE year
   (an event of 7 BCE is dated 0007-…): {{figure.claims.bceYearStoredAsCe}} claims name a BC(E) year in their text
   that equals the year of `claimEmergedAt`, all among the curated trajectories. Their history rows are dated the

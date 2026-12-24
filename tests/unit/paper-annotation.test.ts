@@ -9,7 +9,7 @@ import * as os from "os";
 import * as path from "path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
-  ADJUDICATION_COLUMNS, AXES, CANNOT_JUDGE, KEY_COLUMNS, RARE_AXES, adjudicationRows, allocate, allocateParts, analyse, bootstrap, cohenKappa, csvCell, disagreements, guardFormula,
+  ADJUDICATION_COLUMNS, BULK_ENRICHED, BULK_NOT_ENRICHED, AXES, CANNOT_JUDGE, KEY_COLUMNS, RARE_AXES, adjudicationRows, allocate, allocateParts, analyse, bootstrap, cohenKappa, csvCell, disagreements, guardFormula,
   keyRecord, normaliseLabel, normaliseSupport, plannedHalfWidth, readAdjudication, readAnnotations, readCsv, readKey, render, rng, score, toCsv, type Annotation, type KeyRow, type PartCell,
 } from "../../scripts/paper/annotation-lib";
 import { drawSample } from "../../scripts/paper/annotation-draw";
@@ -158,10 +158,10 @@ describe("CSV", () => {
 });
 
 const key4: KeyRow[] = [
-  { item: 1, claimId: "syn-1", frame: "bulk", stratum: "bulk: courts × SETTLED", stratumSize: 100, stratumSample: 2, modelLabel: "SETTLED", pipeline: "p1", domain: "courts", sourcesTotal: 1 },
-  { item: 2, claimId: "syn-2", frame: "bulk", stratum: "bulk: courts × SETTLED", stratumSize: 100, stratumSample: 2, modelLabel: "SETTLED", pipeline: "p1", domain: "courts", sourcesTotal: 2 },
-  { item: 3, claimId: "syn-3", frame: "bulk", stratum: "bulk: courts × RECORDED", stratumSize: 10, stratumSample: 2, modelLabel: "RECORDED", pipeline: "p2", domain: "courts", sourcesTotal: 1 },
-  { item: 4, claimId: "syn-4", frame: "bulk", stratum: "bulk: courts × RECORDED", stratumSize: 10, stratumSample: 2, modelLabel: "RECORDED", pipeline: "p2", domain: "courts", sourcesTotal: 0 }, // syn-4 lists no source
+  { item: 1, claimId: "syn-1", frame: "bulk", stratum: "bulk: courts × SETTLED", stratumSize: 100, stratumSample: 2, modelLabel: "SETTLED", pipeline: "p1", domain: "courts", sourcesTotal: 1, enriched: false, stratumEnriched: 0 },
+  { item: 2, claimId: "syn-2", frame: "bulk", stratum: "bulk: courts × SETTLED", stratumSize: 100, stratumSample: 2, modelLabel: "SETTLED", pipeline: "p1", domain: "courts", sourcesTotal: 2, enriched: false, stratumEnriched: 0 },
+  { item: 3, claimId: "syn-3", frame: "bulk", stratum: "bulk: courts × RECORDED", stratumSize: 10, stratumSample: 2, modelLabel: "RECORDED", pipeline: "p2", domain: "courts", sourcesTotal: 1, enriched: false, stratumEnriched: 0 },
+  { item: 4, claimId: "syn-4", frame: "bulk", stratum: "bulk: courts × RECORDED", stratumSize: 10, stratumSample: 2, modelLabel: "RECORDED", pipeline: "p2", domain: "courts", sourcesTotal: 0, enriched: false, stratumEnriched: 0 }, // syn-4 lists no source
 ];
 // Unless a test says otherwise, an annotator answers "yes" about the source of syn-1 to syn-3 and leaves syn-4 (no source) empty.
 const labels = (xs: string[], supports = ["YES", "YES", "YES", ""]) => new Map<string, Annotation>(xs.map((label, i) => [`syn-${i + 1}`, { label, notes: "", supports: supports[i] }]));
@@ -175,6 +175,15 @@ describe("key and annotator files", () => {
     expect(() => readKey(write("key-bad1.csv", toCsv(KEY_COLUMNS, [...key4, key4[0]].map(keyRecord))))).toThrow(/occurs twice/);
     expect(() => readKey(write("key-bad2.csv", toCsv(KEY_COLUMNS, key4.map((k) => keyRecord({ ...k, modelLabel: "TRUE" })))))).toThrow(/not a status value/);
     expect(() => readKey(write("key-bad3.csv", toCsv(KEY_COLUMNS, key4.slice(0, 3).map(keyRecord))))).toThrow(/1 rows, stratum_sample says 2/);
+  });
+  it("reads the mark of an enriched claim and checks it against the stratum", () => {
+    const marked = key4.map((k, i) => ({ ...k, enriched: i === 0, stratumEnriched: i < 2 ? 20 : 0 }));
+    expect(readKey(write("key-enriched.csv", toCsv(KEY_COLUMNS, marked.map(keyRecord))))).toEqual(marked);
+    const cells = (rows: KeyRow[], change: (cells: (string | number)[], i: number) => (string | number)[]) => toCsv(KEY_COLUMNS, rows.map((k, i) => change(keyRecord(k), i)));
+    expect(() => readKey(write("key-bad4.csv", cells(key4, (c, i) => (i === 0 ? [...c.slice(0, 10), "maybe", c[11]] : c))))).toThrow(/enriched_trajectory "maybe" is not yes or no/);
+    expect(() => readKey(write("key-bad5.csv", toCsv(KEY_COLUMNS, key4.map((k, i) => keyRecord({ ...k, enriched: i === 0 })))))).toThrow(/1 enriched and 1 other items, from 0 and 100 claims/);
+    expect(() => readKey(write("key-bad6.csv", toCsv(KEY_COLUMNS, key4.map((k) => keyRecord({ ...k, stratumEnriched: 101 })))))).toThrow(/stratum_enriched 101 of 100/);
+    expect(() => readKey(write("key-bad7.csv", toCsv(KEY_COLUMNS, key4.map((k, i) => keyRecord({ ...k, frame: "curated", enriched: i === 0, stratumEnriched: 5 })))))).toThrow(/enriched_trajectory is yes outside the bulk part/);
   });
   it("accepts a complete file in any row order and letter case", () => {
     const got = readAnnotations(annotatorFile("ok.csv", [["syn-3", "recorded"], ["syn-1", "Settled"], ["syn-4", "cannot judge"], ["syn-2", "REVERSED"]]), key4);
@@ -340,6 +349,24 @@ describe("adjudication and the analysis", () => {
     expect(text).toContain("| SETTLED | 2 | 50.0");
     expect(text).toContain("### Bulk records");
   });
+  it("reports the bulk part with and without the enriched claims, each weighted to its own claims", () => {
+    expect(analyse(key4, a, b, null, 20).agreement.map((r) => r.set)).toEqual(["all", "bulk"]); // no enriched item, no extra rows
+    // syn-1 is an enriched claim; 20 of the 100 claims of its stratum are enriched.
+    const keyE = key4.map((k, i) => ({ ...k, enriched: i === 0, stratumEnriched: i < 2 ? 20 : 0 }));
+    const a2 = labels(["SETTLED", "SETTLED", "RECORDED", "RECORDED"]), b2 = labels(["RECORDED", "SETTLED", "RECORDED", "RECORDED"]);
+    const study = analyse(keyE, a2, b2, new Map([["syn-1", { label: "RECORDED", supports: "YES" }]]), 50);
+    expect(study.enrichedBulkItems).toBe(1);
+    expect(study.agreement.map((r) => [r.set, r.items])).toEqual([["all", 4], ["bulk", 4], [BULK_NOT_ENRICHED, 3], [BULK_ENRICHED, 1]]);
+    const accuracy = (set: string) => study.comparison.find((c) => c.set === set)!.accuracy;
+    expect(accuracy("bulk")).toBeCloseTo(60 / 110, 12);          // syn-1 wrong for 50 claims; syn-2 right for 50; syn-3 and syn-4 right for 5 each
+    expect(accuracy(BULK_NOT_ENRICHED)).toBeCloseTo(1, 12);      // syn-2 stands for the 80 other claims of its stratum
+    expect(accuracy(BULK_ENRICHED)).toBeCloseTo(0, 12);          // syn-1 stands for the 20 enriched claims
+    expect(study.support.rates.map((r) => r.set)).toEqual(["all", "bulk", BULK_NOT_ENRICHED, BULK_ENRICHED]);
+    const text = render(study);
+    expect(text).toContain("1 of the bulk items are enriched claims");
+    expect(text).toContain("### Bulk records without the enriched claims");
+    expect(text).toContain("| Bulk records: the enriched claims alone | 1 |");
+  });
   it("reports a stratum that ends with no judged item", () => {
     const study = analyse(key4, labels(["SETTLED", "SETTLED", CANNOT_JUDGE, CANNOT_JUDGE]), labels(["SETTLED", "SETTLED", CANNOT_JUDGE, CANNOT_JUDGE]), null, 20);
     expect(study.adjudicated).toBe(true); // no disagreement, so nothing to adjudicate
@@ -426,6 +453,8 @@ describe.skipIf(!duckdb)("drawSample and the whole run, on a synthetic export", 
         CASE WHEN i > 1800 THEN 'curated_editorial' ELSE (['legislation', 'archives', 'literature'])[1 + i % 3] END AS domain,
         CASE WHEN i > 1800 THEN (['seed:history', 'seed:medicine'])[1 + i % 2] ELSE 'pipeline_' || (i % 3) || '_v1' END AS ingestedBy,
         i > 1800 AS curatedTrajectory,
+        -- enriched: bulk claims spread over the strata, and every bulk claim labelled CONTESTED (a stratum of its own, so some are always drawn)
+        (i <= 1800 AND (i % 25 = 4 OR (i * 7) % 9 = 8)) AS enrichedTrajectory,
         CASE WHEN i % 11 = 0 THEN NULL ELSE TIMESTAMP '1900-01-01' + INTERVAL (i) DAY END AS claimEmergedAt,
         CASE WHEN i % 11 = 0 THEN NULL WHEN i % 3 = 0 THEN 'YEAR' WHEN i % 3 = 1 THEN 'MONTH' ELSE 'DAY' END AS claimEmergedPrecision,
         false AS claimEmergedPlaceholder,
@@ -456,6 +485,23 @@ describe.skipIf(!duckdb)("drawSample and the whole run, on a synthetic export", 
     }
     expect(d.sample.some((s) => s.claimId === "syn-1801" || s.claimId === "syn-0003")).toBe(false); // reviewed by a person
     for (const k of d.key) expect(k.sourcesTotal).toBe(d.sample.find((s) => s.claimId === k.claimId)!.sourcesTotal);
+    // The mark of an enriched claim, and the number of such claims in the item's stratum.
+    const enriched = (i: number) => i <= 1800 && (i % 25 === 4 || (i * 7) % 9 === 8);
+    expect(d.frame.enriched).toBe(Array.from({ length: 2000 }, (_x, j) => j + 1).filter((i) => i % 50 !== 0 && enriched(i)).length);
+    expect(d.plan.reduce((sum, p) => sum + p.enriched, 0)).toBe(d.frame.enriched);
+    for (const k of d.key) {
+      expect(k.enriched).toBe(enriched(Number(k.claimId.slice(4))));
+      expect(k.stratumEnriched).toBe(d.plan.find((x) => x.stratum === k.stratum)!.enriched);
+    }
+    expect(d.key.filter((k) => k.enriched).length).toBeGreaterThanOrEqual(3); // the all-enriched stratum is sampled at the floor
+    expect(d.key.filter((k) => k.enriched && k.frame !== "bulk")).toEqual([]);
+  });
+  it("refuses an export from before the enrichedTrajectory column", async () => {
+    const old = fs.mkdtempSync(path.join(tmp, "export-old-"));
+    const c = await (await duckdb!.DuckDBInstance.create(":memory:")).connect();
+    await c.run(`COPY (SELECT * EXCLUDE (enrichedTrajectory) FROM read_parquet('${path.join(dir, "claims.parquet")}')) TO '${path.join(old, "claims.parquet")}' (FORMAT PARQUET)`);
+    for (const t of ["sources", "edges", "status_history"]) fs.copyFileSync(path.join(dir, `${t}.parquet`), path.join(old, `${t}.parquet`));
+    await expect(drawSample(old, base)).rejects.toThrow(/no enrichedTrajectory column/);
   });
 
   it("holds the minimum for each rare status value across the two parts", async () => {
@@ -535,7 +581,10 @@ describe.skipIf(!duckdb)("drawSample and the whole run, on a synthetic export", 
     expect(first.agreement[0].kappa!).toBeLessThan(1);
     expect(first.agreement[0].kappaCi!.lo).toBeLessThanOrEqual(first.agreement[0].kappa!);
     expect(first.agreement[0].kappaCi!.hi).toBeGreaterThanOrEqual(first.agreement[0].kappa!);
-    expect(first.agreement.map((r) => r.set)).toEqual(["all", "bulk", "curated"]);
+    expect(first.agreement.map((r) => r.set)).toEqual(["all", "bulk", BULK_NOT_ENRICHED, BULK_ENRICHED, "curated"]);
+    const items = (set: string) => first.agreement.find((r) => r.set === set)!.items;
+    expect(items(BULK_NOT_ENRICHED) + items(BULK_ENRICHED)).toBe(items("bulk"));
+    expect(items(BULK_ENRICHED)).toBe(key.filter((k) => k.enriched).length);
     expect(first.disagreements.some((x) => x.label)).toBe(true);
     expect(first.disagreements.some((x) => x.supports)).toBe(true);
     expect(first.support.agreement[0]).toMatchObject({ set: "all", answered: linked });
@@ -557,7 +606,9 @@ describe.skipIf(!duckdb)("drawSample and the whole run, on a synthetic export", 
     expect(all.accuracyCi!.lo).toBeLessThanOrEqual(all.accuracy!);
     expect(all.accuracyCi!.hi).toBeGreaterThanOrEqual(all.accuracy!);
     expect(all.matrix.flat().reduce((s, x) => s + x, 0)).toBe(all.judged);
-    expect(study.comparison.map((c) => c.judged).slice(1).reduce((s, x) => s + x, 0)).toBe(all.judged);
+    const judged = (set: string) => study.comparison.find((c) => c.set === set)!.judged;
+    expect(judged("bulk") + judged("curated")).toBe(all.judged);
+    expect(judged(BULK_NOT_ENRICHED) + judged(BULK_ENRICHED)).toBe(judged("bulk"));
     expect(analyse(key, a, b, readAdjudication(sheet, first.disagreements), 200, "t")).toEqual(study); // reproducible
     const text = render(study, ["> **SYNTHETIC TEST DATA. These are not study results.**"]);
     expect(text).toContain("SYNTHETIC TEST DATA");
@@ -571,7 +622,7 @@ describe.skipIf(!duckdb)("drawSample and the whole run, on a synthetic export", 
     expect(source.rateCi!.lo).toBeLessThanOrEqual(source.rate!);
     expect(source.rateCi!.hi).toBeGreaterThanOrEqual(source.rate!);
     expect(source.cannotOpenShare!).toBeGreaterThan(0);
-    expect(study.support.rates.slice(1).reduce((n, r) => n + r.answered, 0)).toBe(linked);
+    expect(study.support.rates.filter((r) => r.set === "bulk" || r.set === "curated").reduce((n, r) => n + r.answered, 0)).toBe(linked);
     expect(text).toContain("Share supported, of the opened, % (95 % interval)");
   });
 });

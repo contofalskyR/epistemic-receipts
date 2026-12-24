@@ -20,7 +20,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { DuckDBInstance } from "@duckdb/node-api";
 import { LABEL_DIFFERS, TABLES } from "./export-profile";
-import { ENRICHMENT_DIR, scanEnrichmentScripts } from "./enrichment-claims";
+import { ENRICHMENT_DIR, enrichmentSourceTag, scanEnrichmentScripts } from "./enrichment-claims";
 
 const argv = process.argv.slice(2);
 const dirArg = argv.find((a) => !a.startsWith("--"));
@@ -150,27 +150,29 @@ async function main() {
   add("TRJ-9", "Curated trajectories by seed script", (await all(`SELECT ingestedBy, count(*) FROM claims WHERE curatedTrajectory GROUP BY 1 ORDER BY 2 DESC, 1`)).map(([p, n]) => `${p} ${fmt(Number(n))}`).join(" · "), "release", "claims.ingestedBy where curatedTrajectory", "Methods");
   add("TRJ-12", "Curated trajectories by current label", (await all(`SELECT coalesce(epistemicAxis, '(none)'), count(*) FROM claims WHERE curatedTrajectory GROUP BY 1 ORDER BY 2 DESC, 1`)).map(([v, n]) => `${v} ${fmt(Number(n))}`).join(" · "), "release", "claims.epistemicAxis where curatedTrajectory", "Methods; Data Overview");
   add("TRJ-10", "T1 claims that are not curated trajectories (TRJ-13 + TRJ-14)", t1 - curatedT1, "release", "trajectoryT1 and not curatedTrajectory", "Methods");
-  // Claims of bulk importers whose later rows were written by a per-claim script that a language model drafted
-  // (enrichment-claims.ts). The ids are checked by the scan: letters, digits and hyphens only.
+  // Claims of bulk importers whose later rows were written by a per-claim script that a language model drafted:
+  // claims.enrichedTrajectory, which export.ts derives from scripts/enrichments/ and the enrichment source tags
+  // (enrichment-claims.ts). The folder is scanned again here: it must still name the claims the export marked,
+  // and a claim marked without a script must have the tagged row that explains it.
+  if (!(await all(`DESCRIBE claims`)).some((r) => String(r[0]) === "enrichedTrajectory")) throw new Error("this export predates claims.enrichedTrajectory; export again");
   const scripts = scanEnrichmentScripts();
   await c.run(`CREATE TEMP TABLE enrichment (id VARCHAR, filePipeline VARCHAR)`);
   for (let i = 0; i < scripts.length; i += 500) await c.run(`INSERT INTO enrichment VALUES ${scripts.slice(i, i + 500).map((e) => `('${e.claimId}', '${e.pipeline}')`).join(", ")}`);
-  // A script that ran and was never committed leaves no file: a row of a bulk importer whose source carries an
-  // enrichment tag is counted with the scripts' claims.
-  await c.run(`CREATE TEMP TABLE enriched AS SELECT id FROM enrichment UNION SELECT c.id FROM claims c JOIN status_history h ON h.claimId = c.id JOIN sources s ON s.id = h.sourceId WHERE NOT c.curatedTrajectory AND (s.ingestedBy LIKE 'enrich%' OR s.ingestedBy LIKE '%enrichment')`);
-  const ENR = `c.id IN (SELECT id FROM enriched)`;
+  const ENR = `c.enrichedTrajectory`;
   const byPipeline = async (where: string) => (await all(`SELECT c.ingestedBy, count(*) FROM claims c WHERE ${where} GROUP BY 1 ORDER BY 2 DESC, 1`)).map(([p, n]) => `${p} ${fmt(Number(n))}`).join(" · ");
-  const wrongImporter = await one(`SELECT count(*) FROM enrichment e JOIN claims c ON c.id = e.id WHERE c.ingestedBy <> e.filePipeline`);
-  if (wrongImporter) throw new Error(`${wrongImporter} script(s) under ${ENRICHMENT_DIR} name a claim of another importer than their file name says`);
-  if (await one(`SELECT count(*) FROM claims c WHERE ${ENR} AND c.curatedTrajectory`)) throw new Error(`a script under ${ENRICHMENT_DIR} names a curated trajectory`);
+  const unmarked = await one(`SELECT count(*) FROM enrichment e JOIN claims c ON c.id = e.id WHERE NOT c.enrichedTrajectory`);
+  if (unmarked) throw new Error(`${unmarked} claim(s) named under ${ENRICHMENT_DIR} are not marked enrichedTrajectory in the export: the folder changed after the export`);
+  const unexplained = await one(`SELECT count(*) FROM claims c WHERE ${ENR} AND c.id NOT IN (SELECT id FROM enrichment) AND NOT EXISTS (SELECT 1 FROM status_history h JOIN sources s ON s.id = h.sourceId WHERE h.claimId = c.id AND ${enrichmentSourceTag("s.ingestedBy")})`);
+  if (unexplained) throw new Error(`${unexplained} claim(s) are marked enrichedTrajectory with neither a script under ${ENRICHMENT_DIR} nor a row with an enrichment source tag`);
+  if (await one(`SELECT count(*) FROM claims c WHERE ${ENR} AND c.curatedTrajectory`)) throw new Error("a claim is marked both curatedTrajectory and enrichedTrajectory");
   const enrT1 = await one(`SELECT count(*) FROM claims c WHERE c.trajectoryT1 AND NOT c.curatedTrajectory AND ${ENR}`);
-  add("TRJ-13", "— of which the change was researched and drafted by a language model, in a per-claim enrichment script (corpus promoter; the claims of TRJ-15)", `${fmt(enrT1)} (${await byPipeline(`c.trajectoryT1 AND NOT c.curatedTrajectory AND ${ENR}`)})`, "release", `trajectoryT1, not curatedTrajectory, claim of TRJ-15`, "Methods; Technical Validation");
-  add("TRJ-14", "— of which the change comes from an upstream record (retraction notice, withdrawal, delisting, overruling) written by an importer", `${fmt(t1 - curatedT1 - enrT1)} (${await byPipeline(`c.trajectoryT1 AND NOT c.curatedTrajectory AND NOT ${ENR}`)})`, "release", `trajectoryT1, not curatedTrajectory, not a claim of TRJ-15`, "Methods");
+  add("TRJ-13", "— of which the change was researched and drafted by a language model, in a per-claim enrichment script (corpus promoter; the claims of TRJ-15)", `${fmt(enrT1)} (${await byPipeline(`c.trajectoryT1 AND NOT c.curatedTrajectory AND ${ENR}`)})`, "release", `trajectoryT1 and enrichedTrajectory`, "Methods; Technical Validation");
+  add("TRJ-14", "— of which the change comes from an upstream record (retraction notice, withdrawal, delisting, overruling) written by an importer", `${fmt(t1 - curatedT1 - enrT1)} (${await byPipeline(`c.trajectoryT1 AND NOT c.curatedTrajectory AND NOT ${ENR}`)})`, "release", `trajectoryT1, not curatedTrajectory, not enrichedTrajectory`, "Methods");
   const enrIn = await one(`SELECT count(*) FROM claims c WHERE c.id IN (SELECT id FROM enrichment)`);
   const byTag = await one(`SELECT count(*) FROM claims c WHERE ${ENR} AND c.id NOT IN (SELECT id FROM enrichment)`);
-  const enrRows = await one(`SELECT count(*) FROM claims c WHERE ${ENR} AND c.id IN (SELECT claimId FROM status_history WHERE rowKind <> 'first')`);
-  add("TRJ-15", "Claims of bulk importers whose history was extended by a per-claim enrichment script that a language model drafted (one script, one claim)", `${fmt(enrIn + byTag)}: ${fmt(enrIn)} named by one of the ${fmt(scripts.length)} committed scripts and ${fmt(byTag)} with no script in the folder but a row whose source carries an enrichment tag (${await byPipeline(ENR)}); ${fmt(enrRows)} of them have a history row after the first; T1 ${fmt(enrT1)} / T2 ${fmt(await one(`SELECT count(*) FROM claims c WHERE c.trajectoryT2 AND ${ENR}`))}`, "release", `${ENRICHMENT_DIR}/*.ts joined to claims; status_history rows whose source has ingestedBy enrich* or *enrichment`, "Methods; Usage Notes");
-  add("TRJ-16", "Labels other than RECORDED and SETTLED outside the curated set (claims / of which claims of TRJ-15)", (await all(`SELECT c.epistemicAxis, count(*), count(*) FILTER (WHERE ${ENR}) FROM claims c WHERE NOT c.curatedTrajectory AND c.epistemicAxis NOT IN ('RECORDED', 'SETTLED') GROUP BY 1 ORDER BY 2 DESC, 1`)).map(([v, n, e]) => `${v} ${fmt(Number(n))} / ${fmt(Number(e))}`).join(" · "), "release", `claims.epistemicAxis, not curatedTrajectory; ${ENRICHMENT_DIR}/`, "Methods; Technical Validation");
+  const enrRows = await one(`SELECT count(*) FROM claims c WHERE ${ENR} AND c.id IN (SELECT claimId FROM status_history WHERE rowKind = 'row_sourced')`);
+  add("TRJ-15", "Claims of bulk importers whose history was extended by a per-claim enrichment script that a language model drafted (one script, one claim)", `${fmt(enrIn + byTag)}: ${fmt(enrIn)} named by one of the ${fmt(scripts.length)} committed scripts and ${fmt(byTag)} with no script in the folder but a row whose source carries an enrichment tag (${await byPipeline(ENR)}); ${fmt(enrRows)} of them have a row after the first that carries a source (rowKind row_sourced); T1 ${fmt(enrT1)} / T2 ${fmt(await one(`SELECT count(*) FROM claims c WHERE c.trajectoryT2 AND ${ENR}`))}`, "release", `claims.enrichedTrajectory (derived by export.ts from ${ENRICHMENT_DIR}/*.ts and from status_history rows whose source has ingestedBy enrich* or *enrichment; MANIFEST.enrichment)`, "Methods; Data Records; Usage Notes");
+  add("TRJ-16", "Labels other than RECORDED and SETTLED outside the curated set (claims / of which claims of TRJ-15)", (await all(`SELECT c.epistemicAxis, count(*), count(*) FILTER (WHERE ${ENR}) FROM claims c WHERE NOT c.curatedTrajectory AND c.epistemicAxis NOT IN ('RECORDED', 'SETTLED') GROUP BY 1 ORDER BY 2 DESC, 1`)).map(([v, n, e]) => `${v} ${fmt(Number(n))} / ${fmt(Number(e))}`).join(" · "), "release", `claims.epistemicAxis, not curatedTrajectory; claims.enrichedTrajectory`, "Methods; Technical Validation");
   add("TRJ-11", "History rows counted as a change", (await all(`SELECT trajectoryChange, count(*) FROM status_history WHERE trajectoryChange IS NOT NULL GROUP BY 1 ORDER BY 1`)).map(([v, n]) => `${v} ${fmt(Number(n))}`).join(" · "), "release", "status_history.trajectoryChange", "Data Records");
 
   // ── D. History rows ──────────────────────────────────────────────────────────
