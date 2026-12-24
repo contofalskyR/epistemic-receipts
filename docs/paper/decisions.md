@@ -49,6 +49,16 @@ section list; the 182 DEPRECATED claims left out of the release; corrections pol
 authorship; `enrichedTrajectory` derived at export time; 350 of 850 annotation items from the curated set; D1 to D5
 of the guidelines.
 
+## 1b. Owner's answers to the Build 1 report (2026-12-23)
+
+| Matter | Answer | Where it lands |
+|---|---|---|
+| Push the branch `vercel/hobby-limits` | Yes; no PR, no deployment | Pushed the same day (`0abc900`); see 2.9 |
+| The site's licence page | "change it to CC BY 4.0 to match the release; put the change on the paper branch so it goes live with the paper PR" | `app/license/page.tsx` and what follows from it; see 2.10 |
+| Code licence | MIT. `LICENSE` at the repository root, copyright Robert Contofalsky 2026; cited in Code Availability. The data stay CC BY 4.0; the README says both | `LICENSE`, `README.md`, `package.json`; Code Availability in the manuscript; see 2.10 |
+| Annotation | Number `sample.csv` again so that any prefix is itself stratified, in the proportions of the full 850; record the design in `sample-manifest.json`. He annotates in that order and stops at a size he decides; the scoring script takes the number of labelled rows as the sample and reports the margin for that n | See 2.11; `annotation/guidelines.md` D7 |
+| Fast Origin Transfer | Log it in `LATER.md` §4 as the next risk; no action now | `LATER.md` §4, "Next risk" |
+
 ## 2. Decisions taken by the agent in Build 1
 
 ### 2.1 Links on the corrections page name a commit (agent)
@@ -169,10 +179,10 @@ wording; see answer 2 above.
 
 ### 2.9 The branch `vercel/hobby-limits` (agent)
 
-Made from `origin/main`, committed locally as `0abc900`, **not pushed, no PR, nothing deployed**. Reason for not
-pushing: the owner's standing note for site work says pushing site branches is his, and his answer said "for my
-review, no deployment". The report asks whether to push it. What is on the branch and what was checked is in
-the branch's own file `docs/VERCEL-HOBBY-LIMITS.md`; `LATER.md` §4 has the summary.
+Made from `origin/main`, committed locally as `0abc900`. **Pushed on 2026-12-23 on the owner's yes ("no PR, no
+deployment"); no PR, nothing deployed.** Before that yes it was kept local, because the owner's standing note for
+site work says pushing site branches is his. What is on the branch and what was checked is in the branch's own
+file `docs/VERCEL-HOBBY-LIMITS.md`; `LATER.md` §4 has the summary and the next risk (Fast Origin Transfer).
 
 Two of the seven changes are not as `LATER.md` §4 listed them, both decided by the agent on what was measured:
 
@@ -183,6 +193,82 @@ Two of the seven changes are not as `LATER.md` §4 listed them, both decided by 
 
 Changes 3, 4, 6 and 7 are as listed. Change 1 is a dashboard checklist. Nothing outside the seven was changed;
 what else stays expensive is listed in the branch's file for the owner to decide.
+
+### 2.10 What the licence decisions changed (agent, on the owner's decisions of 1b)
+
+Done as asked:
+
+- `app/license/page.tsx` rewritten: the dataset is CC BY 4.0, the licensed work is the archived release on Zenodo
+  (the concept DOI is named first; the site is called a browser over the database the release was exported
+  from), what the licence allows, the per-row `upstreamLicenceStatus`, how to attribute and cite, and the code
+  under MIT. The sections on a "community" and a "commercial" licence are gone, with the contact address they
+  named.
+- `LICENSE` (MIT, "Copyright (c) 2026 Robert Contofalsky"; the text checked word for word against the licence
+  files of six installed packages) and a License section in `README.md` (code MIT, data CC BY 4.0).
+
+Done because the first change would otherwise leave the site contradicting itself; each is one edit to undo:
+
+- The homepage's last line linked `/license` under the label "ER-Community-1.0"; it now reads "CC BY 4.0"
+  (`app/HomepageSections.tsx`).
+- `/terms` section 3 said that data use is governed by "ER-Community-1.0 … for non-commercial use, or a separate
+  commercial licence agreement"; it now names CC BY 4.0 and the providers' terms, and the page's "Last updated"
+  reads December 2026 (`app/terms/page.tsx`). Nothing else on that page was touched.
+- `legal/LICENSE-community.md` and `legal/LICENSE-commercial.md` (drafts, "not yet reviewed by counsel") carry a
+  first line that says they were superseded on 2026-12-23 and are not in force. Their text is unchanged.
+- `"license": "MIT"` in `package.json` and in the root entry of `package-lock.json`.
+
+One sentence on the page goes beyond the release and is the owner's to keep or cut: the page says that the site
+shows records from the sources the release leaves out (WHO, FRED, OMIM, the UN collections, Quiver, SIPRI,
+CyLaw) and that CC BY 4.0 does not cover them. It is true of the live database, and without it the page would
+read as licensing those records too.
+
+Left alone, for the owner: `/terms` section 5 still lists "Systematically download the entire database in
+circumvention of the licence" among prohibited uses, which no longer matches a CC BY release (suggested: "Scrape
+the site in bulk; the dataset is on Zenodo"); `packages/eval/huggingface-dataset-card.md` names a "community
+license" for an evaluation set; `AUDIT.md` row 76 records the old contradiction as it stood on the audit day;
+`specs/13-licensing-scaffolding.md` and `docs/SCALING.md` §1.4 still plan a community and a commercial licence
+(plans, not statements to the public). No other page of the site states a licence that differs: checked by a
+search of `app`, `components`, `lib` and `public` on 2026-12-23.
+
+Checked on the branch: the unit tests (45 files, 831 passed, 1 skipped), the type check, the lint (no error; 218
+warnings, one above the count on `main`, an unused variable in `scripts/paper/url-liveness.ts` committed in Phase
+1 and left as it is so that the script that made the liveness figures stays as it ran) and a production build
+with the read-only database role. The built `/license`, `/terms` and homepage no longer contain
+"ER-Community".
+
+### 2.11 The nested order of the annotation sample (agent, on the owner's decision of 1b)
+
+- **The rule.** Two steps (`scripts/paper/annotation-lib.ts`, `nestedOrder`). Within each part of the sample, a
+  stratum's items keep the order of the draw, the j-th of its n items stands at (2j − 1)/(2n) on a line from 0
+  to 1, and the part's items are taken along that line; then the two parts are merged the same way. Positions
+  are compared as exact fractions; ties are broken by a hash of the seed, the name and the rank, which depends
+  on the design alone. The first p items of a part are the part's allocation scaled down to p by the Webster
+  (Sainte-Laguë) divisor rule, and the first m items of the file hold each part's share of m to the nearest item.
+- **Why two steps.** One line over all strata left the ratio of bulk to curated items up to 4.6 items off in a
+  prefix, because every stratum with a single item stands at 1/2 and most of those are curated. Merging the
+  parts in a second step brings that to under half an item. Measured over every prefix of the file: a part is
+  at most 0.47 items from its exact share, a stratum 1.87, a status value 4.48 (`sample-manifest.json`,
+  `order.maxDeviationFromProportional`; a unit test recomputes it).
+- **The same 850 items.** The draw was run again from the frozen export with the new numbering and compared
+  with the committed files: the same claims, texts, source lists and strata; only the item numbers changed
+  (`annotation-sample.ts --reorder` writes nothing otherwise). The checksums of the files as first drawn are
+  kept in the manifest (`order.sameItemsAs`). This replaces "the sample is not drawn again" of 2.2 with: the
+  items are fixed; they were numbered again once, before any label existed, and the script now refuses to draw
+  or number again once `labels.csv` holds a label.
+- **The labelled prefix is the sample.** `annotation-score.ts` takes the labelled rows from item 1 down as the
+  sample and weights an item by the claims of its stratum over the labelled items of that stratum. A gap (an
+  unlabelled row before the last labelled one, or a labelled row without its answer about the source) is
+  refused unless `--allow-incomplete`, and the report then says the rows are not the nested sample. The report
+  opens with the size of the sample, the strata it does not represent, and its margins.
+- **"The margin for that n."** The half-width of a 95 % interval for a share under the stratified design, with
+  the finite-population correction, if the share were 50 % in every stratum (the widest case) and if it were
+  90 %; for all items, each part, and each status value in a part (`planMargins`). No label enters it, so
+  `--check` prints it while labelling and `--plan n` for any size. The intervals reported with the results are
+  still the bootstrap intervals of 2.2. **The stopping point must be chosen from these design margins, never
+  from a score**: a size chosen after looking at results would bias them. "Scored once" (2.2) covers the rest:
+  labelling on after a score and scoring again is refused unless forced, and then flagged.
+- Undo: `git checkout` of the three files in `docs/paper/annotation/` at `b2d21ca` restores the first numbering
+  (the same items); the scoring script works on either.
 
 ## 3. Open items that are the owner's (carried)
 

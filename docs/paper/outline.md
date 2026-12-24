@@ -231,8 +231,11 @@ request rule are stated. (URL-A0 to URL-A4, URL-A-202, URL-A-403, URL-A-429, URL
 **V5. Do the labels hold, and do the sources support the claims? The annotation study** (220 words and T-validation).
 - Design: a stratified sample of the release, the two parts and their strata, the minimum per rare value; the
   instrument (`annotation/guidelines.md`); one annotator, the author, one pass, blind to the dataset's label, the
-  importer and the stratum; labels fixed before scoring. (sample sizes from `annotation/sample-manifest.json`; a
-  figure row is added for each number printed)
+  importer and the stratum; the items numbered in a nested order, so that the first n are a stratified sample
+  for every n; the annotator labelled the first n and stopped at a size chosen from the margins the design
+  allows, before any scoring; labels fixed before scoring. (the size of the draw and of the labelled sample from
+  `annotation/sample-manifest.json` and `annotation/results.json`; a figure row is added for each number
+  printed; the labelled n is `[PENDING: annotation]`)
 - Results: T-validation and the sentences that cite it are placeholders, `[PENDING: annotation]`, until the
   labels file exists: precision and recall per status value, for the bulk records (with and without the enriched
   claims) and for the curated trajectories; the share of claims whose listed source supports them; the share
@@ -286,7 +289,7 @@ download without registration. The NLM Dataset Catalog identifier. The live expl
 
 The repository and the tag that the paper's figures were made at (`v1.0-paper`, planned in Build 4); the scripts a
 reader needs (`scripts/paper/`: export, validator, figures, liveness, annotation); versions (PostgreSQL, Node,
-DuckDB); seeds and parameters. **Open: the repository has no licence file for the code** (§6).
+DuckDB); seeds and parameters. The code is under the MIT License (`LICENSE`; owner, 2026-12-23).
 
 ### 1.10 Funding, AI Declaration, and the statements kept out of the file (Build 2)
 
@@ -379,15 +382,11 @@ suggested it sits in an HTML comment beside the marker and is only a suggestion.
 
 ## 6. Open points found while outlining (owner)
 
-1. **The site's licence page contradicts the release.** `app/license/page.tsx` and `legal/LICENSE-community.md`
-   state "ER-Community-1.0": non-commercial use only, no bulk redistribution, no use for training models. The
-   Zenodo release is CC BY 4.0, and the journal allows no non-commercial terms on the data. The paper points to
-   Zenodo first, but a reader who follows the second pointer finds terms that contradict the Data Availability
-   statement. Recommended: change the page to say that the archived release is CC BY 4.0 before submission (a
-   site change, its own PR).
-2. **No licence for the code.** The repository has no `LICENSE` file. Code Availability must say how the code can
-   be accessed, and a reader can reuse it only under a licence. Recommended: choose one (MIT or Apache-2.0 are the
-   usual ones) and add the file before the tag `v1.0-paper`.
+1. **The site's licence page contradicted the release.** *Settled by the owner on 2026-12-23:* the page now
+   states CC BY 4.0, on the paper branch, live when that branch is merged and deployed (`decisions.md` 1b, 2.10).
+   Until then the public page still shows the old terms.
+2. **No licence for the code.** *Settled by the owner on 2026-12-23:* MIT; `LICENSE` is at the repository root
+   and Code Availability cites it (`decisions.md` 1b, 2.10).
 3. **The code is cited by a tag on GitHub, which is not an archive.** Recommended: archive the tagged code with a
    DOI (Zenodo can do it from a GitHub release) or add a code snapshot to the data record; either is a Zenodo
    action and needs his yes.

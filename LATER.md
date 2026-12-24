@@ -103,7 +103,7 @@ texts the import had cut to 80 characters (old text in `metadata.corrections`, b
 | `/topics` | tree counts now match the detail (phase 1); needs a reason to exist beside `/topics/[slug]` |
 | `/domains/[domain]` | duplicates `/topics`; titles are raw slugs |
 | `/statistics`, `/statistics/methods`, `/statistics/explorer` | no DB ties; nav collision with `/stats`; fetch failure loads forever |
-| `/datasets/snapshots` | empty; claims CC BY 4.0 against `/license` — fill or delete |
+| `/datasets/snapshots` | empty; fill or delete (its CC BY 4.0 line agrees with `/license` since 2026-12-23) |
 | `/retractions`, `/retraction-wall` | fold into `/retraction-explorer` (feed docs → footer; wall → a tab) |
 | `/labs/claim-diff` | empty unless enrichment ran |
 | the 33 taxonomies (`/history`, `/physics`, …) | 0 source URLs; badges mimic the axis — source them or keep them Lab (content backlog) |
@@ -195,7 +195,7 @@ the public claim and receipt pages out of the middleware matcher (they need no g
 unset; in private mode they would bypass it) or to serve those pages from another host.
 
 **What preparing the changes showed (2026-12-23).** Changes 2 to 7 are on the local branch `vercel/hobby-limits`
-(`0abc900`, from `main`; not pushed, no PR, nothing deployed); its file `docs/VERCEL-HOBBY-LIMITS.md` has the
+(`0abc900`, from `main`; pushed on 2026-12-23 on the owner's yes, no PR, nothing deployed); its file `docs/VERCEL-HOBBY-LIMITS.md` has the
 measurements. Three points correct the table above:
 
 - **Change 2 as written brings back the phase 6 navigation bug.** Built as a cached page, `/settling-curve`
@@ -211,6 +211,18 @@ measurements. Three points correct the table above:
 Still expensive after the branch, not changed: a vote page with its member rows is 436 kB, and there are about
 113,000; member pages (206 kB) are rendered per request because they read `?page=`; one view of a claim page in
 a browser sends 28 requests besides static files, 24 of them prefetches of navigation links.
+
+**Next risk: Fast Origin Transfer (owner, 2026-12-23: logged, no action now).** Hobby includes 10 GB a month of
+data between the CDN and functions, and the body of a function's response counts. Measured on the branch's
+local build (bytes uncompressed / gzip): a vote page with its member rows 436,366 / 29,525, about 113,000 such
+pages; a member page 205,789 / 18,116, rendered on every request; `/settling-curve` without `?t=` 3,736,757 /
+768,697, rendered on every request; a claim page 43,570 / 9,071. At the uncompressed size 10 GB is about 22,900
+first renders of a vote page, or 2,700 of `/settling-curve`, or 229,500 of a claim page; whether the allowance
+counts compressed or uncompressed bytes could not be checked without the account. When the account is back,
+read Usage → Fast Origin Transfer by path before anything else is decided. If it is the limit, the two cheap
+cuts are to close `/votes/` to crawlers in `robots.txt` or to take the member rows out of the vote page's first
+response (decision 4 of `docs/VERCEL-HOBBY-LIMITS.md` on the branch). The branch `vercel/hobby-limits` was
+pushed on 2026-12-23 on the owner's yes: no PR, nothing deployed.
 
 ## 5. Review findings, 2026-10-01 (not yet scheduled)
 
