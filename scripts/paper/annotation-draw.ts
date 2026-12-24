@@ -9,10 +9,14 @@
  * (reviewedBy is a name, not a script tag), and the claims shown as examples in the guidelines.
  * Within a stratum the claims are ordered by md5(id | seed) and the first n are taken, so the same export, seed and
  * options give the same sample.
+ *
+ * Allocation (owner, 2026-12-23): within each part proportional to the square root of the stratum size, at least
+ * `floor` items per stratum (or the whole stratum), and for each of the rare status values (RARE_AXES) at least
+ * `rareMin` items in the sample as a whole, or every claim that carries the value if there are fewer.
  */
 import * as path from "path";
 import { DuckDBInstance } from "@duckdb/node-api";
-import { allocate, type KeyRow } from "./annotation-lib";
+import { allocateParts, RARE_AXES, type GroupMinimum, type KeyRow } from "./annotation-lib";
 
 export type DrawOptions = {
   n: number;                      // items in all
@@ -20,6 +24,8 @@ export type DrawOptions = {
   seed: string;
   power: number;                  // allocation: 0 equal with a cap … 1 proportional (see allocate)
   floor: number;                  // at least this many per stratum (or the whole stratum if smaller)
+  rareMin: number;                // at least this many items of each rare status value (or all there are); 0 = no such minimum
+  rareScope: "sample" | "part";   // the minimum holds for the sample as a whole, or for each part on its own
   excludeIds: readonly string[];  // guideline examples
   includeHumanReviewed: boolean;
   maxSources: number;             // source URL columns in the annotator file
@@ -27,7 +33,7 @@ export type DrawOptions = {
 export type SampleRow = { item: number; claimId: string; claimDate: string; text: string; sources: string[]; sourcesTotal: number; pipeline: string };
 export type PlanRow = { frame: string; stratum: string; group: string; axis: string; size: number; n: number };
 export type Draw = {
-  sample: SampleRow[]; key: KeyRow[]; plan: PlanRow[];
+  sample: SampleRow[]; key: KeyRow[]; plan: PlanRow[]; rare: GroupMinimum[];
   frame: { claims: number; labelled: number; inFrame: number; curated: number; bulk: number };
   excluded: { noLabel: number; reviewedByPerson: number; guidelineExamples: number };
 };
@@ -70,12 +76,9 @@ export async function drawSample(dir: string, o: DrawOptions): Promise<Draw> {
 
   const cells = (await all(`SELECT frame, stratum, grp, axis, count(*) FROM frame GROUP BY ALL ORDER BY 1, 2`)).map(([frame, stratum, group, axis, size]) => ({ frame: String(frame), stratum: String(stratum), group: String(group), axis: String(axis), size: Number(size) }));
   const want: Record<string, number> = { curated: o.curated, bulk: o.n - o.curated };
-  const plan: PlanRow[] = [];
-  for (const frame of ["bulk", "curated"]) {
-    const mine = cells.filter((x) => x.frame === frame);
-    const got = allocate(mine.map((x) => ({ key: x.stratum, size: x.size })), want[frame], o.power, o.floor);
-    for (const x of mine) plan.push({ ...x, n: got.get(x.stratum) ?? 0 });
-  }
+  const group = (x: { frame: string; axis: string }) => (o.rareMin > 0 && RARE_AXES.includes(x.axis) ? (o.rareScope === "part" ? `${x.frame}: ${x.axis}` : x.axis) : null);
+  const got = allocateParts(cells.map((x) => ({ part: x.frame, key: x.stratum, size: x.size, group: group(x) })), want, o.power, o.floor, o.rareMin);
+  const plan: PlanRow[] = ["bulk", "curated"].flatMap((frame) => cells.filter((x) => x.frame === frame).map((x) => ({ ...x, n: got.n.get(x.stratum) ?? 0 })));
 
   await c.run(`CREATE TEMP TABLE alloc(stratum VARCHAR, n INTEGER, size INTEGER)`);
   const drawn = plan.filter((p) => p.n > 0);
@@ -101,8 +104,8 @@ export async function drawSample(dir: string, o: DrawOptions): Promise<Draw> {
     const [item, id, claimDate, text, pipeline, frame, stratum, stratumSize, stratumSample, axis, domain] = r;
     const mine = urls.get(String(id)) ?? [];
     sample.push({ item: Number(item), claimId: String(id), claimDate: String(claimDate ?? ""), text: String(text ?? "").replace(/\s+/g, " ").trim(), sources: mine.slice(0, o.maxSources), sourcesTotal: mine.length, pipeline: String(pipeline) });
-    key.push({ item: Number(item), claimId: String(id), frame: String(frame), stratum: String(stratum), stratumSize: Number(stratumSize), stratumSample: Number(stratumSample), modelLabel: String(axis), pipeline: String(pipeline), domain: String(domain) });
+    key.push({ item: Number(item), claimId: String(id), frame: String(frame), stratum: String(stratum), stratumSize: Number(stratumSize), stratumSample: Number(stratumSample), modelLabel: String(axis), pipeline: String(pipeline), domain: String(domain), sourcesTotal: mine.length });
   }
   const inFrame = cells.reduce((s, x) => s + x.size, 0);
-  return { sample, key, plan, frame: { claims, labelled, inFrame, curated: cells.filter((x) => x.frame === "curated").reduce((s, x) => s + x.size, 0), bulk: cells.filter((x) => x.frame === "bulk").reduce((s, x) => s + x.size, 0) }, excluded };
+  return { sample, key, plan, rare: got.groups, frame: { claims, labelled, inFrame, curated: cells.filter((x) => x.frame === "curated").reduce((s, x) => s + x.size, 0), bulk: cells.filter((x) => x.frame === "bulk").reduce((s, x) => s + x.size, 0) }, excluded };
 }

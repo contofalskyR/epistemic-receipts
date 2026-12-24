@@ -33,8 +33,11 @@ Rows that are **not** changes and should not be counted as transitions:
   ignored when deciding `trajectoryChange`.
 
 A subset of claims (`curatedTrajectory = true`) are **curated trajectories drafted with a large language model and
-linked to sources** in the project's seed scripts. Only rows whose `reviewedBy` names a person were reviewed by a
-person. The `humanReviewed` flag was also set by some scripts; use `reviewedBy`.
+linked to sources** in the project's seed scripts. Later status rows of some claims of bulk importers (most of
+them in `openalex_v1` and `openfda_labels_v1`) were drafted the same way, one script per claim; the folder
+`scripts/enrichments/` of the code repository names those claims, and the files do not mark them. Only rows whose
+`reviewedBy` names a person were reviewed by a person. The `humanReviewed` flag was also set by some scripts; use
+`reviewedBy`.
 
 ## Files
 
@@ -91,7 +94,10 @@ history <- read_parquet("status_history.parquet")
 history |> filter(!is.na(trajectoryChange)) |> count(toAxis)
 ```
 
-Order a claim's history by `seq`, then `occurredAt`, then `createdAt`; `seq` is null on a few legacy rows.
+Order a claim's history by `seq`, then `occurredAt`, then `createdAt`, rows without `seq` last: `rowKind` and
+`trajectoryChange` were derived in that order. `seq` is null on {{nulls.status_history.seq}} rows of
+{{figure.history.claimsWithUnnumberedRows}} claims, rows that were added after the claim's other rows were numbered.
+On a curated trajectory such a row can be dated between the numbered rows; read it by its date.
 
 ## Caveats
 
@@ -101,6 +107,18 @@ Order a claim's history by `seq`, then `occurredAt`, then `createdAt`; `seq` is 
   {{figure.claims.withoutHistory}} claims have no history row: {{figure.claims.withoutHistory.undated}} undated
   claims, and {{figure.claims.withoutHistory.dated}} dated claims that were ingested after history rows were last
   written.
+- A claim's label and its history are stored separately and can disagree. For
+  {{figure.claims.labelDiffersFromLatestRow}} claims `epistemicAxis` is not the `toAxis` of the latest dated row
+  (placeholder dates left out); {{figure.claims.labelDiffersFromLatestRow.curated}} of them are curated
+  trajectories, whose label is a "current status" field drafted alongside the list of status rows. The commonest
+  cases: a label of SETTLED on a history that ends REVERSED; two rows stored in swapped order (a date known only
+  to the year is stored as 1 January and sorts before a day of the same year, and BCE years are stored as CE
+  years); a last row that carries a placeholder date; a single RECORDED row under another label. For these claims
+  read the label and the history as two statements and check the sources. `trajectoryT1` and `trajectoryT2` are
+  computed from the history rows, not from the label; where two rows are stored in swapped order, the change that
+  `trajectoryChange` marks reads backwards (SETTLED to RECORDED).
+- A value corrected after ingest keeps a record of the change in `metadata` → `corrections` (batch, date, value
+  before, value after). A correction is never recorded as a new history row.
 - Dates before the common era are not represented. A claim about a BCE event carries that year as a CE year
   (an event of 7 BCE is dated 0007-…): {{figure.claims.bceYearStoredAsCe}} claims name a BC(E) year in their text
   that equals the year of `claimEmergedAt`, all among the curated trajectories. Their history rows are dated the

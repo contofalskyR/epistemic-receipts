@@ -9,8 +9,8 @@ import * as os from "os";
 import * as path from "path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
-  ADJUDICATION_COLUMNS, AXES, CANNOT_JUDGE, KEY_COLUMNS, allocate, analyse, bootstrap, cohenKappa, csvCell, disagreements, guardFormula, keyRecord, normaliseLabel,
-  plannedHalfWidth, readAdjudication, readAnnotations, readCsv, readKey, render, rng, score, toCsv, type Annotation, type KeyRow,
+  ADJUDICATION_COLUMNS, AXES, CANNOT_JUDGE, KEY_COLUMNS, RARE_AXES, adjudicationRows, allocate, allocateParts, analyse, bootstrap, cohenKappa, csvCell, disagreements, guardFormula,
+  keyRecord, normaliseLabel, normaliseSupport, plannedHalfWidth, readAdjudication, readAnnotations, readCsv, readKey, render, rng, score, toCsv, type Annotation, type KeyRow, type PartCell,
 } from "../../scripts/paper/annotation-lib";
 import { drawSample } from "../../scripts/paper/annotation-draw";
 
@@ -50,10 +50,66 @@ describe("allocate", () => {
     expect(() => allocate([{ key: "a", size: 30 }, { key: "b", size: 40 }], 10, 0, 8)).toThrow(/floor of 8 per cell needs 16/);
     expect(() => allocate([{ key: "a", size: 3 }, { key: "a", size: 4 }], 5)).toThrow(/duplicate/);
   });
+  it("lets a cell carry its own floor", () => {
+    const got = allocate([{ key: "rare", size: 50, floor: 12 }, { key: "small", size: 50 }, { key: "huge", size: 10000 }], 30, 1, 5);
+    expect(Object.fromEntries(got)).toEqual({ rare: 12, small: 5, huge: 13 });
+    expect(() => allocate([{ key: "rare", size: 50, floor: 28 }, { key: "huge", size: 10000 }], 30, 1, 5)).toThrow(/raised for some cells\) needs 33 items, more than n = 30/);
+  });
   it("gives the planning half-width of a stratified proportion", () => {
     expect(plannedHalfWidth([{ size: 1_000_000, n: 100 }])).toBeCloseTo(1.96 * Math.sqrt((0.09 / 100) * (1 - 100 / 1_000_000)), 10);
     expect(plannedHalfWidth([{ size: 7, n: 7 }])).toBe(0); // a stratum taken whole has no sampling error
     expect(plannedHalfWidth([{ size: 7, n: 0 }])).toBeNull();
+  });
+});
+
+describe("allocateParts", () => {
+  // Two parts with their own numbers of items; three rare values, one of them with fewer claims than the minimum.
+  const cells: PartCell[] = [
+    { part: "bulk", key: "b: x × SETTLED", size: 10000, group: null },
+    { part: "bulk", key: "b: x × CONTESTED", size: 100, group: "CONTESTED" },
+    { part: "bulk", key: "b: y × CONTESTED", size: 4, group: "CONTESTED" },
+    { part: "bulk", key: "b: x × ABANDONED", size: 7, group: "ABANDONED" },
+    { part: "curated", key: "c: s × SETTLED", size: 3000, group: null },
+    { part: "curated", key: "c: s × CONTESTED", size: 50, group: "CONTESTED" },
+    { part: "curated", key: "c: s × ABANDONED", size: 19, group: "ABANDONED" },
+    { part: "curated", key: "c: t × ABANDONED", size: 5, group: "ABANDONED" },
+    { part: "curated", key: "c: s × OPEN", size: 3, group: "OPEN" },
+  ];
+  it("without a group minimum it is the allocation of each part on its own", () => {
+    const got = allocateParts(cells, { bulk: 40, curated: 50 }, 0.5, 5, 0);
+    expect(Object.fromEntries(got.n)).toEqual({
+      "b: x × SETTLED": 26, "b: x × CONTESTED": 5, "b: y × CONTESTED": 4, "b: x × ABANDONED": 5,
+      "c: s × SETTLED": 32, "c: s × CONTESTED": 5, "c: s × ABANDONED": 5, "c: t × ABANDONED": 5, "c: s × OPEN": 3,
+    });
+    expect(got.groups.every((g) => g.required === 0 && g.floor === 5)).toBe(true);
+  });
+  it("raises the floor of a short group, the same in each of its cells, until the group has its minimum or all it has", () => {
+    // CONTESTED: 5 + 4 + 5 = 14 at the common floor; a floor of 13 gives 13 + 4 + 13 = 30.
+    // ABANDONED: 31 claims in all; 7 + 18 + 5 = 30 needs a floor of 18. OPEN: 3 claims, all taken.
+    const got = allocateParts(cells, { bulk: 40, curated: 50 }, 0.5, 5, 30);
+    expect(Object.fromEntries(got.n)).toEqual({
+      "b: x × SETTLED": 16, "b: x × CONTESTED": 13, "b: y × CONTESTED": 4, "b: x × ABANDONED": 7,
+      "c: s × SETTLED": 11, "c: s × CONTESTED": 13, "c: s × ABANDONED": 18, "c: t × ABANDONED": 5, "c: s × OPEN": 3,
+    });
+    expect(got.groups).toEqual([
+      { group: "ABANDONED", available: 31, required: 30, sampled: 30, floor: 18 },
+      { group: "CONTESTED", available: 154, required: 30, sampled: 30, floor: 13 },
+      { group: "OPEN", available: 3, required: 3, sampled: 3, floor: 5 },
+    ]);
+    expect(total(got.n)).toBe(90);
+    expect([...allocateParts(cells, { bulk: 40, curated: 50 }, 0.5, 5, 30).n]).toEqual([...got.n]);
+  });
+  it("a group can be one part's cells only, and a minimum the part cannot hold is refused", () => {
+    const perPart = cells.map((c) => ({ ...c, group: c.group === null ? null : `${c.part}: ${c.group}` }));
+    const got = allocateParts(perPart, { bulk: 60, curated: 80 }, 0.5, 5, 30);
+    expect(got.groups.find((g) => g.group === "bulk: CONTESTED")).toEqual({ group: "bulk: CONTESTED", available: 104, required: 30, sampled: 30, floor: 26 });
+    expect(got.groups.find((g) => g.group === "bulk: ABANDONED")).toMatchObject({ available: 7, required: 7, sampled: 7 });
+    expect(got.groups.find((g) => g.group === "curated: ABANDONED")).toMatchObject({ available: 24, required: 24, sampled: 24 });
+    expect(() => allocateParts(cells, { bulk: 40, curated: 30 }, 0.5, 5, 30)).toThrow(/more than n = 30/);
+    expect(() => allocateParts(cells, { bulk: 40 }, 0.5, 5, 30)).toThrow(/no number of items for part "curated"/);
+  });
+  it("names the rare status values the owner listed", () => {
+    expect([...RARE_AXES].sort()).toEqual(["ABANDONED", "CONTESTED", "OPEN", "REVERSED", "UNRESOLVABLE"]);
   });
 });
 
@@ -89,16 +145,28 @@ describe("CSV", () => {
     expect(normaliseLabel("TRUE")).toBeNull();
     expect(normaliseLabel("SETTLED?")).toBeNull();
   });
+  it("normalises the answer about the source and refuses the rest", () => {
+    expect(normaliseSupport(" Yes ")).toBe("YES");
+    expect(normaliseSupport("no")).toBe("NO");
+    expect(normaliseSupport("cannot open")).toBe("CANNOT_OPEN");
+    expect(normaliseSupport("Cannot-Open")).toBe("CANNOT_OPEN");
+    expect(normaliseSupport("")).toBe("");
+    expect(normaliseSupport(undefined)).toBe("");
+    expect(normaliseSupport("partly")).toBeNull();
+    expect(normaliseSupport("y")).toBeNull();
+  });
 });
 
 const key4: KeyRow[] = [
-  { item: 1, claimId: "syn-1", frame: "bulk", stratum: "bulk: courts × SETTLED", stratumSize: 100, stratumSample: 2, modelLabel: "SETTLED", pipeline: "p1", domain: "courts" },
-  { item: 2, claimId: "syn-2", frame: "bulk", stratum: "bulk: courts × SETTLED", stratumSize: 100, stratumSample: 2, modelLabel: "SETTLED", pipeline: "p1", domain: "courts" },
-  { item: 3, claimId: "syn-3", frame: "bulk", stratum: "bulk: courts × RECORDED", stratumSize: 10, stratumSample: 2, modelLabel: "RECORDED", pipeline: "p2", domain: "courts" },
-  { item: 4, claimId: "syn-4", frame: "bulk", stratum: "bulk: courts × RECORDED", stratumSize: 10, stratumSample: 2, modelLabel: "RECORDED", pipeline: "p2", domain: "courts" },
+  { item: 1, claimId: "syn-1", frame: "bulk", stratum: "bulk: courts × SETTLED", stratumSize: 100, stratumSample: 2, modelLabel: "SETTLED", pipeline: "p1", domain: "courts", sourcesTotal: 1 },
+  { item: 2, claimId: "syn-2", frame: "bulk", stratum: "bulk: courts × SETTLED", stratumSize: 100, stratumSample: 2, modelLabel: "SETTLED", pipeline: "p1", domain: "courts", sourcesTotal: 2 },
+  { item: 3, claimId: "syn-3", frame: "bulk", stratum: "bulk: courts × RECORDED", stratumSize: 10, stratumSample: 2, modelLabel: "RECORDED", pipeline: "p2", domain: "courts", sourcesTotal: 1 },
+  { item: 4, claimId: "syn-4", frame: "bulk", stratum: "bulk: courts × RECORDED", stratumSize: 10, stratumSample: 2, modelLabel: "RECORDED", pipeline: "p2", domain: "courts", sourcesTotal: 0 }, // syn-4 lists no source
 ];
-const labels = (xs: string[]) => new Map<string, Annotation>(xs.map((label, i) => [`syn-${i + 1}`, { label, notes: "" }]));
-const annotatorFile = (name: string, rows: [string, string][]) => write(name, toCsv(["item", "claim_id", "claim_text", "annotator_label", "notes"], rows.map(([id, label], i) => [i + 1, id, "synthetic text", label, ""]), true));
+// Unless a test says otherwise, an annotator answers "yes" about the source of syn-1 to syn-3 and leaves syn-4 (no source) empty.
+const labels = (xs: string[], supports = ["YES", "YES", "YES", ""]) => new Map<string, Annotation>(xs.map((label, i) => [`syn-${i + 1}`, { label, notes: "", supports: supports[i] }]));
+const annotatorFile = (name: string, rows: [string, string, string?][]) =>
+  write(name, toCsv(["item", "claim_id", "claim_text", "annotator_label", "source_supports", "notes"], rows.map(([id, label, supports], i) => [i + 1, id, "synthetic text", label, supports ?? (id === "syn-4" ? "" : "yes"), ""]), true));
 
 describe("key and annotator files", () => {
   it("round-trips the key and checks it", () => {
@@ -110,7 +178,21 @@ describe("key and annotator files", () => {
   });
   it("accepts a complete file in any row order and letter case", () => {
     const got = readAnnotations(annotatorFile("ok.csv", [["syn-3", "recorded"], ["syn-1", "Settled"], ["syn-4", "cannot judge"], ["syn-2", "REVERSED"]]), key4);
-    expect([...got].sort()).toEqual([["syn-1", { label: "SETTLED", notes: "" }], ["syn-2", { label: "REVERSED", notes: "" }], ["syn-3", { label: "RECORDED", notes: "" }], ["syn-4", { label: CANNOT_JUDGE, notes: "" }]]);
+    expect([...got].sort()).toEqual([
+      ["syn-1", { label: "SETTLED", notes: "", supports: "YES" }], ["syn-2", { label: "REVERSED", notes: "", supports: "YES" }],
+      ["syn-3", { label: "RECORDED", notes: "", supports: "YES" }], ["syn-4", { label: CANNOT_JUDGE, notes: "", supports: "" }],
+    ]);
+  });
+  it("reads the answer about the source, and keeps it empty where the item lists none", () => {
+    const got = readAnnotations(annotatorFile("support.csv", [["syn-1", "SETTLED", "No"], ["syn-2", "SETTLED", "cannot open"], ["syn-3", "RECORDED", "YES"], ["syn-4", "RECORDED", "Cannot open"]]), key4);
+    expect([...got.values()].map((x) => x.supports)).toEqual(["NO", "CANNOT_OPEN", "YES", ""]); // "cannot open" on an item without a source is no answer
+    const run = (rows: [string, string, string?][], allowIncomplete = false) => () => readAnnotations(annotatorFile("support-defect.csv", rows), key4, allowIncomplete);
+    const rest: [string, string, string?][] = [["syn-3", "RECORDED"], ["syn-4", "RECORDED"]];
+    expect(run([["syn-1", "SETTLED", "partly"], ["syn-2", "SETTLED"], ...rest])).toThrow(/1 source_supports value\(s\) outside the vocabulary \(row 2: "partly"\); allowed: yes, no, cannot open/);
+    expect(run([["syn-1", "SETTLED", ""], ["syn-2", "SETTLED"], ...rest])).toThrow(/1 item\(s\) with a source have no source_supports answer yet \(syn-1\)/);
+    expect(run([["syn-1", "SETTLED"], ["syn-2", "SETTLED"], ["syn-3", "RECORDED"], ["syn-4", "RECORDED", "yes"]])).toThrow(/says yes or no on 1 item\(s\) that list no source \(row 5: syn-4\)/);
+    expect(run([["syn-1", "SETTLED", ""], ["syn-2", "SETTLED"], ...rest], true)().get("syn-1")).toEqual({ label: "SETTLED", notes: "", supports: "" });
+    expect(() => readAnnotations(write("old-format.csv", toCsv(["claim_id", "annotator_label"], [["syn-1", "SETTLED"]])), key4)).toThrow(/must name the columns claim_id, annotator_label, source_supports/);
   });
   it("stops on every kind of defect and names it", () => {
     const run = (rows: [string, string][]) => () => readAnnotations(annotatorFile("defect.csv", rows), key4);
@@ -234,15 +316,17 @@ describe("adjudication and the analysis", () => {
     expect(text).not.toMatch(/Precision/);
   });
   it("reads a filled adjudication sheet and refuses a stale, partial or blank one", () => {
-    const good = sheet([[2, "syn-2", "SETTLED", "", "RECORDED", "", "recorded", ""], [4, "syn-4", "RECORDED", "", CANNOT_JUDGE, "", "CANNOT_JUDGE", ""]]);
-    expect([...readAdjudication(good, open)]).toEqual([["syn-2", "RECORDED"], ["syn-4", CANNOT_JUDGE]]);
-    expect(() => readAdjudication(sheet([[2, "syn-2", "SETTLED", "", "RECORDED", "", "RECORDED", ""]]), open)).toThrow(/1 disagreement\(s\) are not in the file/);
-    expect(() => readAdjudication(sheet([[2, "syn-2", "SETTLED", "", "REVERSED", "", "RECORDED", ""], [4, "syn-4", "RECORDED", "", CANNOT_JUDGE, "", "RECORDED", ""]]), open)).toThrow(/are not the annotators' current labels \(SETTLED \/ RECORDED\)/);
-    expect(() => readAdjudication(sheet([[2, "syn-2", "SETTLED", "", "RECORDED", "", "", ""], [4, "syn-4", "RECORDED", "", CANNOT_JUDGE, "", "RECORDED", ""]]), open)).toThrow(/adjudicated_label "" is blank/);
-    expect(() => readAdjudication(sheet([[1, "syn-1", "SETTLED", "", "SETTLED", "", "SETTLED", ""]]), open)).toThrow(/"syn-1" is not a current disagreement/);
+    // columns: item, claim_id, label_a, notes_a, label_b, notes_b, adjudicated_label, supports_a, supports_b, adjudicated_supports, notes
+    const two = (label2: string, label4: string, b2 = "RECORDED") => sheet([[2, "syn-2", "SETTLED", "", b2, "", label2, "yes", "yes", "yes", ""], [4, "syn-4", "RECORDED", "", CANNOT_JUDGE, "", label4, "", "", "", ""]]);
+    expect([...readAdjudication(two("recorded", "CANNOT_JUDGE"), open)]).toEqual([["syn-2", { label: "RECORDED", supports: "YES" }], ["syn-4", { label: CANNOT_JUDGE, supports: "" }]]);
+    expect(() => readAdjudication(sheet([[2, "syn-2", "SETTLED", "", "RECORDED", "", "RECORDED", "yes", "yes", "yes", ""]]), open)).toThrow(/1 disagreement\(s\) are not in the file/);
+    expect(() => readAdjudication(two("RECORDED", "RECORDED", "REVERSED"), open)).toThrow(/are not the annotators' current labels \(SETTLED \/ RECORDED\)/);
+    expect(() => readAdjudication(two("", "RECORDED"), open)).toThrow(/adjudicated_label "" is blank/);
+    expect(() => readAdjudication(sheet([[1, "syn-1", "SETTLED", "", "SETTLED", "", "SETTLED", "yes", "yes", "yes", ""]]), open)).toThrow(/"syn-1" is not a current disagreement/);
+    expect(adjudicationRows(open)).toEqual([[2, "syn-2", "SETTLED", "", "RECORDED", "", "", "yes", "yes", "yes", ""], [4, "syn-4", "RECORDED", "", CANNOT_JUDGE, "", "", "", "", "", ""]]);
   });
   it("uses the agreed label, or the adjudicated one, and leaves CANNOT_JUDGE out of the comparison", () => {
-    const study = analyse(key4, a, b, new Map([["syn-2", "RECORDED"], ["syn-4", CANNOT_JUDGE]]), 50);
+    const study = analyse(key4, a, b, new Map([["syn-2", { label: "RECORDED", supports: "YES" }], ["syn-4", { label: CANNOT_JUDGE, supports: "" }]]), 50);
     expect(study.adjudicated).toBe(true);
     const all = study.comparison.find((c) => c.set === "all")!;
     // final labels: syn-1 SETTLED, syn-2 RECORDED, syn-3 RECORDED, syn-4 left out. Weights: 50, 50, 10 (one judged item for 10 claims).
@@ -263,11 +347,70 @@ describe("adjudication and the analysis", () => {
   });
 });
 
+describe("does the source support the claim", () => {
+  // Both annotators give the dataset's label, so only the source answers differ.
+  // Stratum S (100 claims): syn-1, syn-2. Stratum R (10 claims): syn-3, and syn-4, which lists no source.
+  const same = ["SETTLED", "SETTLED", "RECORDED", "RECORDED"];
+  const a = labels(same, ["YES", "NO", "YES", ""]);
+  const b = labels(same, ["YES", "YES", "CANNOT_OPEN", ""]);
+  const open = disagreements(key4, a, b);
+  const sheet = (rows: (string | number)[][]) => write("adjudication-support.csv", toCsv(ADJUDICATION_COLUMNS, rows, true));
+
+  it("lists items that differ in the source answer only, with the agreed label filled in", () => {
+    expect(open.map((d) => [d.claimId, d.label, d.supports, d.supportsA, d.supportsB])).toEqual([["syn-2", false, true, "NO", "YES"], ["syn-3", false, true, "YES", "CANNOT_OPEN"]]);
+    expect(adjudicationRows(open)).toEqual([
+      [2, "syn-2", "SETTLED", "", "SETTLED", "", "SETTLED", "no", "yes", "", ""],
+      [3, "syn-3", "RECORDED", "", "RECORDED", "", "RECORDED", "yes", "cannot open", "", ""],
+    ]);
+  });
+  it("measures agreement on the items whose source both opened", () => {
+    const study = analyse(key4, a, b, null, 50);
+    // answered by both: syn-1, syn-2, syn-3. Both opened: syn-1 (yes / yes) and syn-2 (no / yes): raw agreement 1/2;
+    // A says yes on half, B on all: expected 0.5 · 1 + 0.5 · 0 = 0.5, so kappa is 0.
+    expect(study.support).toMatchObject({ withSource: 3, withoutSource: 1, rates: [] });
+    expect(study.support.agreement[0]).toMatchObject({ set: "all", answered: 3, bothOpened: 2, eitherCannotOpen: 1 });
+    expect(study.support.agreement[0].agreement).toBeCloseTo(0.5, 12);
+    expect(study.support.agreement[0].kappa).toBeCloseTo(0, 12);
+    expect(study.adjudicated).toBe(false);
+    const text = render(study);
+    expect(text).toContain("## 3. Does the linked source support the claim?");
+    expect(text).toContain("**Not computed.** 0 disagreement(s) have no adjudicated label yet, and 2 have no adjudicated answer about the source");
+    expect(text).toContain("**Shares not computed.**");
+  });
+  it("reads the settled answers and refuses a sheet that changes an agreed cell or leaves the open one blank", () => {
+    const rows = (s2: string, s3: string, label2 = "SETTLED") => sheet([[2, "syn-2", "SETTLED", "", "SETTLED", "", label2, "no", "yes", s2, ""], [3, "syn-3", "RECORDED", "", "RECORDED", "", "", "yes", "cannot open", s3, ""]]);
+    expect([...readAdjudication(rows("no", "Yes"), open)]).toEqual([["syn-2", { label: "SETTLED", supports: "NO" }], ["syn-3", { label: "RECORDED", supports: "YES" }]]);
+    expect(() => readAdjudication(rows("", "yes"), open)).toThrow(/adjudicated_supports "" is blank/);
+    expect(() => readAdjudication(rows("maybe", "yes"), open)).toThrow(/adjudicated_supports "maybe" is not yes, no or cannot open/);
+    expect(() => readAdjudication(rows("no", "yes", "REVERSED"), open)).toThrow(/the annotators agree on SETTLED; adjudicated_label must stay SETTLED or empty/);
+    expect(() => readAdjudication(sheet([[2, "syn-2", "SETTLED", "", "SETTLED", "", "", "yes", "yes", "no", ""], [3, "syn-3", "RECORDED", "", "RECORDED", "", "", "yes", "cannot open", "yes", ""]]), open)).toThrow(/the source answers in the file \(yes \/ yes\) are not the annotators' current answers \(no \/ yes\)/);
+  });
+  it("weights the share of supported claims to the release", () => {
+    // Final answers: syn-1 yes, syn-2 no (adjudicated), syn-3 yes (adjudicated), syn-4 none.
+    // Each item of S stands for 100 / 2 = 50 claims, each item of R for 10 / 2 = 5 (syn-4 is sampled, so it counts in the 2).
+    const study = analyse(key4, a, b, new Map([["syn-2", { label: "SETTLED", supports: "NO" }], ["syn-3", { label: "RECORDED", supports: "YES" }]]), 200);
+    const all = study.support.rates.find((r) => r.set === "all")!;
+    expect(all).toMatchObject({ answered: 3, cannotOpen: 0, opened: 3, supported: 2 });
+    expect(all.rate).toBeCloseTo(55 / 105, 12);
+    expect(all.rateUnweighted).toBeCloseTo(2 / 3, 12);
+    expect(all.cannotOpenShare).toBeCloseTo(0, 12);
+    // If the adjudicator finds the source of syn-3 cannot be opened: 50 of the 100 opened claims, and 5 of 105 not opened.
+    const closed = analyse(key4, a, b, new Map([["syn-2", { label: "SETTLED", supports: "NO" }], ["syn-3", { label: "RECORDED", supports: "CANNOT_OPEN" }]]), 200).support.rates[0];
+    expect(closed).toMatchObject({ answered: 3, cannotOpen: 1, opened: 2, supported: 1 });
+    expect(closed.rate).toBeCloseTo(0.5, 12);
+    expect(closed.cannotOpenShare).toBeCloseTo(5 / 105, 12);
+    const text = render(study);
+    expect(text).toContain("| All items | 3 | 0 | 0.0");
+    expect(text).toContain("Disagreements on the source: 2.");
+    expect(study.comparison[0].accuracy).toBeCloseTo(1, 12); // the labels were never in question
+  });
+});
+
 // ── From a synthetic export to a report ─────────────────────────────────────────
 
 describe.skipIf(!duckdb)("drawSample and the whole run, on a synthetic export", () => {
   let dir: string;
-  const base = { n: 120, curated: 40, seed: "test-seed", power: 0.5, floor: 3, excludeIds: [] as string[], includeHumanReviewed: false, maxSources: 3 };
+  const base = { n: 120, curated: 40, seed: "test-seed", power: 0.5, floor: 3, rareMin: 0, rareScope: "sample" as const, excludeIds: [] as string[], includeHumanReviewed: false, maxSources: 3 };
 
   beforeAll(async () => {
     dir = fs.mkdtempSync(path.join(tmp, "export-"));
@@ -312,6 +455,27 @@ describe.skipIf(!duckdb)("drawSample and the whole run, on a synthetic export", 
       expect(k.stratum).toBe(`${k.frame}: ${k.frame === "curated" ? k.pipeline : k.domain} × ${k.modelLabel}`);
     }
     expect(d.sample.some((s) => s.claimId === "syn-1801" || s.claimId === "syn-0003")).toBe(false); // reviewed by a person
+    for (const k of d.key) expect(k.sourcesTotal).toBe(d.sample.find((s) => s.claimId === k.claimId)!.sourcesTotal);
+  });
+
+  it("holds the minimum for each rare status value across the two parts", async () => {
+    const plain = await drawSample(dir, base);
+    const d = await drawSample(dir, { ...base, rareMin: 12 });
+    const sampled = (x: typeof d, axis: string) => x.key.filter((k) => k.modelLabel === axis).length;
+    expect(sampled(plain, "OPEN")).toBeLessThan(12); // the minimum is what raises it
+    expect(d.rare.map((g) => g.group)).toEqual(["CONTESTED", "OPEN", "REVERSED"]); // the rare values this export has
+    for (const g of d.rare) {
+      expect(g.required).toBe(Math.min(12, g.available));
+      expect(g.sampled).toBeGreaterThanOrEqual(g.required);
+      expect(sampled(d, g.group)).toBe(g.sampled);
+    }
+    expect(d.sample).toHaveLength(120);
+    expect(d.key.filter((k) => k.frame === "curated")).toHaveLength(40);
+    for (const p of d.plan) expect(p.n).toBeGreaterThanOrEqual(Math.min(3, p.size));
+    const perPart = await drawSample(dir, { ...base, rareMin: 8, rareScope: "part" });
+    expect(perPart.rare.map((g) => g.group)).toEqual(["bulk: CONTESTED", "bulk: REVERSED", "curated: CONTESTED", "curated: OPEN", "curated: REVERSED"]);
+    for (const g of perPart.rare) expect(g.sampled).toBeGreaterThanOrEqual(Math.min(8, g.available));
+    await expect(drawSample(dir, { ...base, rareMin: 25 })).rejects.toThrow(/part "curated" \(40 items\): .* more than n = 40; a minimum of 25 per group does not fit/);
   });
 
   it("is the same for the same seed, different for another, and keeps the guideline examples out", async () => {
@@ -346,15 +510,23 @@ describe.skipIf(!duckdb)("drawSample and the whole run, on a synthetic export", 
     const key = readKey(keyFile);
     expect(key).toEqual(d.key);
     // Annotators that copy the dataset's label: perfect agreement everywhere.
-    const copy = (name: string) => annotatorFile(name, key.map((k): [string, string] => [k.claimId, k.modelLabel]));
+    const linked = key.filter((k) => k.sourcesTotal > 0).length;
+    expect(linked).toBeGreaterThan(80);
+    expect(linked).toBeLessThan(120);
+    const copy = (name: string) => annotatorFile(name, key.map((k): [string, string, string] => [k.claimId, k.modelLabel, k.sourcesTotal ? "yes" : ""]));
     const same = analyse(key, readAnnotations(copy("synthetic-a0.csv"), key), readAnnotations(copy("synthetic-b0.csv"), key), null, 100, "t");
     expect(same.agreement[0].kappa).toBeCloseTo(1, 12);
     expect(same.adjudicated).toBe(true);
     for (const c of same.comparison) { expect(c.accuracy).toBeCloseTo(1, 12); for (const x of c.axes) if (x.modelItems) { expect(x.precision).toBeCloseTo(1, 12); expect(x.recall).toBeCloseTo(1, 12); } }
+    expect(same.support).toMatchObject({ withSource: linked, withoutSource: 120 - linked });
+    expect(same.support.rates[0]).toMatchObject({ set: "all", answered: linked, cannotOpen: 0, opened: linked, supported: linked, rate: 1, cannotOpenShare: 0 });
 
     // Made-up annotators that depart from the dataset's label at random, B more often than A.
     const next = rng("made-up annotators");
-    const noisy = (name: string, rate: number) => annotatorFile(name, key.map((k): [string, string] => [k.claimId, next() < rate ? (next() < 0.1 ? CANNOT_JUDGE : AXES[Math.floor(next() * AXES.length)]) : k.modelLabel]));
+    const answer = () => { const x = next(); return x < 0.8 ? "yes" : x < 0.92 ? "no" : "cannot open"; };
+    const noisy = (name: string, rate: number) => annotatorFile(name, key.map((k): [string, string, string] => [
+      k.claimId, next() < rate ? (next() < 0.1 ? CANNOT_JUDGE : AXES[Math.floor(next() * AXES.length)]) : k.modelLabel, k.sourcesTotal ? answer() : "",
+    ]));
     const a = readAnnotations(noisy("synthetic-a1.csv", 0.1), key), b = readAnnotations(noisy("synthetic-b1.csv", 0.2), key);
     const first = analyse(key, a, b, null, 200, "t");
     expect(first.adjudicated).toBe(false);
@@ -364,9 +536,18 @@ describe.skipIf(!duckdb)("drawSample and the whole run, on a synthetic export", 
     expect(first.agreement[0].kappaCi!.lo).toBeLessThanOrEqual(first.agreement[0].kappa!);
     expect(first.agreement[0].kappaCi!.hi).toBeGreaterThanOrEqual(first.agreement[0].kappa!);
     expect(first.agreement.map((r) => r.set)).toEqual(["all", "bulk", "curated"]);
+    expect(first.disagreements.some((x) => x.label)).toBe(true);
+    expect(first.disagreements.some((x) => x.supports)).toBe(true);
+    expect(first.support.agreement[0]).toMatchObject({ set: "all", answered: linked });
+    expect(first.support.agreement[0].bothOpened + first.support.agreement[0].eitherCannotOpen).toBe(linked);
+    expect(first.support.rates).toEqual([]);
 
     // The adjudication sheet, filled by taking annotator A's label, read back like a real one.
-    const sheet = write("synthetic-adjudication.csv", toCsv(ADJUDICATION_COLUMNS, first.disagreements.map((x) => [x.item, x.claimId, x.a, x.notesA, x.b, x.notesB, x.a, "synthetic"]), true));
+    const filled = adjudicationRows(first.disagreements).map((row, i) => {
+      const x = first.disagreements[i];
+      return row.map((cell, col) => (ADJUDICATION_COLUMNS[col] === "adjudicated_label" && x.label ? x.a : ADJUDICATION_COLUMNS[col] === "adjudicated_supports" && x.supports ? x.supportsA.toLowerCase().replace("_", " ") : ADJUDICATION_COLUMNS[col] === "notes" ? "synthetic" : cell));
+    });
+    const sheet = write("synthetic-adjudication.csv", toCsv(ADJUDICATION_COLUMNS, filled, true));
     const study = analyse(key, a, b, readAdjudication(sheet, first.disagreements), 200, "t");
     expect(study.adjudicated).toBe(true);
     const all = study.comparison.find((c) => c.set === "all")!;
@@ -382,5 +563,15 @@ describe.skipIf(!duckdb)("drawSample and the whole run, on a synthetic export", 
     expect(text).toContain("SYNTHETIC TEST DATA");
     expect(text).toContain("### Curated trajectories");
     expect(text).toContain("Counts, dataset label (rows) by human label (columns):");
+    const source = study.support.rates.find((r) => r.set === "all")!;
+    expect(source.answered).toBe(linked);
+    expect(source.opened + source.cannotOpen).toBe(linked);
+    expect(source.rate!).toBeGreaterThan(0.6);
+    expect(source.rate!).toBeLessThan(1);
+    expect(source.rateCi!.lo).toBeLessThanOrEqual(source.rate!);
+    expect(source.rateCi!.hi).toBeGreaterThanOrEqual(source.rate!);
+    expect(source.cannotOpenShare!).toBeGreaterThan(0);
+    expect(study.support.rates.slice(1).reduce((n, r) => n + r.answered, 0)).toBe(linked);
+    expect(text).toContain("Share supported, of the opened, % (95 % interval)");
   });
 });

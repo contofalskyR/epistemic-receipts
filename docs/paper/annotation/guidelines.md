@@ -1,17 +1,28 @@
 # Annotation guidelines: status labels
 
 <!-- DRAFT: agent. This is the study instrument and it is Robert's to settle. The definitions are quoted from the
-site; the decision rules and the examples are proposals. Four decisions are open (section 0) and should be made
-before anyone labels an item, because changing a rule afterwards means labelling again. -->
+site. Decisions D1 to D3 were made on 2026-12-23; D4, the wording of the rules and the examples are still proposals.
+Settle them before anyone labels an item, because changing a rule afterwards means labelling again. -->
 
-## 0. Open decisions (Robert)
+## 0. Decisions (for Robert; not part of the annotators' copy)
 
-| # | Decision | Proposed here | Why it matters |
+Give the annotators sections 1 to 6. This section names what the dataset's labels are, which they must not know.
+
+| # | Decision | Status | Why it matters |
 |---|---|---|---|
-| D1 | Where RECORDED ends and SETTLED begins for institutional records | Rule 2 below: a completed institutional act is SETTLED, a record that an item exists is RECORDED | The site's definition gives "a law is recorded in the parliamentary record" as an example of RECORDED, while the data label enacted laws SETTLED (`lib/corpus-completeness.ts`, BORN_SETTLED). Annotators need one rule or they will disagree with each other and with the data for reasons that are not errors. |
-| D2 | Status as of when | The status on the release snapshot date, so a repealed statute, a withdrawn drug or an overruled judgment is REVERSED | The data record repeal only where an importer supplies it. If annotators check, the SETTLED label on old statutes will often be judged wrong; if they do not, the study cannot see it. |
-| D3 | Whether annotators see the pipeline name | No (the sampler's default; `--show-pipeline` adds it) | The pipeline name nearly gives the label away for bulk records. |
-| D4 | What annotators may consult | The listed sources and the open web; not the Epistemic Receipts site, not the dataset | The site and the dataset show the label under test. |
+| D1 | Where RECORDED ends and SETTLED begins for institutional records: a completed institutional act is SETTLED, a record that an item exists is RECORDED (rule 2) | **Decided: yes** (Robert, 2026-12-23) | The site's definition gives "a law is recorded in the parliamentary record" as an example of RECORDED, while the data label enacted laws SETTLED (`lib/corpus-completeness.ts`, BORN_SETTLED). Annotators need one rule or they will disagree with each other and with the data for reasons that are not errors. |
+| D2 | Status as of when: the status on the release snapshot date, so a repealed statute, a withdrawn drug or an overruled judgment is REVERSED (rule 9) | **Decided: yes** (Robert, 2026-12-23) | The data record repeal only where an importer supplies it. See the note below the table. |
+| D3 | Whether annotators see the pipeline name: no (the sampler's default; `--show-pipeline` adds it) | **Decided: hidden** (Robert, 2026-12-23) | The pipeline name nearly gives the label away for bulk records. |
+| D4 | What annotators may consult: the listed sources and the open web; not the Epistemic Receipts site, not the dataset (section 2) | Proposed | The site and the dataset show the label under test. |
+| D5 | The second question, "does the listed source support the claim" (`source_supports`: yes / no / cannot open) | **Decided: add the column** (Robert, 2026-12-23). The rules for answering it (section 4, S1 to S5) are proposed | It measures the source links, which the status label does not. |
+
+**Expected under D2 (Robert, 2026-12-23).** Old statutes that the dataset labels SETTLED are expected to score low:
+many have since been repealed or replaced, an annotator who checks will answer REVERSED, and the dataset records a
+repeal only where the importer supplies one. A low agreement for SETTLED among old legislation is a finding about
+the dataset, to be reported as one. It is not a scoring error: do not change rule 9, the labels or the scoring when
+it shows.
+
+Also kept (Robert, 2026-12-23): claims already reviewed by a person stay outside the sampling frame.
 
 ## 1. What you do
 
@@ -26,12 +37,18 @@ You get a spreadsheet, `sample.csv`, with one claim per row:
 | `source_1` … `source_6` | Links to the sources the dataset gives for the claim |
 | `sources_total` | How many source links the claim has in all |
 | `annotator_label` | **You fill this in**: one of the eight labels in section 3 |
+| `source_supports` | **You fill this in** when the row lists a source: `yes`, `no` or `cannot open` (section 4, S1 to S5). Leave it empty when `sources_total` is 0 |
 | `notes` | Optional. Required when you answer CANNOT_JUDGE |
 
-For each row: read the claim, open its sources, decide which label describes the status of the claim **on the
-snapshot date of the release (to be written here when the sample is drawn: ____-__-__)**, and type the label.
-Spelling in upper or lower case is fine. Do not leave a row blank; if you cannot decide, answer CANNOT_JUDGE and
-say why.
+For each row you answer two questions.
+
+1. **Status.** Read the claim, open its sources, decide which label describes the status of the claim **on the
+   snapshot date of the release (to be written here when the sample is drawn: ____-__-__)**, and type the label.
+   Do not leave it blank; if you cannot decide, answer CANNOT_JUDGE and say why.
+2. **Source.** Do the listed sources support what the claim says? Answer `yes`, `no` or `cannot open`.
+
+The two answers are independent: a claim can be well supported by its source and REVERSED, or SETTLED with a link
+that leads nowhere. Spelling in upper or lower case is fine.
 
 ## 2. Rules of the study
 
@@ -42,8 +59,9 @@ say why.
 4. Aim for about three minutes an item. If the sources do not open and a short search does not settle it, answer
    CANNOT_JUDGE.
 5. Do not change, sort, add or delete rows or columns. Save as CSV.
-6. When both annotators are done, `scripts/paper/kappa.ts` lists the items on which the two labels differ. The two
-   annotators then agree one label for each of those (the adjudicated label) and record it in `adjudication.csv`.
+6. When both annotators are done, `scripts/paper/kappa.ts` lists the items on which the two labels or the two
+   source answers differ. The two annotators then agree one answer for each of those (the adjudicated answer) and
+   record it in `adjudication.csv`.
 
 ## 3. The labels
 
@@ -79,7 +97,11 @@ refuted, just no longer pursued. The lack of follow-up is itself a data point."
 **CANNOT_JUDGE.** Not a status. Use it when the sources do not open and a short search does not settle the
 status, or when the claim text cannot be understood. Always add a note.
 
-## 4. Decision rules (proposed)
+## 4. Decision rules
+
+Rule 2 and rule 9 are decided (D1, D2). The other rules are proposals.
+
+### The status label
 
 1. **Judge the status of what the claim records, in its own community of record** (a court, a legislature, a
    regulator, the expert literature). The label is not a verdict on whether the sentence is true. A row that reads
@@ -88,7 +110,7 @@ status, or when the claim text cannot be understood. Always add a note.
    enacted, a judgment that was issued, a vote whose result was certified, a marketing authorisation in force, an
    adopted standard or nomenclature. A record that only says an item exists is RECORDED: a published paper, an
    archive catalogue entry, a registry entry, an indicator value, a filing, a bill that was introduced.
-   (This is the convention of the data: `lib/corpus-completeness.ts`, BORN_SETTLED and BORN_RECORDED.)
+   An act that was later undone falls under rule 9.
 3. **A published paper is RECORDED** unless the sources show that its finding has become the accepted view
    (SETTLED), is actively disputed (CONTESTED) or has been retracted (REVERSED). How plausible the abstract sounds
    does not count.
@@ -103,6 +125,26 @@ status, or when the claim text cannot be understood. Always add a note.
    was a formal act, it is REVERSED.
 8. **When two labels seem to fit**, prefer the one backed by a formal act (REVERSED over CONTESTED, SETTLED over
    RECORDED), and write a note.
+9. **The status is the one on the snapshot date.** A claim describes an act at the time it was made; you judge
+   where it stands now. A statute that has been repealed, an approval that has been withdrawn, a judgment that has
+   been overruled is REVERSED (rule 4), whatever the claim text says about its adoption. Check whether the act
+   still stands when the sources or a short search can tell you; if they cannot, judge from what you have and
+   write a note.
+
+### The source question (`source_supports`)
+
+S1. **Judge the sources listed in the row**, `source_1` to `source_6`, and nothing else. What you find by
+    searching may inform the status label; it does not count here.
+S2. **yes**: at least one listed source that you opened states what the claim states: the act, finding or event,
+    with the names, dates and numbers the claim gives. Differences of wording do not matter. A source that is the
+    record itself (the catalogue entry, the roll-call page, the retraction notice) counts.
+S3. **no**: you opened at least one listed source, and none of those you opened supports the claim: it is about
+    something else, it contradicts the claim, or it is a general page (a home page, a search form) that does not
+    show the record. Note which links did not open, if any.
+S4. **cannot open**: no listed source could be read: a dead link, an error or refusal, a login or paywall that
+    hides the text that matters. If one source opens and settles the question, answer from it.
+S5. **Other languages**: machine translation is fine. If the row lists no source (`sources_total` is 0), leave the
+    cell empty.
 
 ## 5. Examples from the data (proposed; confirm or replace each)
 
@@ -133,8 +175,10 @@ Hand in your file under your own name (for example `annotator-a.csv`). Robert ru
 npx tsx scripts/paper/kappa.ts --a annotator-a.csv --b annotator-b.csv
 ```
 
-It checks both files against the key, reports the agreement between the two annotators (Cohen's κ) and writes
-`adjudication.csv` with the items on which the labels differ. After the two annotators have filled in
-`adjudicated_label` together, the same command with `--adjudicated docs/paper/annotation/adjudication.csv` reports
-how often the dataset's label matches the human label, for each status value, for the bulk records and for the
-curated trajectories.
+It checks both files against the key, reports the agreement between the two annotators (Cohen's κ) for the status
+label and for the source question, and writes `adjudication.csv` with the items on which either answer differs.
+A cell the two annotators agree on is already filled in; the empty `adjudicated_label` and `adjudicated_supports`
+cells are the ones to settle together. The same command with
+`--adjudicated docs/paper/annotation/adjudication.csv` then reports how often the dataset's label matches the human
+label, for each status value, and the share of claims whose listed source supports them, for the bulk records and
+for the curated trajectories.

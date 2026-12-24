@@ -173,18 +173,28 @@ describe.skipIf(!duckdb)("profileExport", () => {
       c.run(`COPY (SELECT * FROM (VALUES ${rows.join(", ")}) AS t(${cols})) TO '${path.join(dir, `${name}.parquet`)}' (FORMAT parquet)`);
     await write(
       "claims",
-      "id, text, epistemicAxis, claimEmergedAt, claimEmergedPrecision, domain, upstreamLicenceStatus, verificationStatus, claimType, reviewedBy, reviewConfidence, legacy_currentStatus, legacy_epistemicStatus, humanReviewed, metadata, ingestedBy",
+      "id, text, epistemicAxis, claimEmergedAt, claimEmergedPrecision, domain, upstreamLicenceStatus, verificationStatus, claimType, reviewedBy, reviewConfidence, legacy_currentStatus, legacy_epistemicStatus, humanReviewed, metadata, ingestedBy, curatedTrajectory",
       [
-        `('c1', 'A 1998 vote on a bust of Caesar, who died in 44 BCE.', 'SETTLED', TIMESTAMP '1998-09-09', 'DAY', 'courts', 'open', 'VERIFIED', 'EMPIRICAL', 'robert', 'HIGH', 'HARD_FACT', NULL, true, '{"dataset": "a", "doi": "10.1/x"}', 'p1')`,
-        `('c2', 'Jupiter and Saturn met three times during 7 BCE.', 'SETTLED', TIMESTAMP '0007-05-27', 'YEAR', 'courts', 'open', NULL, 'EMPIRICAL', 'p1_auto', NULL, 'HARD_FACT', 'approved', true, '{"dataset": "a"}', 'p1')`,
-        `('c3', 'An undated record.', 'RECORDED', NULL, NULL, 'medicine_health', 'nc', 'VERIFIED', 'INSTITUTIONAL', NULL, NULL, 'HARD_FACT', NULL, false, NULL, 'p2')`,
-        `('c4', 'A ruling of 2026.', NULL, TIMESTAMP '2026-11-17', 'DAY', 'courts', 'open', 'VERIFIED', 'EMPIRICAL', NULL, NULL, 'HARD_FACT', NULL, false, '[1, 2]', 'p2')`,
+        `('c1', 'A 1998 vote on a bust of Caesar, who died in 44 BCE.', 'SETTLED', TIMESTAMP '1998-09-09', 'DAY', 'courts', 'open', 'VERIFIED', 'EMPIRICAL', 'robert', 'HIGH', 'HARD_FACT', NULL, true, '{"dataset": "a", "doi": "10.1/x"}', 'p1', false)`,
+        `('c2', 'Jupiter and Saturn met three times during 7 BCE.', 'SETTLED', TIMESTAMP '0007-05-27', 'YEAR', 'courts', 'open', NULL, 'EMPIRICAL', 'p1_auto', NULL, 'HARD_FACT', 'approved', true, '{"dataset": "a"}', 'p1', true)`,
+        `('c3', 'An undated record.', 'RECORDED', NULL, NULL, 'medicine_health', 'nc', 'VERIFIED', 'INSTITUTIONAL', NULL, NULL, 'HARD_FACT', NULL, false, NULL, 'p2', false)`,
+        `('c4', 'A ruling of 2026.', NULL, TIMESTAMP '2026-11-17', 'DAY', 'courts', 'open', 'VERIFIED', 'EMPIRICAL', NULL, NULL, 'HARD_FACT', NULL, false, '[1, 2]', 'p2', false)`,
+        // c5 to c7: the label against the latest row of the claim's own history
+        `('c5', 'A curated claim labelled SETTLED whose history ends REVERSED.', 'SETTLED', TIMESTAMP '2001-01-01', 'DAY', 'courts', 'open', 'VERIFIED', 'EMPIRICAL', NULL, NULL, 'HARD_FACT', NULL, false, NULL, 'p1', true)`,
+        `('c6', 'A paper labelled RECORDED with a later row on the same date.', 'RECORDED', TIMESTAMP '2002-01-01', 'YEAR', 'courts', 'open', 'VERIFIED', 'EMPIRICAL', NULL, NULL, 'HARD_FACT', NULL, false, NULL, 'p1', false)`,
+        `('c7', 'A claim whose only later row has a placeholder date.', 'SETTLED', TIMESTAMP '1990-01-01', 'DAY', 'courts', 'open', 'VERIFIED', 'EMPIRICAL', NULL, NULL, 'HARD_FACT', NULL, false, NULL, 'p1', false)`,
       ],
     );
-    await write("status_history", "claimId, fromAxis, toAxis, datePrecision, community, rowKind, trajectoryChange, placeholderDate", [
-      `('c1', NULL, 'RECORDED', 'DAY', 'INSTITUTIONAL', 'first', NULL, false)`,
-      `('c1', 'RECORDED', 'SETTLED', 'DAY', 'INSTITUTIONAL', 'row_sourced', 't1', false)`,
-      `('c2', NULL, 'SETTLED', 'YEAR', 'JUDICIAL', 'first', NULL, true)`,
+    await write("status_history", "claimId, fromAxis, toAxis, datePrecision, community, rowKind, trajectoryChange, placeholderDate, seq, occurredAt, createdAt", [
+      `('c1', NULL, 'RECORDED', 'DAY', 'INSTITUTIONAL', 'first', NULL, false, 1, TIMESTAMP '1998-09-09', TIMESTAMP '2026-06-01')`,
+      `('c1', 'RECORDED', 'SETTLED', 'DAY', 'INSTITUTIONAL', 'row_sourced', 't1', false, 2, TIMESTAMP '1999-03-01', TIMESTAMP '2026-06-01')`,
+      `('c2', NULL, 'SETTLED', 'YEAR', 'JUDICIAL', 'first', NULL, true, 1, TIMESTAMP '1970-01-01', TIMESTAMP '2026-06-01')`, // a placeholder row only: no latest dated row
+      `('c5', NULL, 'RECORDED', 'DAY', 'INSTITUTIONAL', 'first', NULL, false, 1, TIMESTAMP '2001-01-01', TIMESTAMP '2026-06-01')`,
+      `('c5', 'RECORDED', 'REVERSED', 'DAY', 'INSTITUTIONAL', 'row_sourced', NULL, false, 2, TIMESTAMP '2005-01-01', TIMESTAMP '2026-06-01')`, // label SETTLED
+      `('c6', NULL, 'RECORDED', 'YEAR', 'INSTITUTIONAL', 'first', NULL, false, 1, TIMESTAMP '2002-01-01', TIMESTAMP '2026-06-01')`,
+      `('c6', 'RECORDED', 'SETTLED', 'YEAR', 'INSTITUTIONAL', 'row_sourced', NULL, false, NULL, TIMESTAMP '2002-01-01', TIMESTAMP '2026-08-01')`, // same date, no seq: the row with a fromAxis is the later one
+      `('c7', NULL, 'SETTLED', 'DAY', 'INSTITUTIONAL', 'first', NULL, false, 1, TIMESTAMP '1990-01-01', TIMESTAMP '2026-06-01')`,
+      `('c7', 'SETTLED', 'REVERSED', 'DAY', 'INSTITUTIONAL', 'other', NULL, true, 2, TIMESTAMP '2999-01-01', TIMESTAMP '2026-06-01')`, // placeholder date: left out
     ]);
     await write("sources", "id, methodologyType", [`('s1', 'primary')`, `('s2', 'primary')`, `('s3', 'guideline')`, `('s4', 'secondary')`]);
     await write("edges", "id, type, evidenceType", [`('e1', 'FOR', 'EVIDENTIARY')`, `('e2', 'CITES', 'PROCEDURAL')`]);
@@ -204,13 +214,14 @@ describe.skipIf(!duckdb)("profileExport", () => {
 
   it("counts rows, nulls, true booleans and the values of categorical columns", () => {
     const t = counted.tables;
-    expect(t.claims.rows).toBe(4);
-    expect(t.claims.nulls).toMatchObject({ id: 0, epistemicAxis: 1, claimEmergedAt: 1, verificationStatus: 1, reviewedBy: 2, metadata: 1 });
-    expect(t.claims.true).toEqual({ humanReviewed: 2 });
-    expect(Object.entries(t.claims.values.epistemicAxis)).toEqual([["SETTLED", 2], ["RECORDED", 1]]); // most frequent first, nulls not a value
+    expect(t.claims.rows).toBe(7);
+    expect(t.claims.nulls).toMatchObject({ id: 0, epistemicAxis: 1, claimEmergedAt: 1, verificationStatus: 1, reviewedBy: 5, metadata: 4 });
+    expect(t.claims.true).toEqual({ humanReviewed: 2, curatedTrajectory: 2 });
+    expect(Object.entries(t.claims.values.epistemicAxis)).toEqual([["SETTLED", 4], ["RECORDED", 2]]); // most frequent first, nulls not a value
     expect(t.claims.values.reviewedBy).toEqual({ p1_auto: 1, robert: 1 });
-    expect(t.status_history.rows).toBe(3);
-    expect(t.status_history.true).toEqual({ placeholderDate: 1 });
+    expect(t.status_history.rows).toBe(9);
+    expect(t.status_history.nulls.seq).toBe(1);
+    expect(t.status_history.true).toEqual({ placeholderDate: 2 });
     expect(t.status_history.values.trajectoryChange).toEqual({ t1: 1 });
     expect(t.pipelines.rows).toBe(2);
   });
@@ -221,6 +232,9 @@ describe.skipIf(!duckdb)("profileExport", () => {
       "claims.withoutHistory.undated": 1,
       "claims.withoutHistory.dated": 1,
       "claims.bceYearStoredAsCe": 1, // c2: "7 BCE" dated 0007; c1 names 44 BCE but is dated 1998
+      "claims.labelDiffersFromLatestRow": 2, // c5 and c6; not c1 (label = last row), c2 and c7 (placeholder rows left out), c4 (no label)
+      "claims.labelDiffersFromLatestRow.curated": 1, // c5
+      "history.claimsWithUnnumberedRows": 1, // c6
       "claims.humanReviewed.scriptTag": 1,
       "relations.rows": 5,
       "relations.types": 3,
@@ -236,7 +250,7 @@ describe.skipIf(!duckdb)("profileExport", () => {
 
   it("renders a document from the count and gives the same count twice", async () => {
     expect(renderTemplate("{{rows.claims}} claims from {{rows.pipelines}} pipelines; {{nulls.claims.epistemicAxis}} unlabelled; {{values.claims.domain}}", counted, "t"))
-      .toBe("4 claims from 2 pipelines; 1 unlabelled; courts, medicine_health");
+      .toBe("7 claims from 2 pipelines; 1 unlabelled; courts, medicine_health");
     const c = await (await duckdb!.DuckDBInstance.create(":memory:")).connect();
     expect(stable(await profileExport(c, dir))).toBe(stable(counted));
   });

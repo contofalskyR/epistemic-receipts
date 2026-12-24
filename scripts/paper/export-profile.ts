@@ -41,6 +41,14 @@ const METADATA_KEYS = 40;
 
 const BOTH_RELATIONS = `(SELECT * FROM claim_relations UNION ALL SELECT * FROM claim_relations_context)`;
 
+/**
+ * The latest row of each claim's history, by date. Rows with a placeholder date are left out; on one date a row that
+ * carries a fromAxis is later than a first row, then the higher seq. One row per claim: (claimId, toAxis).
+ */
+export const LATEST_ROW_BY_DATE = `(SELECT claimId, toAxis FROM (SELECT claimId, toAxis, row_number() OVER (PARTITION BY claimId ORDER BY occurredAt DESC, (fromAxis IS NOT NULL) DESC, seq DESC NULLS LAST, createdAt DESC) AS rn FROM status_history WHERE NOT placeholderDate) WHERE rn = 1)`;
+/** FROM … WHERE for the claims (alias c) whose label is not the toAxis of that row. release-figures.ts counts REC-18 with it. */
+export const LABEL_DIFFERS = `claims c JOIN ${LATEST_ROW_BY_DATE} d ON d.claimId = c.id WHERE c.epistemicAxis IS NOT NULL AND c.epistemicAxis <> d.toAxis`;
+
 /** Named counts that span columns or files. Each query returns one number. */
 const FIGURES: Record<string, string> = {
   // A claim has no history row when it has no date, or was written after the last run of the script that writes first rows.
@@ -50,6 +58,11 @@ const FIGURES: Record<string, string> = {
   // The database holds no BC timestamps: a claim about a BCE event carries that year as a CE year ("7 BCE" → 0007).
   // Counted where the text names a BC(E) year equal to the stored year.
   "claims.bceYearStoredAsCe": `SELECT count(*) FROM claims WHERE list_contains(regexp_extract_all(text, '(\\d{1,4})\\s*(?:BCE|BC)\\b', 1), CAST(year(claimEmergedAt) AS VARCHAR))`,
+  // The label is a stored copy of the last history row and can disagree with it (README_DATA.md, Caveats).
+  "claims.labelDiffersFromLatestRow": `SELECT count(*) FROM ${LABEL_DIFFERS}`,
+  "claims.labelDiffersFromLatestRow.curated": `SELECT count(*) FROM ${LABEL_DIFFERS} AND c.curatedTrajectory`,
+  // History rows without a sequence number, and the claims that have one.
+  "history.claimsWithUnnumberedRows": `SELECT count(DISTINCT claimId) FROM status_history WHERE seq IS NULL`,
   // humanReviewed = true where the reviewer is a script tag (…_auto), not a person.
   "claims.humanReviewed.scriptTag": `SELECT count(*) FROM claims WHERE humanReviewed AND suffix(reviewedBy, '_auto')`,
   "relations.rows": `SELECT count(*) FROM ${BOTH_RELATIONS}`,

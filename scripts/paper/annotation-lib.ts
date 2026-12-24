@@ -13,14 +13,20 @@ export const AXES = ["RECORDED", "SETTLED", "CONTESTED", "OPEN", "UNRESOLVABLE",
 export const CANNOT_JUDGE = "CANNOT_JUDGE";
 export const LABELS: readonly string[] = [...AXES, CANNOT_JUDGE];
 const isAxis = (l: string) => (AXES as readonly string[]).includes(l);
+/** The status values with few claims: the sample holds a minimum number of each (annotation-draw.ts). */
+export const RARE_AXES: readonly string[] = ["CONTESTED", "REVERSED", "OPEN", "ABANDONED", "UNRESOLVABLE"];
+/** The second question put to the annotators: does the linked source support the claim text? */
+export const SUPPORT = ["YES", "NO", "CANNOT_OPEN"] as const;
+const opened = (s: string) => s === "YES" || s === "NO";
 
 // ── Allocation ────────────────────────────────────────────────────────────────
 
-export type Cell = { key: string; size: number };
+export type Cell = { key: string; size: number; floor?: number };
 
 /**
  * How many items to draw from each cell. Every cell gets min(size, floor) at least and its size at most; between
- * those bounds the allocation is proportional to size^power, scaled so the total is n.
+ * those bounds the allocation is proportional to size^power, scaled so the total is n. A cell may carry its own
+ * floor in place of the common one.
  *   power 0  equal allocation with a cap: small cells are taken whole, the rest share what is left equally
  *   power 1  proportional to cell size
  * Deterministic: the same cells and arguments give the same allocation.
@@ -31,10 +37,11 @@ export function allocate(cells: readonly Cell[], n: number, power = 0, floor = 0
   if (!Number.isInteger(floor) || floor < 0) throw new Error(`floor must be a whole number, got ${floor}`);
   if (new Set(cells.map((c) => c.key)).size !== cells.length) throw new Error("allocate: duplicate cell key");
   for (const c of cells) if (!Number.isInteger(c.size) || c.size < 1) throw new Error(`allocate: cell ${c.key} has size ${c.size}`);
+  for (const c of cells) if (c.floor !== undefined && (!Number.isInteger(c.floor) || c.floor < 0)) throw new Error(`allocate: cell ${c.key} has floor ${c.floor}`);
   const sum = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
   if (n >= sum(cells.map((c) => c.size))) return new Map(cells.map((c) => [c.key, c.size]));
-  const lo = cells.map((c) => Math.min(c.size, floor));
-  if (sum(lo) > n) throw new Error(`a floor of ${floor} per cell needs ${sum(lo)} items, more than n = ${n}`);
+  const lo = cells.map((c) => Math.min(c.size, c.floor ?? floor));
+  if (sum(lo) > n) throw new Error(`${cells.some((c) => c.floor !== undefined && c.floor !== floor) ? "the floors (a common floor of " + floor + ", raised for some cells)" : `a floor of ${floor} per cell`} needs ${sum(lo)} items, more than n = ${n}`);
   const share = cells.map((c) => Math.pow(c.size, power));
   const at = (lambda: number) => cells.map((c, i) => Math.min(c.size, Math.max(lo[i], lambda * share[i])));
   let a = 0, b = 1;
@@ -48,6 +55,51 @@ export function allocate(cells: readonly Cell[], n: number, power = 0, floor = 0
   for (let pass = 0; left > 0 && pass < 2; pass++) for (const i of order) { if (left > 0 && out[i] < cells[i].size) { out[i]++; left--; } }
   if (left !== 0 || sum(out) !== n) throw new Error(`allocate: could not reach n = ${n} (got ${sum(out)})`);
   return new Map(cells.map((c, i) => [c.key, out[i]]));
+}
+
+export type PartCell = { part: string; key: string; size: number; group: string | null };
+export type GroupMinimum = { group: string; available: number; required: number; sampled: number; floor: number };
+
+/**
+ * Allocation over several parts of a sample, each with its own number of items, with a minimum for groups of cells
+ * that can run across the parts ("at least 30 items labelled CONTESTED, or all there are").
+ * Each part is allocated on its own (allocate). Where a group has fewer items than min(groupMin, claims in the
+ * group), the floor of that group's cells is raised one item at a time, the same floor in every cell of the group,
+ * until the group reaches its minimum. Within a part, what those cells gain comes from the cells above their floor.
+ */
+export function allocateParts(cells: readonly PartCell[], budgets: Readonly<Record<string, number>>, power: number, floor: number, groupMin: number): { n: Map<string, number>; groups: GroupMinimum[] } {
+  if (!Number.isInteger(groupMin) || groupMin < 0) throw new Error(`the group minimum must be a whole number, got ${groupMin}`);
+  if (new Set(cells.map((c) => c.key)).size !== cells.length) throw new Error("allocateParts: duplicate cell key");
+  const parts = [...new Set(cells.map((c) => c.part))].sort();
+  for (const p of parts) if (!Number.isInteger(budgets[p])) throw new Error(`allocateParts: no number of items for part "${p}"`);
+  const names = [...new Set(cells.flatMap((c) => (c.group === null ? [] : [c.group])))].sort();
+  const floors = new Map(names.map((g) => [g, floor]));
+  const run = () => {
+    const out = new Map<string, number>();
+    for (const p of parts) {
+      const mine = cells.filter((c) => c.part === p).map((c) => ({ key: c.key, size: c.size, floor: c.group === null ? floor : floors.get(c.group)! }));
+      let got: Map<string, number>;
+      try { got = allocate(mine, budgets[p], power, floor); } catch (e) {
+        throw new Error(`part "${p}" (${budgets[p]} items): ${e instanceof Error ? e.message : e}${groupMin > 0 ? `; a minimum of ${groupMin} per group does not fit, give the part more items or lower the minimum` : ""}`);
+      }
+      for (const [k, v] of got) out.set(k, v);
+    }
+    return out;
+  };
+  const state = (n: Map<string, number>): GroupMinimum[] => names.map((group) => {
+    const mine = cells.filter((c) => c.group === group);
+    const available = mine.reduce((s, c) => s + c.size, 0);
+    return { group, available, required: Math.min(groupMin, available), sampled: mine.reduce((s, c) => s + n.get(c.key)!, 0), floor: floors.get(group)! };
+  });
+  let n = run();
+  // A floor never has to pass groupMin: at that floor every cell gives groupMin items or all it has.
+  for (let round = 0; round <= names.length * (groupMin + 1); round++) {
+    const short = state(n).filter((g) => g.sampled < g.required);
+    if (!short.length) return { n, groups: state(n) };
+    for (const g of short) floors.set(g.group, g.floor + 1);
+    n = run();
+  }
+  throw new Error("allocateParts: the group minimum could not be reached");
 }
 
 /** Half-width of a 95 % interval for a stratified proportion, if the proportion were p in every stratum. A planning figure. */
@@ -87,14 +139,14 @@ export const sha256 = (file: string) => crypto.createHash("sha256").update(fs.re
 
 // ── Key and annotator files ───────────────────────────────────────────────────
 
-export type KeyRow = { item: number; claimId: string; frame: string; stratum: string; stratumSize: number; stratumSample: number; modelLabel: string; pipeline: string; domain: string };
-export const KEY_COLUMNS = ["item", "claim_id", "frame", "stratum", "stratum_size", "stratum_sample", "model_label", "pipeline", "domain"] as const;
-export const keyRecord = (k: KeyRow) => [k.item, k.claimId, k.frame, k.stratum, k.stratumSize, k.stratumSample, k.modelLabel, k.pipeline, k.domain];
+export type KeyRow = { item: number; claimId: string; frame: string; stratum: string; stratumSize: number; stratumSample: number; modelLabel: string; pipeline: string; domain: string; sourcesTotal: number };
+export const KEY_COLUMNS = ["item", "claim_id", "frame", "stratum", "stratum_size", "stratum_sample", "model_label", "pipeline", "domain", "sources_total"] as const;
+export const keyRecord = (k: KeyRow) => [k.item, k.claimId, k.frame, k.stratum, k.stratumSize, k.stratumSample, k.modelLabel, k.pipeline, k.domain, k.sourcesTotal];
 
 export function readKey(file: string): KeyRow[] {
   const rows = readCsv(file, KEY_COLUMNS).map((r) => ({
     item: Number(r.item), claimId: r.claim_id, frame: r.frame, stratum: r.stratum, stratumSize: Number(r.stratum_size), stratumSample: Number(r.stratum_sample),
-    modelLabel: r.model_label, pipeline: r.pipeline, domain: r.domain,
+    modelLabel: r.model_label, pipeline: r.pipeline, domain: r.domain, sourcesTotal: Number(r.sources_total),
   }));
   const problems: string[] = [];
   if (!rows.length) problems.push("no rows");
@@ -104,6 +156,7 @@ export function readKey(file: string): KeyRow[] {
     perStratum.set(r.stratum, (perStratum.get(r.stratum) ?? 0) + 1);
     if (!r.claimId) problems.push(`item ${r.item}: no claim id`);
     if (!isAxis(r.modelLabel)) problems.push(`item ${r.item}: model_label "${r.modelLabel}" is not a status value`);
+    if (!(Number.isInteger(r.sourcesTotal) && r.sourcesTotal >= 0)) problems.push(`item ${r.item}: sources_total is not a count`);
     if (!(Number.isInteger(r.stratumSize) && Number.isInteger(r.stratumSample) && r.stratumSample >= 1 && r.stratumSize >= r.stratumSample)) problems.push(`item ${r.item}: stratum sizes ${r.stratumSize} / ${r.stratumSample}`);
   }
   for (const r of rows) if (perStratum.get(r.stratum) !== r.stratumSample) { problems.push(`stratum "${r.stratum}": ${perStratum.get(r.stratum)} rows, stratum_sample says ${r.stratumSample}`); break; }
@@ -118,35 +171,54 @@ export function normaliseLabel(raw: string | undefined): string | null {
   return LABELS.includes(s) ? s : null;
 }
 
-export type Annotation = { label: string; notes: string };
+/** "yes" → YES, "cannot open" → CANNOT_OPEN, blank → "", anything else → null. */
+export function normaliseSupport(raw: string | undefined): string | null {
+  const s = (raw ?? "").trim().toUpperCase().replace(/[\s-]+/g, "_");
+  if (s === "") return "";
+  return (SUPPORT as readonly string[]).includes(s) ? s : null;
+}
+
+/** `supports` is YES, NO or CANNOT_OPEN, and "" where the item lists no source (or the answer is still missing). */
+export type Annotation = { label: string; notes: string; supports: string };
 
 /**
- * One annotator's file: columns claim_id and annotator_label (notes is optional; other columns are ignored).
- * It must hold every item of the key once and nothing else, with a valid label on every row. Any problem stops the run;
- * `allowIncomplete` lets blank labels through (they are left out of every count).
+ * One annotator's file: columns claim_id, annotator_label and source_supports (notes is optional; other columns are
+ * ignored). It must hold every item of the key once and nothing else, with a valid label on every row and, on every
+ * row that lists a source, an answer to "does the source support the claim" (yes / no / cannot open). A row without
+ * a source keeps that cell empty. Any problem stops the run; `allowIncomplete` lets blank labels and blank answers
+ * through (a row without a label is left out of every count, a blank answer out of the source counts).
  */
 export function readAnnotations(file: string, key: readonly KeyRow[], allowIncomplete = false): Map<string, Annotation> {
-  const rows = readCsv(file, ["claim_id", "annotator_label"]);
-  const known = new Set(key.map((k) => k.claimId));
+  const rows = readCsv(file, ["claim_id", "annotator_label", "source_supports"]);
+  const byId = new Map(key.map((k) => [k.claimId, k]));
   const out = new Map<string, Annotation>();
-  const unknownIds: string[] = [], twice: string[] = [], badLabels: string[] = [], blanks: string[] = [];
+  const seen = new Set<string>();
+  const unknownIds: string[] = [], twice: string[] = [], badLabels: string[] = [], badSupports: string[] = [], blanks: string[] = [], blankSupports: string[] = [], unlinked: string[] = [];
   rows.forEach((r, i) => {
-    const id = (r.claim_id ?? "").trim();
-    const label = normaliseLabel(r.annotator_label);
-    if (!known.has(id)) { unknownIds.push(`row ${i + 2}: "${id}"`); return; }
-    if (out.has(id) || blanks.includes(id)) { twice.push(id); return; }
+    const id = (r.claim_id ?? "").trim(), k = byId.get(id);
+    if (!k) { unknownIds.push(`row ${i + 2}: "${id}"`); return; }
+    if (seen.has(id)) { twice.push(id); return; }
+    seen.add(id);
+    const label = normaliseLabel(r.annotator_label), supports = normaliseSupport(r.source_supports);
     if (label === null) { badLabels.push(`row ${i + 2}: "${r.annotator_label}"`); return; }
+    if (supports === null) { badSupports.push(`row ${i + 2}: "${r.source_supports}"`); return; }
     if (label === "") { blanks.push(id); return; }
-    out.set(id, { label, notes: (r.notes ?? "").trim() });
+    const linked = k.sourcesTotal > 0;
+    if (!linked && opened(supports)) { unlinked.push(`row ${i + 2}: ${id}`); return; }
+    if (linked && supports === "") blankSupports.push(id);
+    out.set(id, { label, notes: (r.notes ?? "").trim(), supports: linked ? supports : "" });
   });
-  const missing = key.filter((k) => !out.has(k.claimId) && !blanks.includes(k.claimId) && !twice.includes(k.claimId)).map((k) => k.claimId);
+  const missing = key.filter((k) => !seen.has(k.claimId)).map((k) => k.claimId);
   const problems: string[] = [];
   const some = (xs: string[]) => `${xs.slice(0, 5).join(", ")}${xs.length > 5 ? ", …" : ""}`;
   if (unknownIds.length) problems.push(`${unknownIds.length} row(s) with a claim id that is not in the key (${some(unknownIds)})`);
   if (twice.length) problems.push(`${twice.length} claim id(s) more than once (${some(twice)})`);
   if (badLabels.length) problems.push(`${badLabels.length} label(s) outside the vocabulary (${some(badLabels)}); allowed: ${LABELS.join(", ")}`);
+  if (badSupports.length) problems.push(`${badSupports.length} source_supports value(s) outside the vocabulary (${some(badSupports)}); allowed: yes, no, cannot open`);
+  if (unlinked.length) problems.push(`source_supports says yes or no on ${unlinked.length} item(s) that list no source (${some(unlinked)}); leave it empty there`);
   if (missing.length) problems.push(`${missing.length} item(s) of the key are not in the file (${some(missing)})`);
   if (blanks.length && !allowIncomplete) problems.push(`${blanks.length} item(s) have no label yet (${some(blanks)})`);
+  if (blankSupports.length && !allowIncomplete) problems.push(`${blankSupports.length} item(s) with a source have no source_supports answer yet (${some(blankSupports)})`);
   if (problems.length) throw new Error(`${file}: ${problems.join("; ")}`);
   return out;
 }
@@ -252,30 +324,47 @@ export function bootstrap<T extends { stratum: string }>(items: readonly T[], st
 
 // ── The study ─────────────────────────────────────────────────────────────────
 
-export type Disagreement = { item: number; claimId: string; a: string; notesA: string; b: string; notesB: string };
+/** An item on which the annotators differ: in the label (`label`), in the answer about the source (`supports`), or in both. */
+export type Disagreement = { item: number; claimId: string; a: string; notesA: string; b: string; notesB: string; supportsA: string; supportsB: string; label: boolean; supports: boolean };
 
 export function disagreements(key: readonly KeyRow[], a: Map<string, Annotation>, b: Map<string, Annotation>): Disagreement[] {
   return key.flatMap((k) => {
     const x = a.get(k.claimId), y = b.get(k.claimId);
-    return x && y && x.label !== y.label ? [{ item: k.item, claimId: k.claimId, a: x.label, notesA: x.notes, b: y.label, notesB: y.notes }] : [];
+    if (!x || !y) return [];
+    const label = x.label !== y.label, supports = x.supports !== "" && y.supports !== "" && x.supports !== y.supports;
+    return label || supports ? [{ item: k.item, claimId: k.claimId, a: x.label, notesA: x.notes, b: y.label, notesB: y.notes, supportsA: x.supports, supportsB: y.supports, label, supports }] : [];
   }).sort((p, q) => p.item - q.item);
 }
 
-export const ADJUDICATION_COLUMNS = ["item", "claim_id", "label_a", "notes_a", "label_b", "notes_b", "adjudicated_label", "notes"] as const;
+export const ADJUDICATION_COLUMNS = ["item", "claim_id", "label_a", "notes_a", "label_b", "notes_b", "adjudicated_label", "supports_a", "supports_b", "adjudicated_supports", "notes"] as const;
+const supportText = (s: string) => s.toLowerCase().replace(/_/g, " ");
+const agreedSupports = (d: Disagreement) => (d.supportsA === d.supportsB ? d.supportsA : "");
 
-/** The adjudication file must settle exactly the current disagreements; a file made for other labels is refused. */
-export function readAdjudication(file: string, open: readonly Disagreement[]): Map<string, string> {
-  const rows = readCsv(file, ["claim_id", "label_a", "label_b", "adjudicated_label"]);
+/** The rows of a new adjudication sheet. A cell on which the annotators do not differ is filled in already; the adjudicator fills the empty ones. */
+export function adjudicationRows(open: readonly Disagreement[]): (string | number)[][] {
+  return open.map((d) => [d.item, d.claimId, d.a, d.notesA, d.b, d.notesB, d.label ? "" : d.a, supportText(d.supportsA), supportText(d.supportsB), d.supports ? "" : supportText(agreedSupports(d)), ""]);
+}
+
+export type Adjudicated = { label: string; supports: string };
+
+/** The adjudication file must settle exactly the current disagreements; a file made for other answers is refused. */
+export function readAdjudication(file: string, open: readonly Disagreement[]): Map<string, Adjudicated> {
+  const rows = readCsv(file, ["claim_id", "label_a", "label_b", "adjudicated_label", "supports_a", "supports_b", "adjudicated_supports"]);
   const want = new Map(open.map((d) => [d.claimId, d]));
-  const out = new Map<string, string>();
+  const out = new Map<string, Adjudicated>();
   const problems: string[] = [];
   rows.forEach((r, i) => {
-    const id = (r.claim_id ?? "").trim(), d = want.get(id), label = normaliseLabel(r.adjudicated_label);
-    if (!d) problems.push(`row ${i + 2}: "${id}" is not a current disagreement`);
-    else if (normaliseLabel(r.label_a) !== d.a || normaliseLabel(r.label_b) !== d.b) problems.push(`row ${i + 2}: the labels in the file (${r.label_a} / ${r.label_b}) are not the annotators' current labels (${d.a} / ${d.b})`);
-    else if (!label) problems.push(`row ${i + 2}: adjudicated_label "${r.adjudicated_label ?? ""}" is ${label === "" ? "blank" : "outside the vocabulary"}`);
-    else if (out.has(id)) problems.push(`row ${i + 2}: "${id}" occurs twice`);
-    else out.set(id, label);
+    const at = `row ${i + 2}`, id = (r.claim_id ?? "").trim(), d = want.get(id);
+    if (!d) { problems.push(`${at}: "${id}" is not a current disagreement`); return; }
+    if (out.has(id)) { problems.push(`${at}: "${id}" occurs twice`); return; }
+    if (normaliseLabel(r.label_a) !== d.a || normaliseLabel(r.label_b) !== d.b) { problems.push(`${at}: the labels in the file (${r.label_a} / ${r.label_b}) are not the annotators' current labels (${d.a} / ${d.b})`); return; }
+    if (normaliseSupport(r.supports_a) !== d.supportsA || normaliseSupport(r.supports_b) !== d.supportsB) { problems.push(`${at}: the source answers in the file (${r.supports_a} / ${r.supports_b}) are not the annotators' current answers (${supportText(d.supportsA)} / ${supportText(d.supportsB)})`); return; }
+    const label = normaliseLabel(r.adjudicated_label), supports = normaliseSupport(r.adjudicated_supports), agreed = agreedSupports(d);
+    if (d.label && !label) { problems.push(`${at}: adjudicated_label "${r.adjudicated_label ?? ""}" is ${label === "" ? "blank" : "outside the vocabulary"}`); return; }
+    if (!d.label && label !== "" && label !== d.a) { problems.push(`${at}: the annotators agree on ${d.a}; adjudicated_label must stay ${d.a} or empty`); return; }
+    if (d.supports && !supports) { problems.push(`${at}: adjudicated_supports "${r.adjudicated_supports ?? ""}" is ${supports === "" ? "blank" : "not yes, no or cannot open"}`); return; }
+    if (!d.supports && supports !== "" && supports !== agreed) { problems.push(`${at}: the annotators do not differ on the source; adjudicated_supports must stay ${agreed ? `"${supportText(agreed)}"` : "empty"}`); return; }
+    out.set(id, { label: d.label ? label! : d.a, supports: d.supports ? supports! : agreed });
   });
   const missing = open.filter((d) => !out.has(d.claimId)).length;
   if (missing && !problems.length) problems.push(`${missing} disagreement(s) are not in the file`);
@@ -288,22 +377,32 @@ export type ComparisonRow = {
   set: string; judged: number; cannotJudge: number; accuracy: number | null; accuracyCi: Interval; accuracyUnweighted: number | null;
   axes: (AxisScore & { precisionCi: Interval; recallCi: Interval })[]; matrix: number[][]; strataWithoutJudgedItems: { stratum: string; size: number }[];
 };
+/** Agreement on "does the source support the claim", over the items that list a source and that both annotators answered. */
+export type SupportAgreementRow = { set: string; answered: number; bothOpened: number; eitherCannotOpen: number; agreement: number | null; kappa: number | null; kappaCi: Interval; kappaWithCannotOpen: number | null; kappaWeighted: number | null };
+/** The final answers. `rate` is the share of YES among the items whose source was opened; both shares are weighted to the release. */
+export type SupportRateRow = {
+  set: string; answered: number; cannotOpen: number; cannotOpenShare: number | null; cannotOpenCi: Interval;
+  opened: number; supported: number; rate: number | null; rateCi: Interval; rateUnweighted: number | null;
+};
 export type Study = {
   items: number; replicates: number; seed: string; frames: string[];
   agreement: AgreementRow[]; table: { categories: string[]; counts: number[][] };
   disagreements: Disagreement[]; adjudicated: boolean; comparison: ComparisonRow[];
+  support: { withSource: number; withoutSource: number; agreement: SupportAgreementRow[]; rates: SupportRateRow[] };
 };
 
 /**
- * The whole analysis. Agreement between the two annotators is always computed. The comparison of the dataset's label
- * with the human label needs a final label for every item, so it is computed only when every disagreement has been
- * adjudicated (`adjudicated` given) or there is none.
+ * The whole analysis. Agreement between the two annotators is always computed, for the status label and for the
+ * answer about the source. The comparison of the dataset's label with the human label, and the share of claims whose
+ * source supports them, need a final answer for every item, so they are computed only when every disagreement has
+ * been adjudicated (`adjudicated` given) or there is none.
  */
-export function analyse(key: readonly KeyRow[], a: Map<string, Annotation>, b: Map<string, Annotation>, adjudicated: Map<string, string> | null, replicates = 2000, seed = "er-annotation-2026"): Study {
+export function analyse(key: readonly KeyRow[], a: Map<string, Annotation>, b: Map<string, Annotation>, adjudicated: Map<string, Adjudicated> | null, replicates = 2000, seed = "er-annotation-2026"): Study {
   const frames = [...new Set(key.map((k) => k.frame))].sort();
   const sets: [string, (k: KeyRow) => boolean][] = [["all", () => true], ...frames.map((f): [string, (k: KeyRow) => boolean] => [f, (k) => k.frame === f])];
   const both = key.filter((k) => a.has(k.claimId) && b.has(k.claimId));
   const pair = (k: KeyRow): [string, string] => [a.get(k.claimId)!.label, b.get(k.claimId)!.label];
+  const supportPair = (k: KeyRow): [string, string] => [a.get(k.claimId)!.supports, b.get(k.claimId)!.supports];
   const weight = (rows: KeyRow[]) => { const n = new Map<string, number>(); for (const k of rows) n.set(k.stratum, (n.get(k.stratum) ?? 0) + 1); return rows.map((k) => k.stratumSize / n.get(k.stratum)!); };
 
   const agreement = sets.map(([set, keep]): AgreementRow => {
@@ -316,13 +415,23 @@ export function analyse(key: readonly KeyRow[], a: Map<string, Annotation>, b: M
       kappaWithCannotJudge: cohenKappa(rows.map(pair)).kappa, kappaWeighted: cohenKappa(status.map(pair), weight(status)).kappa,
     };
   });
+  const supportAgreement = sets.map(([set, keep]): SupportAgreementRow => {
+    const rows = both.filter(keep).filter((k) => supportPair(k).every((x) => x !== ""));
+    const two = rows.filter((k) => supportPair(k).every(opened));
+    const plain = cohenKappa(two.map(supportPair));
+    const [kappaCi] = bootstrap(two, (s) => [cohenKappa(s.map(supportPair)).kappa], replicates, `${seed}|support-kappa|${set}`);
+    return {
+      set, answered: rows.length, bothOpened: two.length, eitherCannotOpen: rows.length - two.length, agreement: plain.agreement, kappa: plain.kappa, kappaCi,
+      kappaWithCannotOpen: cohenKappa(rows.map(supportPair)).kappa, kappaWeighted: cohenKappa(two.map(supportPair), weight(two)).kappa,
+    };
+  });
   const whole = cohenKappa(both.map(pair));
   const open = disagreements(key, a, b);
   const done = open.length === 0 || (adjudicated !== null && open.every((d) => adjudicated.has(d.claimId)));
 
   const comparison = !done ? [] : sets.map(([set, keep]): ComparisonRow => {
     const rows = both.filter(keep);
-    const final = (k: KeyRow) => (a.get(k.claimId)!.label === b.get(k.claimId)!.label ? a.get(k.claimId)!.label : adjudicated!.get(k.claimId)!);
+    const final = (k: KeyRow) => (a.get(k.claimId)!.label === b.get(k.claimId)!.label ? a.get(k.claimId)!.label : adjudicated!.get(k.claimId)!.label);
     const judged: (Judged & { claimId: string })[] = rows.filter((k) => isAxis(final(k))).map((k) => ({ claimId: k.claimId, stratum: k.stratum, stratumSize: k.stratumSize, model: k.modelLabel, human: final(k) }));
     const s = score(judged);
     const cis = bootstrap(judged, (sample) => { const r = score(sample); return [r.accuracy, ...r.axes.flatMap((x) => [x.precision, x.recall])]; }, replicates, `${seed}|score|${set}`);
@@ -335,7 +444,36 @@ export function analyse(key: readonly KeyRow[], a: Map<string, Annotation>, b: M
       strataWithoutJudgedItems: [...empty].map(([stratum, size]) => ({ stratum, size })).sort((p, q) => (p.stratum < q.stratum ? -1 : 1)),
     };
   });
-  return { items: both.length, replicates, seed, frames, agreement, table: { categories: whole.categories, counts: whole.table }, disagreements: open, adjudicated: done, comparison };
+  // The source answers. An item stands for (claims of its stratum) / (items of that stratum labelled by both annotators),
+  // whether or not it lists a source: the shares are then ratios of estimated claim counts in the release.
+  const rates = !done ? [] : sets.map(([set, keep]): SupportRateRow => {
+    const rows = both.filter(keep);
+    const w = weight(rows);
+    const final = (k: KeyRow) => { const [x, y] = supportPair(k); return x === "" || y === "" ? "" : x === y ? x : adjudicated!.get(k.claimId)!.supports; };
+    const items = rows.map((k, i) => ({ stratum: k.stratum, w: w[i], answer: final(k) }));
+    const shares = (sample: readonly { w: number; answer: string }[]) => {
+      let yes = 0, seen = 0, cannot = 0, answered = 0;
+      for (const it of sample) {
+        if (it.answer === "") continue;
+        answered += it.w;
+        if (it.answer === "CANNOT_OPEN") cannot += it.w; else { seen += it.w; if (it.answer === "YES") yes += it.w; }
+      }
+      return [seen > 0 ? yes / seen : null, answered > 0 ? cannot / answered : null];
+    };
+    const [rate, cannotOpenShare] = shares(items);
+    const [rateCi, cannotOpenCi] = bootstrap(items, shares, replicates, `${seed}|support|${set}`);
+    const count = (f: (answer: string) => boolean) => items.filter((it) => f(it.answer)).length;
+    const seenItems = count(opened), supported = count((x) => x === "YES");
+    return {
+      set, answered: count((x) => x !== ""), cannotOpen: count((x) => x === "CANNOT_OPEN"), cannotOpenShare, cannotOpenCi,
+      opened: seenItems, supported, rate, rateCi, rateUnweighted: seenItems ? supported / seenItems : null,
+    };
+  });
+  const withSource = both.filter((k) => k.sourcesTotal > 0).length;
+  return {
+    items: both.length, replicates, seed, frames, agreement, table: { categories: whole.categories, counts: whole.table }, disagreements: open, adjudicated: done, comparison,
+    support: { withSource, withoutSource: both.length - withSource, agreement: supportAgreement, rates },
+  };
 }
 
 // ── Report ────────────────────────────────────────────────────────────────────
@@ -349,6 +487,7 @@ const setName = (s: string) => SET_NAME[s] ?? s;
 /** The Markdown report. `banner` lines go first (inputs, warnings). */
 export function render(study: Study, banner: readonly string[] = []): string {
   const out: string[] = ["# Annotation study: results", "", ...banner, ""];
+  const onLabel = study.disagreements.filter((d) => d.label).length, onSource = study.disagreements.filter((d) => d.supports).length;
   out.push(`Items labelled by both annotators: ${study.items}. Intervals are 95 % percentile intervals from ${study.replicates} bootstrap replicates that resample items within their sampling stratum (seed \`${study.seed}\`).`, "");
   out.push("## 1. Agreement between the two annotators", "",
     "Cohen's κ over the seven status values, on the items to which both annotators gave a status. Items where either annotator answered CANNOT_JUDGE are counted in their own column.", "",
@@ -358,21 +497,37 @@ export function render(study: Study, banner: readonly string[] = []): string {
     "### Annotator A (rows) by annotator B (columns), counts, all items", "",
     `| A \\ B | ${study.table.categories.join(" | ")} |`, `|---|${study.table.categories.map(() => "---:").join("|")}|`,
     ...study.table.categories.map((c, i) => `| ${c} | ${study.table.counts[i].join(" | ")} |`), "",
-    `Disagreements: ${study.disagreements.length}.`, "");
+    `Disagreements on the status: ${onLabel}.`, "");
+  const pending = `${onLabel} disagreement(s) have no adjudicated label yet${onSource ? `, and ${onSource} have no adjudicated answer about the source` : ""}. Fill the empty cells of the adjudication file and run again with \`--adjudicated\`.`;
   out.push("## 2. The dataset's label against the adjudicated human label", "");
   if (!study.adjudicated) {
-    out.push(`**Not computed.** ${study.disagreements.length} disagreement(s) have no adjudicated label yet. Fill \`adjudicated_label\` in the adjudication file and run again with \`--adjudicated\`.`, "");
-    return out.join("\n");
+    out.push(`**Not computed.** ${pending}`, "");
+  } else {
+    out.push("The human label is the label both annotators gave, or the adjudicated label where they differed. Precision: of the claims the dataset labels X, the share the humans label X. Recall: of the claims the humans label X, the share the dataset labels X. Both are weighted to the release (an item counts for the claims of its sampling stratum divided by the judged items of that stratum); the item counts are plain counts.", "");
+    for (const c of study.comparison) {
+      out.push(`### ${setName(c.set)}`, "",
+        `Judged items: ${c.judged} (${c.cannotJudge} left out as CANNOT_JUDGE). Agreement of the dataset's label with the human label: ${pc(c.accuracy)}${ci(c.accuracyCi, true)} weighted; ${pc(c.accuracyUnweighted)} of the sampled items.`, "",
+        "| Status | Items the dataset labels so | Precision, % (95 % interval) | Items the humans label so | Recall, % (95 % interval) |", "|---|---:|---:|---:|---:|",
+        ...c.axes.map((x) => `| ${x.axis} | ${x.modelItems} | ${x.precision === null ? "n/a" : (100 * x.precision).toFixed(1)}${ci(x.precisionCi, true)} | ${x.humanItems} | ${x.recall === null ? "n/a" : (100 * x.recall).toFixed(1)}${ci(x.recallCi, true)} |`), "",
+        "Counts, dataset label (rows) by human label (columns):", "",
+        `| | ${AXES.join(" | ")} |`, `|---|${AXES.map(() => "---:").join("|")}|`, ...AXES.map((x, i) => `| ${x} | ${c.matrix[i].join(" | ")} |`), "");
+      if (c.strataWithoutJudgedItems.length) out.push(`Strata with no judged item (not represented in the weighted figures): ${c.strataWithoutJudgedItems.map((s) => `${s.stratum} (${s.size} claims)`).join("; ")}.`, "");
+    }
   }
-  out.push("The human label is the label both annotators gave, or the adjudicated label where they differed. Precision: of the claims the dataset labels X, the share the humans label X. Recall: of the claims the humans label X, the share the dataset labels X. Both are weighted to the release (an item counts for the claims of its sampling stratum divided by the judged items of that stratum); the item counts are plain counts.", "");
-  for (const c of study.comparison) {
-    out.push(`### ${setName(c.set)}`, "",
-      `Judged items: ${c.judged} (${c.cannotJudge} left out as CANNOT_JUDGE). Agreement of the dataset's label with the human label: ${pc(c.accuracy)}${ci(c.accuracyCi, true)} weighted; ${pc(c.accuracyUnweighted)} of the sampled items.`, "",
-      "| Status | Items the dataset labels so | Precision, % (95 % interval) | Items the humans label so | Recall, % (95 % interval) |", "|---|---:|---:|---:|---:|",
-      ...c.axes.map((x) => `| ${x.axis} | ${x.modelItems} | ${x.precision === null ? "n/a" : (100 * x.precision).toFixed(1)}${ci(x.precisionCi, true)} | ${x.humanItems} | ${x.recall === null ? "n/a" : (100 * x.recall).toFixed(1)}${ci(x.recallCi, true)} |`), "",
-      "Counts, dataset label (rows) by human label (columns):", "",
-      `| | ${AXES.join(" | ")} |`, `|---|${AXES.map(() => "---:").join("|")}|`, ...AXES.map((x, i) => `| ${x} | ${c.matrix[i].join(" | ")} |`), "");
-    if (c.strataWithoutJudgedItems.length) out.push(`Strata with no judged item (not represented in the weighted figures): ${c.strataWithoutJudgedItems.map((s) => `${s.stratum} (${s.size} claims)`).join("; ")}.`, "");
+  out.push("## 3. Does the linked source support the claim?", "",
+    `For every item that lists a source, each annotator answered yes, no or cannot open. ${study.support.withSource} of the ${study.items} items list a source; ${study.support.withoutSource} list none and have no answer.`, "",
+    "Cohen's κ over yes and no, on the items whose source both annotators opened.", "",
+    "| Set | Items answered by both | Both opened the source | Either could not open it | Raw agreement | Cohen's κ (95 % interval) | κ with \"cannot open\" as a category | κ weighted to the release |",
+    "|---|---:|---:|---:|---:|---:|---:|---:|",
+    ...study.support.agreement.map((r) => `| ${setName(r.set)} | ${r.answered} | ${r.bothOpened} | ${r.eitherCannotOpen} | ${pc(r.agreement)} | ${f2(r.kappa)}${ci(r.kappaCi)} | ${f2(r.kappaWithCannotOpen)} | ${f2(r.kappaWeighted)} |`), "",
+    `Disagreements on the source: ${onSource}.`, "");
+  if (!study.adjudicated) {
+    out.push(`**Shares not computed.** ${pending}`, "");
+  } else {
+    out.push("The final answer is the one both annotators gave, or the adjudicated one where they differed. The shares are weighted to the release (an item counts for the claims of its sampling stratum divided by the sampled items of that stratum); the item counts are plain counts.", "",
+      "| Set | Items with a final answer | Source could not be opened | Share that could not be opened, % (95 % interval) | Source opened | Source supports the claim | Share supported, of the opened, % (95 % interval) | Of the sampled items |",
+      "|---|---:|---:|---:|---:|---:|---:|---:|",
+      ...study.support.rates.map((r) => `| ${setName(r.set)} | ${r.answered} | ${r.cannotOpen} | ${r.cannotOpenShare === null ? "n/a" : (100 * r.cannotOpenShare).toFixed(1)}${ci(r.cannotOpenCi, true)} | ${r.opened} | ${r.supported} | ${r.rate === null ? "n/a" : (100 * r.rate).toFixed(1)}${ci(r.rateCi, true)} | ${pc(r.rateUnweighted)} |`), "");
   }
   return out.join("\n");
 }

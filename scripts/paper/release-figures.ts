@@ -19,7 +19,8 @@
 import * as fs from "fs";
 import * as path from "path";
 import { DuckDBInstance } from "@duckdb/node-api";
-import { TABLES } from "./export-profile";
+import { LABEL_DIFFERS, TABLES } from "./export-profile";
+import { ENRICHMENT_DIR, scanEnrichmentScripts } from "./enrichment-claims";
 
 const argv = process.argv.slice(2);
 const dirArg = argv.find((a) => !a.startsWith("--"));
@@ -117,16 +118,21 @@ async function main() {
   add("REC-15", "— labelled SETTLED in importers whose dated claims start as RECORDED (a legacy default, not an assignment)", `${withPct(await one(`SELECT count(*) FROM ${UNDATED} AND c.epistemicAxis = 'SETTLED' AND b.axis = 'RECORDED'`), claims)} in ${await one(`SELECT count(DISTINCT c.ingestedBy) FROM ${UNDATED} AND c.epistemicAxis = 'SETTLED' AND b.axis = 'RECORDED'`)} pipelines: ${await list(`SELECT c.ingestedBy, count(*) FROM ${UNDATED} AND c.epistemicAxis = 'SETTLED' AND b.axis = 'RECORDED' GROUP BY 1 ORDER BY 2 DESC, 1`)}`, "release", "undated claims; pipeline baseline = most common toAxis of its first rows", "Data Overview; Technical Validation; Usage Notes");
   add("REC-16", "— in importers with no dated claim at all (no baseline to compare)", `${fmt(await one(`SELECT count(*) FROM ${UNDATED} AND b.axis IS NULL`))}: ${await list(`SELECT c.ingestedBy, count(*) FROM ${UNDATED} AND b.axis IS NULL GROUP BY 1 ORDER BY 2 DESC, 1`)}`, "release", "undated claims in pipelines without a first row", "Technical Validation");
   add("REC-17", "Share of all SETTLED labels that are REC-15", `${pct(await one(`SELECT count(*) FROM ${UNDATED} AND c.epistemicAxis = 'SETTLED' AND b.axis = 'RECORDED'`), await one(`SELECT count(*) FROM claims WHERE epistemicAxis = 'SETTLED'`))} %`, "release", "REC-15 / REC-AXIS-SETTLED", "Data Overview; Usage Notes");
-  // The current label against the claim's own history. "Latest" is by date with placeholder-dated rows dropped (the order
-  // trajectories are counted in); the database's backfill picks its last row by sequence number instead, so both are checked.
+  // The current label against the claim's own history. "Latest" is by date with placeholder-dated rows dropped; on one
+  // date a row with a fromAxis is later than a first row (export-profile.ts, the definition README_DATA.md is filled from).
+  // The database's own routines pick the last row by sequence number instead, and disagree about rows that have none:
+  // the stamp (lib/transition-contract.ts) reads them as last, the site (lib/effective-axis.ts) as first. All three are checked.
   const LAST = (order: string, where = "") => `(SELECT claimId, toAxis FROM (SELECT claimId, toAxis, row_number() OVER (PARTITION BY claimId ORDER BY ${order}) AS rn FROM status_history ${where}) WHERE rn = 1)`;
-  const BY_DATE = LAST("occurredAt DESC, seq DESC NULLS LAST, createdAt DESC", "WHERE NOT placeholderDate");
   const BY_SEQ = LAST("seq DESC NULLS FIRST, occurredAt DESC, createdAt DESC");
-  const MISMATCH = `claims c JOIN ${BY_DATE} d ON d.claimId = c.id WHERE c.epistemicAxis IS NOT NULL AND c.epistemicAxis <> d.toAxis`;
-  const BOTH = `claims c JOIN ${BY_DATE} d ON d.claimId = c.id JOIN ${BY_SEQ} q ON q.claimId = c.id WHERE c.epistemicAxis IS NOT NULL AND c.epistemicAxis <> d.toAxis AND c.epistemicAxis <> q.toAxis`;
+  const BY_SITE = LAST("seq DESC NULLS LAST, occurredAt DESC, createdAt DESC");
+  const MISMATCH = LABEL_DIFFERS;
+  const BOTH = `${MISMATCH} AND c.id IN (SELECT q.claimId FROM ${BY_SEQ} q JOIN claims x ON x.id = q.claimId WHERE x.epistemicAxis <> q.toAxis)`;
+  const SITE = `claims c JOIN ${BY_SITE} q ON q.claimId = c.id WHERE c.epistemicAxis IS NOT NULL AND c.epistemicAxis <> q.toAxis`;
   add("REC-18", "Claims whose current label differs from the latest row of their own history (by date, placeholder-dated rows dropped)", `${fmt(await one(`SELECT count(*) FROM ${MISMATCH}`))} (${fmt(await one(`SELECT count(*) FROM ${MISMATCH} AND c.curatedTrajectory`))} curated trajectories; by pipeline: ${await list(`SELECT c.ingestedBy, count(*) FROM ${MISMATCH} GROUP BY 1 ORDER BY 2 DESC, 1`)})`, "release", "claims.epistemicAxis vs status_history.toAxis of the latest row by occurredAt", "Technical Validation; Usage Notes");
   add("REC-19", "— of which the label also differs from the row with the highest sequence number (the row the database's backfill treats as last)", `${fmt(await one(`SELECT count(*) FROM ${BOTH}`))} (${fmt(await one(`SELECT count(*) FROM ${BOTH} AND c.curatedTrajectory`))} curated trajectories)`, "release", "as REC-18, and vs the last row by seq (nulls first), occurredAt, createdAt", "Technical Validation");
   add("REC-20", "Claims with history rows but no current label", await one(`SELECT count(*) FROM claims c WHERE c.epistemicAxis IS NULL AND c.id IN (SELECT claimId FROM status_history)`), "release", "claims.epistemicAxis is null with a status_history row", "Technical Validation");
+  add("REC-21", "Claims whose label differs from the row the public site treats as last (highest sequence number, unnumbered rows first)", `${fmt(await one(`SELECT count(*) FROM ${SITE}`))} (${fmt(await one(`SELECT count(*) FROM ${SITE} AND c.curatedTrajectory`))} curated trajectories)`, "release", "claims.epistemicAxis vs the last row by seq (nulls last), occurredAt, createdAt", "Technical Validation");
+  add("REC-22", "History rows without a sequence number", `${fmt(await one(`SELECT count(*) FROM status_history WHERE seq IS NULL`))} rows on ${fmt(await one(`SELECT count(DISTINCT claimId) FROM status_history WHERE seq IS NULL`))} claims (${fmt(await one(`SELECT count(DISTINCT h.claimId) FROM status_history h JOIN claims c ON c.id = h.claimId WHERE h.seq IS NULL AND c.curatedTrajectory`))} curated trajectories; rows by pipeline: ${await list(`SELECT c.ingestedBy, count(*) FROM status_history h JOIN claims c ON c.id = h.claimId WHERE h.seq IS NULL GROUP BY 1 ORDER BY 2 DESC, 1`)})`, "release", "status_history.seq is null; MANIFEST.json → profile", "Data Records; Usage Notes");
   add("REC-13", "Claims by upstream licence status", (await all(`SELECT coalesce(upstreamLicenceStatus, '(none)'), count(*), count(DISTINCT ingestedBy) FROM claims GROUP BY 1 ORDER BY 2 DESC`)).map(([v, n, p]) => `${v} ${fmt(Number(n))} (${p} pipelines)`).join(" · "), "release", "claims.upstreamLicenceStatus", "Methods; Usage Notes");
 
   // ── C. Trajectory layer ──────────────────────────────────────────────────────
@@ -143,7 +149,28 @@ async function main() {
   add("TRJ-8", "— with humanReviewed set", await one(`SELECT count(*) FROM claims WHERE curatedTrajectory AND humanReviewed`), "release", "curatedTrajectory and humanReviewed", "Methods; Technical Validation");
   add("TRJ-9", "Curated trajectories by seed script", (await all(`SELECT ingestedBy, count(*) FROM claims WHERE curatedTrajectory GROUP BY 1 ORDER BY 2 DESC, 1`)).map(([p, n]) => `${p} ${fmt(Number(n))}`).join(" · "), "release", "claims.ingestedBy where curatedTrajectory", "Methods");
   add("TRJ-12", "Curated trajectories by current label", (await all(`SELECT coalesce(epistemicAxis, '(none)'), count(*) FROM claims WHERE curatedTrajectory GROUP BY 1 ORDER BY 2 DESC, 1`)).map(([v, n]) => `${v} ${fmt(Number(n))}`).join(" · "), "release", "claims.epistemicAxis where curatedTrajectory", "Methods; Data Overview");
-  add("TRJ-10", "T1 claims that are not curated trajectories (changes found in upstream records)", t1 - curatedT1, "release", "trajectoryT1 and not curatedTrajectory", "Methods");
+  add("TRJ-10", "T1 claims that are not curated trajectories (TRJ-13 + TRJ-14)", t1 - curatedT1, "release", "trajectoryT1 and not curatedTrajectory", "Methods");
+  // Claims of bulk importers whose later rows were written by a per-claim script that a language model drafted
+  // (enrichment-claims.ts). The ids are checked by the scan: letters, digits and hyphens only.
+  const scripts = scanEnrichmentScripts();
+  await c.run(`CREATE TEMP TABLE enrichment (id VARCHAR, filePipeline VARCHAR)`);
+  for (let i = 0; i < scripts.length; i += 500) await c.run(`INSERT INTO enrichment VALUES ${scripts.slice(i, i + 500).map((e) => `('${e.claimId}', '${e.pipeline}')`).join(", ")}`);
+  // A script that ran and was never committed leaves no file: a row of a bulk importer whose source carries an
+  // enrichment tag is counted with the scripts' claims.
+  await c.run(`CREATE TEMP TABLE enriched AS SELECT id FROM enrichment UNION SELECT c.id FROM claims c JOIN status_history h ON h.claimId = c.id JOIN sources s ON s.id = h.sourceId WHERE NOT c.curatedTrajectory AND (s.ingestedBy LIKE 'enrich%' OR s.ingestedBy LIKE '%enrichment')`);
+  const ENR = `c.id IN (SELECT id FROM enriched)`;
+  const byPipeline = async (where: string) => (await all(`SELECT c.ingestedBy, count(*) FROM claims c WHERE ${where} GROUP BY 1 ORDER BY 2 DESC, 1`)).map(([p, n]) => `${p} ${fmt(Number(n))}`).join(" · ");
+  const wrongImporter = await one(`SELECT count(*) FROM enrichment e JOIN claims c ON c.id = e.id WHERE c.ingestedBy <> e.filePipeline`);
+  if (wrongImporter) throw new Error(`${wrongImporter} script(s) under ${ENRICHMENT_DIR} name a claim of another importer than their file name says`);
+  if (await one(`SELECT count(*) FROM claims c WHERE ${ENR} AND c.curatedTrajectory`)) throw new Error(`a script under ${ENRICHMENT_DIR} names a curated trajectory`);
+  const enrT1 = await one(`SELECT count(*) FROM claims c WHERE c.trajectoryT1 AND NOT c.curatedTrajectory AND ${ENR}`);
+  add("TRJ-13", "— of which the change was researched and drafted by a language model, in a per-claim enrichment script (corpus promoter; the claims of TRJ-15)", `${fmt(enrT1)} (${await byPipeline(`c.trajectoryT1 AND NOT c.curatedTrajectory AND ${ENR}`)})`, "release", `trajectoryT1, not curatedTrajectory, claim of TRJ-15`, "Methods; Technical Validation");
+  add("TRJ-14", "— of which the change comes from an upstream record (retraction notice, withdrawal, delisting, overruling) written by an importer", `${fmt(t1 - curatedT1 - enrT1)} (${await byPipeline(`c.trajectoryT1 AND NOT c.curatedTrajectory AND NOT ${ENR}`)})`, "release", `trajectoryT1, not curatedTrajectory, not a claim of TRJ-15`, "Methods");
+  const enrIn = await one(`SELECT count(*) FROM claims c WHERE c.id IN (SELECT id FROM enrichment)`);
+  const byTag = await one(`SELECT count(*) FROM claims c WHERE ${ENR} AND c.id NOT IN (SELECT id FROM enrichment)`);
+  const enrRows = await one(`SELECT count(*) FROM claims c WHERE ${ENR} AND c.id IN (SELECT claimId FROM status_history WHERE rowKind <> 'first')`);
+  add("TRJ-15", "Claims of bulk importers whose history was extended by a per-claim enrichment script that a language model drafted (one script, one claim)", `${fmt(enrIn + byTag)}: ${fmt(enrIn)} named by one of the ${fmt(scripts.length)} committed scripts and ${fmt(byTag)} with no script in the folder but a row whose source carries an enrichment tag (${await byPipeline(ENR)}); ${fmt(enrRows)} of them have a history row after the first; T1 ${fmt(enrT1)} / T2 ${fmt(await one(`SELECT count(*) FROM claims c WHERE c.trajectoryT2 AND ${ENR}`))}`, "release", `${ENRICHMENT_DIR}/*.ts joined to claims; status_history rows whose source has ingestedBy enrich* or *enrichment`, "Methods; Usage Notes");
+  add("TRJ-16", "Labels other than RECORDED and SETTLED outside the curated set (claims / of which claims of TRJ-15)", (await all(`SELECT c.epistemicAxis, count(*), count(*) FILTER (WHERE ${ENR}) FROM claims c WHERE NOT c.curatedTrajectory AND c.epistemicAxis NOT IN ('RECORDED', 'SETTLED') GROUP BY 1 ORDER BY 2 DESC, 1`)).map(([v, n, e]) => `${v} ${fmt(Number(n))} / ${fmt(Number(e))}`).join(" · "), "release", `claims.epistemicAxis, not curatedTrajectory; ${ENRICHMENT_DIR}/`, "Methods; Technical Validation");
   add("TRJ-11", "History rows counted as a change", (await all(`SELECT trajectoryChange, count(*) FROM status_history WHERE trajectoryChange IS NOT NULL GROUP BY 1 ORDER BY 1`)).map(([v, n]) => `${v} ${fmt(Number(n))}`).join(" · "), "release", "status_history.trajectoryChange", "Data Records");
 
   // ── D. History rows ──────────────────────────────────────────────────────────
@@ -284,7 +311,7 @@ async function main() {
     "",
     "## A. Accounting: corpus, exclusions, release", "", ...table("ACC-"), "",
     "## B. Record layer", "", ...table("REC-"), "",
-    "## C. Trajectory layer", "", "T2 and T1 are always quoted together. A first row is never a transition; a same-day relabel is never a transition.", "", ...table("TRJ-"), "",
+    "## C. Trajectory layer", "", "T2 and T1 are always quoted together. A first row is never a transition; a same-day relabel is never a transition. A counted change has one of three origins: an upstream record read by an importer (TRJ-14), a per-claim enrichment script drafted by a language model (TRJ-13), a curated trajectory drafted by a language model (TRJ-7).", "", ...table("TRJ-"), "",
     "## D. History rows", "", ...table("HIS-"), "",
     "## E. Sources and links", "", ...table("SRC-"), "",
     "## F. Claim-to-claim relations", "", ...table("REL-"), "",

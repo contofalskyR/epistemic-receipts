@@ -28,7 +28,7 @@ grounds (`MANIFEST.json` → `rules`, `census`, `excludedPipelines`, `excludedCl
 |---|---|---|---|---|
 | `id` | text (cuid) | Primary key | no | `cmq5l0zit5oyfsal83wd26glu` |
 | `text` | text | The claim, in English, generated from the upstream record by the ingester's code template (curated trajectories: written in the seed script) | no | `The U.S. Senate voted 59-41 on "(THREE-FIFTHS OF THOSE SENATORS … REJECTED THE MOTION TO INVOKE …` |
-| `epistemicAxis` | text | Current status. Vocabulary: RECORDED, SETTLED, CONTESTED, OPEN, UNRESOLVABLE, REVERSED, ABANDONED (Prisma enum `FactStatus`) | yes ({{nulls.claims.epistemicAxis}}) | `SETTLED` |
+| `epistemicAxis` | text | Current status. Vocabulary: RECORDED, SETTLED, CONTESTED, OPEN, UNRESOLVABLE, REVERSED, ABANDONED (Prisma enum `FactStatus`). Stored on the claim, apart from its history rows: it is not the `toAxis` of the latest dated row on {{figure.claims.labelDiffersFromLatestRow}} claims (README, Caveats) | yes ({{nulls.claims.epistemicAxis}}) | `SETTLED` |
 | `claimEmergedAt` | timestamp | Date of the upstream event the claim records (vote, enactment, publication, retraction …). Values on 1970-01-01 or later than the snapshot are placeholders, flagged by `claimEmergedPlaceholder` ({{true.claims.claimEmergedPlaceholder}} claims). No date before the common era is stored: a claim about a BCE event carries that year as a CE year (README, caveats) | yes ({{nulls.claims.claimEmergedAt}}) | `1998-09-09 00:00:00` |
 | `claimEmergedPrecision` | text | Precision of `claimEmergedAt`: {{values.claims.claimEmergedPrecision}} | yes ({{nulls.claims.claimEmergedPrecision}}) | `DAY` |
 | `ingestedBy` | text | Pipeline tag that created the claim ({{rows.pipelines}} values, one row each in `pipelines`) | no | `voteview_v1` |
@@ -67,7 +67,7 @@ Not exported: `searchVector` (generated full-text column), `deleted` (always fal
 |---|---|---|---|---|
 | `id` | text | Primary key (cuid or a deterministic slug; opaque) | no | `cmq5l0zit5oyfsal83wd26glu-SETTLED-1998-09-09` |
 | `claimId` | text → `Claim.id` | The claim | no | `cmq5l0zit5oyfsal83wd26glu` |
-| `seq` | integer | Position in the claim's history, 1..n. Order rows by `seq`, then `occurredAt`, then `createdAt` | yes ({{nulls.status_history.seq}}) | `2` |
+| `seq` | integer | Position in the claim's history, 1..n. Order rows by `seq`, then `occurredAt`, then `createdAt`, rows without `seq` last. Null on rows added after the claim's other rows were numbered ({{figure.history.claimsWithUnnumberedRows}} claims) | yes ({{nulls.status_history.seq}}) | `2` |
 | `fromAxis` | text | Status before this row (FactStatus vocabulary); null on a claim's first row | yes | `RECORDED` |
 | `toAxis` | text | Status this row records (FactStatus vocabulary, including REVERSED and ABANDONED) | no | `SETTLED` |
 | `occurredAt` | timestamp | Historical date of the status (not ingest time). Values on 1970-01-01 or later than the snapshot are placeholders ({{true.status_history.placeholderDate}} rows, flagged by `placeholderDate`), excluded from trajectory counts | no | `1998-09-09 00:00:00` |
