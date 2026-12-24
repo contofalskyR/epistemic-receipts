@@ -21,30 +21,38 @@ Conventions for all sections:
 - No "first", no "novel", no "hand-curated" or "human-curated". Judgements are Robert's (§5).
 - Length targets are the least a section needs, in words of running text without tables, captions and references.
 
-| Section | Target (words) |
-|---|---:|
-| Abstract | 150 to 170 |
-| Background & Summary | 500 |
-| Methods | 1,950 |
-| Data Records | 650 |
-| Data Overview | 150 |
-| Technical Validation | 1,100 |
-| Usage Notes | 400 |
-| Data Availability | 90 |
-| Code Availability | 110 |
-| Funding, AI Declaration | 60 + 180 |
-| **Total** | **about 5,400** |
+| Section | Target (words) | Drafted in Build 2 |
+|---|---:|---:|
+| Abstract | 150 to 170 | |
+| Background & Summary | 500 | |
+| Methods | 1,950 | 5,231 |
+| Data Records | 650 | 556 |
+| Data Overview | 150 | |
+| Technical Validation | 1,100 | |
+| Usage Notes | 400 | |
+| Data Availability | 90 | 97 |
+| Code Availability | 110 | 151 |
+| Funding, AI Declaration | 60 + 180 | 24 + 327 |
+| **Total** | **about 5,400** | |
+
+Methods came out at two and a half times its target. The journal sets no limit for it, and nothing was cut:
+see `decisions.md` 2.20 for what could move to Technical Validation. The counts are those of
+`scripts/paper/manuscript-check.ts`.
 
 ## 1. Section skeletons
 
 ### 1.1 Abstract (written last, Build 3; JNL-2: at most 170 words, no URL, no claim of a finding)
 
-- What it is: Epistemic Receipts, a corpus of claims, each a templated sentence rendering one structured
-  institutional record (a law, a vote, a court opinion, a drug label, a paper, an archive entry), with a link to
-  its source and a status label from a seven-value vocabulary. (ACC-8, REC-1, REC-4, SRC-4)
+- What it is: Epistemic Receipts, a corpus of claims, each standing for one structured institutional record (a
+  law, a vote, a court opinion, a drug label, a paper, an archive entry), with a link to its source and a status
+  label from a seven-value vocabulary. Not "a templated sentence": the text is a built sentence for about a
+  third of the claims and otherwise the record's title or the opening of an abstract (MTH-27; `decisions.md`
+  2.12). (ACC-8, REC-1, REC-4, SRC-4)
 - The two layers in one sentence each: the record layer; the trajectory layer as the pair. (TRJ-1, TRJ-2)
-- How it was made, with the disclosure in the same sentence: rule-based importers with no language model; a
-  curated subset of LLM-drafted, source-linked trajectories. (TRJ-5, LLM-7)
+- How it was made, with the disclosure in the same sentence: importers whose scripts compute each claim from
+  its record without a language model; a curated subset of LLM-drafted, source-linked trajectories. Not "no
+  language model" without the qualifier: one importer has no script in the repository and five small ones hold
+  lists written with a coding assistant (MTH-30, MTH-32). (TRJ-5, LLM-7)
 - How it was checked: structural validation of the export, source-link coverage and liveness, a label check of a
   stratified sample by one annotator, and a corrections record. (SRC-4; annotation values `[PENDING: annotation]`)
 - Where it is: files and formats, archive, licence (no URL in the abstract).
@@ -73,7 +81,7 @@ Conventions for all sections:
 
 ### 1.3 Methods (Build 2; no results; inputs described so a reader can source them)
 
-**M1. Sources and what was taken from them** (150 words). (REC-1, REC-2, REC-3, REC-4, COV-7, SRC-9, SRC-10; T-domains)
+**M1. Sources and what was taken from them** (150 words; drafted 451). (REC-1, REC-2, REC-3, REC-4, COV-7, SRC-9, SRC-10; T-domains)
 - The unit: one upstream record, one claim. Sources are public registers and datasets of institutions.
 - The selection rules as written in the repository (`AGENTS.md`): a source is ingested in bulk only if single
   records of it would be cited directly; a curated list must trace to a verifiable external record; an importer
@@ -83,14 +91,21 @@ Conventions for all sections:
 - Access dates and versions: the period of ingest (from the repository history), the snapshot date (ACC-10), and
   for continuously updated sources the query or version where the importer records it.
 
-**M2. From record to claim** (120 words). (LLM-7, LLM-8)
-- Each importer is a script that reads the upstream record and fills a fixed sentence template; the claim keeps
-  the upstream identifier (`externalId`), the importer's tag (`ingestedBy`) and the record's date
-  (`claimEmergedAt`, with a precision). One example of a template beside its output.
-- No bulk importer calls a language model. The one exception among claim writers is named with its size.
+**M2. From record to claim** (120 words; drafted 727). (MTH-24, MTH-27 to MTH-30, MTH-32, EX-1, EX-3 to EX-5, LLM-7, LLM-8)
+- What the text of a claim is, by importer: a sentence or labelled statement built from fields of the record;
+  the record's own title or name, alone or with other fields; for OpenAlex the opening of the abstract or the
+  title. One example of each. How the importers were sorted, and by whom (`decisions.md` 2.12).
+- The claim keeps the upstream identifier (`externalId`), the importer's tag (`ingestedBy`) and the record's
+  date (`claimEmergedAt`, with a precision).
+- No script of a bulk importer in the repository calls a language model; one importer has no script there.
+- Where the records come from: downloaded when the importer runs; fetched one by one from a list of
+  identifiers in the script; or, for five small importers, held as a list in the script (MTH-32).
+- The claims that no bulk importer wrote, with their sizes: the curated trajectories, the earliest case
+  studies (tag `manual`), the book extraction (MTH-24).
+- `[ROBERT WRITES: in what sense a title is a claim]`.
 - `claimType` and the editorial domain map (`domain-map.csv`): what they are and who assigned them.
 
-**M3. The status vocabulary and the status assigned at ingest** (200 words). (T-status; REC-5, REC-6, REC-7, HIS-2, HIS-3)
+**M3. The status vocabulary and the status assigned at ingest** (200 words; drafted 540). (T-status; REC-5, REC-6, REC-7, HIS-2, HIS-3)
 - The seven values with their definitions, quoted from the code: the enum `FactStatus` in `prisma/schema.prisma`
   and the definitions the site prints (`components/EpistemicLegend.tsx`, `app/glossary/page.tsx`). Build 2 quotes
   one and says where the two differ.
@@ -103,10 +118,11 @@ Conventions for all sections:
   importer's dated claims start with. (REC-6, REC-14)
 - The same-day relabel: a bulk second row on the date of the first, a schema event of the record layer, never
   counted as a change. (HIS-3)
+- The earlier row that a later script put in front for retraction notices and repealed acts. (MTH-17, HIS-4)
 - The label is a statement about the record in its community of record. It is not a judgement that the sentence
   is true.
 
-**M4. Status history and the trajectory layer** (220 words). (HIS-1, HIS-4, HIS-5, HIS-6, HIS-7, TRJ-1 to TRJ-4, TRJ-11, TRJ-14)
+**M4. Status history and the trajectory layer** (220 words; drafted 755). (HIS-1, HIS-4, HIS-5, HIS-6, HIS-7, TRJ-1 to TRJ-4, TRJ-11, TRJ-14)
 - A history row: claim, from-status, to-status, date and precision, community, optional source of its own.
 - Where later rows of bulk claims come from: retraction notices matched to papers, repeals, withdrawals of
   approval, delistings, overrulings, each from an upstream record, with the script that writes them; and how
@@ -117,21 +133,27 @@ Conventions for all sections:
   documented by the claim's own source link. (TRJ-1, TRJ-2, TRJ-3)
 - Placeholder dates (1970-01-01, or later than the snapshot) are flagged and dropped before changes are counted.
   (HIS-7)
+- What the two counts do not say: T1 says a document is attached to the row, not what kind or how it was found;
+  both count claims, so a retraction with a notice claim and a paper claim is counted on two; the later rows
+  without a source that are in neither set. (TRJ-23, HIS-6, HIS-11)
 
-**M5. LLM-drafted, source-linked curated trajectories** (150 words). (TRJ-5 to TRJ-9, TRJ-12, LLM-1, LLM-2)
-- What they are: claims and their status histories written into seed scripts with a large language model, each
-  transition linked to a source; the model is recorded only in the commit trailers of those scripts.
+**M5. LLM-drafted, source-linked curated trajectories** (150 words; drafted 419). (TRJ-5 to TRJ-9, TRJ-12, TRJ-17, TRJ-19, LLM-1, LLM-2, MTH-19 to MTH-23)
+- What they are: claims and their status histories written into seed scripts by large language models in seven
+  unattended loops; the model chose the events and checked the sources itself; the models are named in the
+  loop scripts and in commit trailers. When the instruction to check a source entered the prompt.
 - What "source-linked" means here and what it does not: a source is attached to the row; the link was not checked
   by a person except where `reviewedBy` names one. (TRJ-8)
 - How many meet T1, in all and by seed script. (TRJ-7, TRJ-4, TRJ-9)
 
-**M6. Per-claim enrichment of bulk claims by a language model** (130 words). (TRJ-13, TRJ-15, TRJ-16, SRC-13)
-- A loop gave a model one bulk claim at a time with a fixed prompt (`scripts/corpus-promoter-prompt.md`) and
-  committed one script per claim; the default model and where it is set; the model is not stored per row.
+**M6. Per-claim enrichment of bulk claims by a language model** (130 words; drafted 474). (TRJ-13, TRJ-15, TRJ-16, SRC-13, MTH-8, MTH-9, MTH-25, MTH-26)
+- A loop gave a model one bulk claim at a time and committed one script per claim; the default model and where
+  it is set; the model is not stored per row.
+- The three states of the loop and the scripts written in each: no web access and no check of an address on
+  the first two days; web tools from 5 July; a check in code from 12 July (`decisions.md` 2.13).
 - What the scripts left in the release, including the claims for which they added no row; the derived column
   `enrichedTrajectory` that marks all of them.
 
-**M7. Source search for curated transitions by a language model** (170 words). (LLM-3 to LLM-6, SRC-12)
+**M7. Source search for curated transitions by a language model** (170 words; drafted 348). (LLM-3 to LLM-6, SRC-12)
 - Targets: curated transitions whose source was an encyclopaedia page or missing.
 - The acceptance rule, as coded (`scripts/lib/transition-sourcing.ts`, `autoReviewDecision`): the URL answers
   2xx, the quoted excerpt matches the page text above a threshold, the excerpt is not catalogue metadata, the
@@ -140,13 +162,13 @@ Conventions for all sections:
 - Every accepted source was accepted by that rule and none by a person; the rows carry the tag
   `claude_sourcing_v1` and the model name.
 
-**M8. Source links and relations between claims** (120 words). (SRC-3, SRC-11, REL-1, REL-2, REL-4, REL-5, REL-6, REL-7)
+**M8. Source links and relations between claims** (120 words; drafted 246). (SRC-3, SRC-11, REL-1, REL-2, REL-4, REL-5, REL-6, REL-7)
 - An edge links a claim to a source document. Edge types and who writes them.
 - Relations between claims come in two kinds, shipped as two files: links taken from upstream records or
   identifier matches, and machine-derived context links (name or text matches, time windows). How each kind is
   made, by script.
 
-**M9. Quality gates, review and corrections** (220 words). (REC-8, REC-10 to REC-12, ACC-7, COR-2)
+**M9. Quality gates, review and corrections** (220 words; drafted 487). (REC-8, REC-10 to REC-12, ACC-7, COR-2)
 - The approval procedure as it exists: what the code enforces (dry-run modes, count guards, read-only checks
   after a run) and what is a written working rule (`specs/OPENCLAW-DATA-DOCTRINE.md`: probe, dry run, census,
   pilot, approval, execution, audit), each with the date it was adopted, from the repository history. No claim
@@ -160,24 +182,24 @@ Conventions for all sections:
   retired and left out of the release; the rule adopted after it (curated lists need a verifiable external
   record). (ACC-7)
 
-**M10. Licence review and exclusions** (120 words). (ACC-4, ACC-5, ACC-6, REC-13)
+**M10. Licence review and exclusions** (120 words; drafted 177). (ACC-4, ACC-5, ACC-6, REC-13)
 - Each importer's upstream terms were read and recorded (`upstream-licences.csv`, `licence-review.md`). Importers
   whose terms bar redistribution are left out. Importers with share-alike or non-commercial upstream terms are
   kept and marked per row; so are those whose terms are unclear or not yet checked.
 
-**M11. Export and freeze** (150 words). (ACC-1, ACC-2, ACC-3, ACC-8, ACC-10, RED-1)
+**M11. Export and freeze** (150 words; drafted 235). (ACC-1, ACC-2, ACC-3, ACC-8, ACC-10, RED-1)
 - One read-only transaction at the snapshot; the scheduled importer was switched off before it; what is left out
   (deleted claims, the excluded importers, the retired patent claims) and what that leaves. (ACC-1 to ACC-8)
 - Derived columns are computed at export time from the rules of M3 to M6. Email addresses in claim text and
   metadata are replaced. (RED-1)
 - The validator: referential integrity, row counts against a census of the same day, checksums.
 
-**M12. Personal data** (70 words). (RED-1)
+**M12. Personal data** (70 words; drafted 89). (RED-1, MTH-12, MTH-14)
 - Public records name people (authors, office-holders, sanctioned persons, parties to cases). What the release
   carries, what was redacted, and that no data were collected from participants. Build 2 also checks that no
   importer carries social-media text (the journal treats it as human data).
 
-**M13. Use of large language models** (130 words). (LLM-1 to LLM-8, TRJ-5, TRJ-15, SRC-12)
+**M13. Use of large language models** (130 words; drafted 172). (LLM-1 to LLM-8, TRJ-5, TRJ-15, SRC-12)
 - One headed paragraph that gathers M5, M6 and M7, adds the use of coding assistants to write the importers, the
   census and the figure code, and the use of an assistant in drafting this manuscript; it points to the AI
   Declaration.
@@ -223,6 +245,8 @@ equal the census of the same day, checksums match the manifest, no email-like st
 - Label against the latest history row: where they differ and why. (REC-18, REC-19, REC-21)
 - Undated claims and their labels after the correction. (REC-14, REC-15, REC-16)
 - Rows without a sequence number; placeholder dates; BCE years stored as CE years. (REC-22, HIS-7, HIS-8, COV-9)
+- First rows whose status is not the importer's rule and that no prepended row explains: 343 single-row
+  retracted works and 20 on enriched claims. (MTH-17)
 
 **V4. Do the source links resolve?** (170 words). Two samples drawn from the release, four outcomes, weighted and unweighted;
 a refusal of the automated client is not a dead link; the refusing hosts are named; the client name, date and
@@ -255,6 +279,16 @@ request rule are stated. (URL-A0 to URL-A4, URL-A-202, URL-A-403, URL-A-429, URL
 - Most labels are the status assigned at ingest by rule.
 - T2 without T1 rests on the claim's own source link.
 - Outside the curated set, labels other than RECORDED, SETTLED and REVERSED are almost all on enriched claims.
+- What the rows of the trajectory layer rest on, by origin: an upstream record; a model's draft with or without
+  web access and with or without a check of the address (MTH-25); a Wikipedia article on every counted change
+  of 2,390 T1 claims (TRJ-17 to TRJ-21). A check of the enrichment sources by state is proposed for this
+  section (`decisions.md` 2.13).
+- A retraction can be counted on two claims. (TRJ-23)
+- The text of a claim is a title or an abstract opening for most claims, in the source's language; texts seen
+  that do not state their record are listed in `LATER.md` §6 and are not counted. The sorting of importers by
+  text form was done by the assistant; one count from the data bears on it. (MTH-27, MTH-31)
+- The entries of the five lists held in scripts were not compared with their pages; a comparison is proposed
+  for this section (`decisions.md` 2.16b). (MTH-32)
 - Licence status is unresolved for part of the release.
 - `[ROBERT WRITES: the closing sentence of the limitations paragraph]` (§5, sentence 4).
 
@@ -276,7 +310,11 @@ request rule are stated. (URL-A0 to URL-A4, URL-A-202, URL-A-403, URL-A-429, URL
   - undated claims have no history row (REC-6, COV-2); BCE events carry CE years (COV-9);
   - the context relations are machine-derived and are most of the relation rows (REL-2, REL-3, REL-7);
   - 814 roll-call results are listed as under review (COR-8);
-  - email addresses were replaced by a marker (RED-1).
+  - email addresses were replaced by a marker (RED-1);
+  - `text` is not always a sentence and not always English: for most claims it is a title or the opening of an
+    abstract cut at 500 characters (MTH-27, MTH-29);
+  - the rows of an enriched claim may rest on a model's recall: `enrichment-states.csv` in the repository
+    gives the state of each script (MTH-25).
 - Citing: the version DOI for a result, the concept DOI for the dataset.
 
 ### 1.8 Data Availability (Build 2)
@@ -379,6 +417,8 @@ suggested it sits in an HTML comment beside the marker and is only a suggestion.
 9. **The NSF award number** in the Funding statement.
 10. **The choice of examples for F-examples**: the script proposes, he confirms.
 11. **The covering letter** (Build 5 gives a draft).
+12. **In what sense a title is a claim** (Methods, "From record to claim"; added in Build 2). A suggestion sits
+    beside the marker.
 
 ## 6. Open points found while outlining (owner)
 
@@ -397,3 +437,23 @@ suggested it sits in an HTML comment beside the marker and is only a suggestion.
    (`ofac_sdn_v1`). M12 states the facts; whether the paper needs more than that is his call.
 6. **One annotator.** A reviewer may ask for a second annotator or for inter-rater agreement. The two-annotator
    analysis is kept ready (`scripts/paper/kappa.ts`).
+
+Found in Build 2 (`decisions.md` 2b):
+
+7. **The word "claims".** For about two thirds of the rows the text is a title, a title with catalogue fields,
+   or the opening of an abstract (MTH-27). Methods defines a claim operationally and leaves one sentence to
+   the owner. The title's wording is his and stays; a reviewer may ask in what sense a title is a claim.
+8. **189 enrichment scripts were drafted without web access**, and 154 T1 claims rest on them (MTH-25).
+   Disclosed in Methods. Recommended: a check of those sources in Technical Validation (Build 3). Leaving them
+   out of T1, or shipping the list of states with the record, is his decision (`decisions.md` 2.13).
+9. **"Independent dated source."** The data dictionary and the README of the release use the handoff's phrase
+   for T1. The manuscript says "a source of its own" and what that does not mean. Recommended: the same wording
+   in the two documents when they are rendered again (`decisions.md` 2.14).
+10. **Methods is 5,231 words.** No journal limit; what could move is in `decisions.md` 2.20.
+11. **The table of text forms was sorted by the assistant** and has not been checked by the owner
+    (`claim-text-forms.csv`; `before-submission.md`).
+12. **Five small importers hold their records as lists in the script** (325 claims), written with a coding
+    assistant; the entries have not been compared with their pages (MTH-32; `decisions.md` 2.16b).
+13. **Who worded the 23 claims of the earliest case studies** is not on record (MTH-24). If the owner wrote
+    them, he says so in one sentence.
+14. **The AI Declaration does not yet name the orchestrating agent** of the working rule; a marker asks him.

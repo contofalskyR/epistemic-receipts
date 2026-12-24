@@ -1,0 +1,603 @@
+claimId,script,committedAt,state
+cmq8iik1p008dsaezbwswr5u3,enrich-corpus-congress_bills_tracker_v1-hconres-109-emancipation-hall-time-capsule.ts,2026-07-02T18:50:08-04:00,no web tools
+cmq9yic0l0001sa5k9vxlw2du,enrich-corpus-congress_bills_tracker_v1-hr-9238-fisa-title-vii-extension.ts,2026-07-02T18:50:08-04:00,no web tools
+cmpzp370i07cdsav2nd66hjfn,enrich-corpus-congress_bills_tracker_v1-hres-1274-section-11-hres-1224-no-force.ts,2026-07-03T00:25:18-04:00,no web tools
+cmpzp363e07c1sav27ii79sps,enrich-corpus-congress_bills_tracker_v1-hres-1275-cashless-bail-milcon-va-rule.ts,2026-07-03T00:25:18-04:00,no web tools
+cmr2etuu3000dsarjdwaurikq,enrich-corpus-congress_bills_tracker_v1-hres-1399-ethics-harassment-records.ts,2026-07-02T18:50:08-04:00,no web tools
+cmpzoayel02ybsaiawnx6cf7t,enrich-corpus-congress_bills_tracker_v1-sres-723-dirk-kempthorne-memorial.ts,2026-07-03T10:28:05-04:00,no web tools
+cmpzp29ol071vsav2l48o49yc,enrich-corpus-congress_bills_tracker_v1-sres-725-oklahoma-womens-gymnastics-champions.ts,2026-07-03T00:17:54-04:00,no web tools
+cmpzp2c8g072psav21vnqt9jv,enrich-corpus-congress_bills_tracker_v1-sres-726-mmiwg-day-of-awareness.ts,2026-07-03T00:25:18-04:00,no web tools
+cmq8ihk49000dsaezi9kxnw6s,enrich-corpus-congress_bills_tracker_v1-sres-761-social-media-harms-remembrance-day.ts,2026-07-02T18:50:08-04:00,no web tools
+cmq8ihkkp000jsaezy7aiw79v,enrich-corpus-congress_bills_tracker_v1-sres-764-national-charter-schools-week.ts,2026-07-02T18:50:08-04:00,no web tools
+cmq8ihl13000psaez23lak59j,enrich-corpus-congress_bills_tracker_v1-sres-765-national-sarcoma-awareness-month.ts,2026-07-02T18:50:08-04:00,no web tools
+cmq40spgs0yexsa8sgqdr9f49,enrich-corpus-drugsatfda_v1-estradiol-transdermal-menopausal-hormone-therapy.ts,2026-07-03T08:25:18-04:00,no web tools
+cmply42o60003saihfod8hxdt,enrich-corpus-openalex_v1-aaronson-1993-eortc-qlq-c30.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmply563j00jfsaih0tbrihml,enrich-corpus-openalex_v1-aasld-hcc-2010-guideline-update.ts,2026-07-15T20:11:15-04:00,web tools and a URL check
+cmpm1gnb30t8ksa86fwiqomjp,enrich-corpus-openalex_v1-abadie-synthetic-control-prop99-2010.ts,2026-07-16T06:50:50-04:00,web tools and a URL check
+cmq2w4vfn00jfsa8ha21t1pzc,enrich-corpus-openalex_v1-abc-algorithm-karaboga-2007.ts,2026-07-15T21:39:32-04:00,web tools and a URL check
+cmply4oxn00arsaihxiek92oy,enrich-corpus-openalex_v1-acc-aha-hypertension-guideline-2017.ts,2026-07-15T21:59:13-04:00,web tools and a URL check
+cmpm05aej07ojsa8665d2960e,enrich-corpus-openalex_v1-acemoglu-2001-colonial-origins-comparative-development.ts,2026-07-15T19:54:07-04:00,web tools and a URL check
+cmpm6hkbc2ikssaer22pwn610,enrich-corpus-openalex_v1-acmg-amp-2015-sequence-variant-interpretation.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmpm1834904edsadnz9w3g156,enrich-corpus-openalex_v1-adams-1963-toward-understanding-inequity.ts,2026-07-16T09:25:46-04:00,web tools and a URL check
+cmply433m0009saihw93fg5vb,enrich-corpus-openalex_v1-adams-1993-toast-ischemic-stroke-classification.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmply83gu01yxsaihifb4elaj,enrich-corpus-openalex_v1-aecc-ards-definition-1994.ts,2026-07-16T00:08:13-04:00,web tools and a URL check
+cmplyc77c03x9saihfmzyq0kp,enrich-corpus-openalex_v1-afcaps-texcaps-1998-lovastatin.ts,2026-07-16T07:32:41-04:00,web tools and a URL check
+cmplynhj0002hsaqk7jxcp2m7,enrich-corpus-openalex_v1-africas-growth-tragedy-easterly-levine.ts,2026-07-16T05:26:42-04:00,web tools and a URL check
+7ac3f5ce-eac3-4e1b-bd76-4b8a13bc1007,enrich-corpus-openalex_v1-ag-rgo-benzylamine-retraction.ts,2026-07-02T23:53:54-04:00,no web tools
+3710d09e-1497-4067-9552-9431a02a0215,enrich-corpus-openalex_v1-agnzn-ferrite-retraction.ts,2026-07-02T23:30:58-04:00,no web tools
+cmplyh7a906b3saihidf20zjr,enrich-corpus-openalex_v1-aha-asa-acute-ischemic-stroke-guideline-2019.ts,2026-07-15T22:16:19-04:00,web tools and a URL check
+cmq2w4tin00i9sa8hlwrk2haz,enrich-corpus-openalex_v1-ahlswede-cai-li-yeung-2000-network-information-flow.ts,2026-07-15T20:42:03-04:00,web tools and a URL check
+cmq2w4ino00blsa8hbe90hlqj,enrich-corpus-openalex_v1-aigner-1977-stochastic-frontier-production.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplycwd30499saihnzkkuzgq,enrich-corpus-openalex_v1-ajcc-8th-edition-tnm-cancer-staging-2017.ts,2026-07-16T01:07:12-04:00,web tools and a URL check
+cmq2w46bl0043sa8hk8oywato,enrich-corpus-openalex_v1-akaike-1973-aic-information-criterion.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmpm195s40pxfsa86rsk9xb78,enrich-corpus-openalex_v1-akyildiz-2006-cognitive-radio-survey.ts,2026-07-16T01:39:51-04:00,web tools and a URL check
+cmplzpiq904p7sat0veylzmy6,enrich-corpus-openalex_v1-aldao-emotion-regulation-psychopathology-2009.ts,2026-07-16T01:07:12-04:00,web tools and a URL check
+cmply712801gfsaihc1gqr4at,enrich-corpus-openalex_v1-allhat-first-step-antihypertensive.ts,2026-07-16T05:10:17-04:00,web tools and a URL check
+cmplzvfra033dsa86ea6hgogv,enrich-corpus-openalex_v1-amstar-2-critical-appraisal-tool.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmq2w53gl00o9sa8hih5swbgq,enrich-corpus-openalex_v1-andersen-1975-linear-methods-band-theory.ts,2026-07-16T01:07:12-04:00,web tools and a URL check
+cmpm00yyk05nvsa86738ws2kz,enrich-corpus-openalex_v1-andreoni-1990-impure-altruism-warm-glow.ts,2026-07-16T04:28:11-04:00,web tools and a URL check
+cmq2w5p5v0119sa8hbbg6euvb,enrich-corpus-openalex_v1-ant-colony-optimization.ts,2026-07-16T08:27:38-04:00,web tools and a URL check
+cmply4uwf00drsaihsbtjls8k,enrich-corpus-openalex_v1-ardsnet-2000-low-tidal-volume-ventilation.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplyovw200rbsaqkd15p7bh1,enrich-corpus-openalex_v1-arksey-omalley-scoping-studies-2005.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmply7yni01wlsaihbdbe0p45,enrich-corpus-openalex_v1-armitage-1999-periodontal-classification.ts,2026-07-16T09:10:30-04:00,web tools and a URL check
+cmplzrsii01dpsa862hctnive,enrich-corpus-openalex_v1-arthur-competing-technologies-lockin-1989.ts,2026-07-15T22:32:01-04:00,web tools and a URL check
+cmq2w4ypn00lfsa8hwk0ia10o,enrich-corpus-openalex_v1-ashkin-1986-optical-trap.ts,2026-07-15T23:16:47-04:00,web tools and a URL check
+cmply4c0m004lsaihg2cu6hhd,enrich-corpus-openalex_v1-aspirin-clopidogrel-secondary-stroke-2014.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmq2w4ly200dlsa8hmqrjm7mb,enrich-corpus-openalex_v1-asplund-solar-composition-2009.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmply4yj300flsaih747g730j,enrich-corpus-openalex_v1-atc-antiplatelet-high-risk.ts,2026-07-15T23:31:50-04:00,web tools and a URL check
+cmq2w5pfp011fsa8hlg2nwp9i,enrich-corpus-openalex_v1-atomic-decomposition-basis-pursuit.ts,2026-07-16T08:42:44-04:00,web tools and a URL check
+cmply43fc000fsaiht1tj6ny3,enrich-corpus-openalex_v1-atp3-ncep-cholesterol-update.ts,2026-07-15T23:31:50-04:00,web tools and a URL check
+cmpm196fv04wpsadnh7e9b3lv,enrich-corpus-openalex_v1-autistic-child-theory-of-mind.ts,2026-07-15T19:36:38-04:00,web tools and a URL check
+cmplyncmw0005saqkrm5ck5mw,enrich-corpus-openalex_v1-baker-bloom-davis-2016-epu.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplxo4is01p7sa7f7jxnx8bo,enrich-corpus-openalex_v1-bandura-1977-self-efficacy.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplxwqty05tpsa7fu94nvfi0,enrich-corpus-openalex_v1-bandura-1978-self-efficacy-behavioral-change.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplxk8zf000dsa6hllmowqoa,enrich-corpus-openalex_v1-bandura-1986-social-foundations.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplxkp6k001jsa7f3kpb6bb8,enrich-corpus-openalex_v1-bandura-1993-perceived-self-efficacy.ts,2026-07-15T21:23:08-04:00,web tools and a URL check
+cmplxkzfv006jsa7f2cmrpw3y,enrich-corpus-openalex_v1-bandura-2004-health-promotion-social-cognitive.ts,2026-07-15T22:32:01-04:00,web tools and a URL check
+cmplxkxsh005psa7ffuecw5fo,enrich-corpus-openalex_v1-bandura-social-cognitive-self-regulation-1991.ts,2026-07-16T00:31:51-04:00,web tools and a URL check
+cmpm24xpj0hsdsafwfv8x0bcr,enrich-corpus-openalex_v1-barro-1974-government-bonds-net-wealth.ts,2026-07-16T04:10:09-04:00,web tools and a URL check
+cmplxm9de00rvsa7fnb58c8cz,enrich-corpus-openalex_v1-barsalou-perceptual-symbol-systems-1999.ts,2026-07-16T00:08:13-04:00,web tools and a URL check
+cmplxqxxk0331sa7fctsmcl1b,enrich-corpus-openalex_v1-baumeister-1995-need-to-belong.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmpm1kemq0a5jsadnf2hk6nla,enrich-corpus-openalex_v1-bechara-1994-prefrontal-future-consequences.ts,2026-07-16T03:09:25-04:00,web tools and a URL check
+cmpm1ba7205w7sadnjsd1pl0t,enrich-corpus-openalex_v1-beck-1974-hopelessness-scale.ts,2026-07-16T06:15:05-04:00,web tools and a URL check
+cmply5qlj00tlsaih9x7xv0ql,enrich-corpus-openalex_v1-beigel-2020-actt1-remdesivir-covid19.ts,2026-07-15T20:57:13-04:00,web tools and a URL check
+cmq2w4x2800kfsa8hnu37nk0d,enrich-corpus-openalex_v1-bendsoe-kikuchi-1988-homogenization-topology-optimization.ts,2026-07-15T22:16:19-04:00,web tools and a URL check
+cmq2w4n9r00efsa8heugtv8je,enrich-corpus-openalex_v1-berry-geometric-phase.ts,2026-07-15T18:34:38-04:00,web tools and a URL check
+cmq2w52bv00nlsa8h5hxxiuex,enrich-corpus-openalex_v1-beven-kirkby-topmodel-1979.ts,2026-07-16T00:31:51-04:00,web tools and a URL check
+cmpm1jgdv09pjsadni1cvzkbw,enrich-corpus-openalex_v1-bhattacherjee-2001-is-continuance.ts,2026-07-15T19:36:38-04:00,web tools and a URL check
+cmpm1j9bx09mjsadnneyn4fas,enrich-corpus-openalex_v1-bishop-2004-mindfulness-operational-definition.ts,2026-07-16T02:18:05-04:00,web tools and a URL check
+cmplxlz4400mpsa7f4aw0h63v,enrich-corpus-openalex_v1-bloom-1956-taxonomy-educational-objectives.ts,2026-07-24T14:51:37-04:00,web tools and a URL check
+cmq2w516900mxsa8h6n47y6lk,enrich-corpus-openalex_v1-bond-black-carbon-assessment-2013.ts,2026-07-16T00:08:13-04:00,web tools and a URL check
+cmpm1p3ns0ccpsadnh7nwzc78,enrich-corpus-openalex_v1-boschma-2005-proximity-innovation.ts,2026-07-16T04:28:11-04:00,web tools and a URL check
+cmplxks9s0037sa7flepn7rvg,enrich-corpus-openalex_v1-botvinick-2001-conflict-monitoring-cognitive-control.ts,2026-07-15T22:55:46-04:00,web tools and a URL check
+cmplxnjvo01evsa7f3fw6t4ct,enrich-corpus-openalex_v1-bower-mood-and-memory.ts,2026-07-16T09:47:06-04:00,web tools and a URL check
+cmplxters0497sa7fc4r0vmgm,enrich-corpus-openalex_v1-bradley-corwyn-ses-child-development.ts,2026-07-16T07:18:48-04:00,web tools and a URL check
+cmpm0d8720frjsat0xwvnfdd9,enrich-corpus-openalex_v1-brief-pain-inventory.ts,2026-07-16T07:48:20-04:00,web tools and a URL check
+cmq2w5nko0109sa8hfm5l9qwm,enrich-corpus-openalex_v1-brier-score-verification-forecasts.ts,2026-07-16T07:48:20-04:00,web tools and a URL check
+cmplyui3f03itsaqkm2at5knw,enrich-corpus-openalex_v1-bronfenbrenner-1986-ecology-family-human-development.ts,2026-07-16T01:23:36-04:00,web tools and a URL check
+cmq2w58ep00r9sa8hx06tghwd,enrich-corpus-openalex_v1-brooks-gelman-1998-convergence.ts,2026-07-16T03:25:01-04:00,web tools and a URL check
+cmplxm2p800odsa7fo95k2v01,enrich-corpus-openalex_v1-brown-collins-duguid-1989-situated-cognition.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplyavxk03axsaihjmkimq9u,enrich-corpus-openalex_v1-bruix-2005-hcc-management.ts,2026-07-16T04:28:11-04:00,web tools and a URL check
+cmply4i9u007lsaih78iv773o,enrich-corpus-openalex_v1-burris-1997-gemcitabine-pancreatic-cancer.ts,2026-07-16T04:10:09-04:00,web tools and a URL check
+cmq2w4kk500crsa8huv3vv7ij,enrich-corpus-openalex_v1-burschka-2013-sequential-deposition-perovskite.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplxl2jw0087sa7fsczkspbk,enrich-corpus-openalex_v1-bush-2000-acc-cognitive-emotional.ts,2026-07-16T02:18:05-04:00,web tools and a URL check
+cmpm1fpos06nisafwrjdrohqb,enrich-corpus-openalex_v1-caliendo-kopeinig-2008-propensity-score-matching.ts,2026-07-16T02:46:06-04:00,web tools and a URL check
+cmplzqz1000zpsa86q0rnpr0h,enrich-corpus-openalex_v1-calvo-1983-staggered-prices.ts,2026-07-15T21:59:13-04:00,web tools and a URL check
+cmply856a01zrsaihp9mu12g6,enrich-corpus-openalex_v1-cancer-immunotherapy-resistance.ts,2026-07-16T06:34:05-04:00,web tools and a URL check
+cmply55gk00j3saihio1ibhiu,enrich-corpus-openalex_v1-cao-2020-lopinavir-ritonavir-severe-covid19.ts,2026-07-16T06:15:05-04:00,web tools and a URL check
+cmply4giz006rsaihyhrh8h2t,enrich-corpus-openalex_v1-caprie-1996-clopidogrel-versus-aspirin.ts,2026-07-16T01:23:36-04:00,web tools and a URL check
+cmply4zuw00g9saih9yedfp7n,enrich-corpus-openalex_v1-cdc-opioid-guideline-2016.ts,2026-07-16T08:27:38-04:00,web tools and a URL check
+cmply5f8u00nxsaih4qzci6ep,enrich-corpus-openalex_v1-cella-fact-g-cancer-qol.ts,2026-07-16T03:36:46-04:00,web tools and a URL check
+cmplxoxpa023jsa7f6p0c8yn3,enrich-corpus-openalex_v1-chaiken-trope-1999-dual-process-social-psychology.ts,2026-07-16T03:09:25-04:00,web tools and a URL check
+cmq2w42pz0023sa8h271v6wpc,enrich-corpus-openalex_v1-charnes-cooper-rhodes-1978-dea.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmq2w4yzj00llsa8hokx3565c,enrich-corpus-openalex_v1-chen-donoho-saunders-1998-basis-pursuit.ts,2026-07-15T23:16:47-04:00,web tools and a URL check
+cmplynkal003tsaqkjfrj7xt0,enrich-corpus-openalex_v1-christiano-eichenbaum-evans-2005-nominal-rigidities.ts,2026-07-16T04:10:09-04:00,web tools and a URL check
+cmply6fq6015rsaihz6rt4rcd,enrich-corpus-openalex_v1-clegg-2013-frailty-elderly-people.ts,2026-07-24T14:51:37-04:00,web tools and a URL check
+cmq2w49mb0063sa8hmfze0fsg,enrich-corpus-openalex_v1-cmip5-experiment-design.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmpm9gbij3wmssaerxk0q2ky3,enrich-corpus-openalex_v1-cochrane-risk-of-bias-tool-2011.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+45b4d965-08a9-46c0-92f7-d854c712fd58,enrich-corpus-openalex_v1-cogent-genai-writing-retraction.ts,2026-07-03T07:27:52-04:00,no web tools
+cmplxm1cv00npsa7fxgcuup80,enrich-corpus-openalex_v1-cognitive-behavioral-treatment-borderline-personality-disorder.ts,2026-07-16T02:02:35-04:00,web tools and a URL check
+cmplxkps5001vsa7ft4zrk7z3,enrich-corpus-openalex_v1-cognitive-structure-emotions-occ-1988.ts,2026-07-16T02:31:22-04:00,web tools and a URL check
+cmplxkovh001dsa7fxxyld6tq,enrich-corpus-openalex_v1-cognitive-therapy-depression-enduring-effects.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmq2w536h00o3sa8hsdabcnod,enrich-corpus-openalex_v1-cohen-2017-gbd-ambient-air-pollution.ts,2026-07-16T00:50:20-04:00,web tools and a URL check
+cmplybqhn03p9saih0fcs9rym,enrich-corpus-openalex_v1-coiffier-rchop-elderly-dlbcl.ts,2026-07-16T05:58:27-04:00,web tools and a URL check
+74bc158b-73c9-496d-8dc2-16e4b44400d1,enrich-corpus-openalex_v1-conbuildmat-duplication-retraction.ts,2026-07-02T19:08:24-04:00,no web tools
+cmplxrhyh03cjsa7fcex5qyvy,enrich-corpus-openalex_v1-conceptualizing-stigma.ts,2026-07-15T19:36:38-04:00,web tools and a URL check
+cmpm1pn6e0clvsadnapto6mca,enrich-corpus-openalex_v1-construal-level-theory-psychological-distance.ts,2026-07-16T02:02:35-04:00,web tools and a URL check
+cmpm1ep1b07hvsadn373pgfwu,enrich-corpus-openalex_v1-cpt-ptsd-manual.ts,2026-07-02T18:50:08-04:00,no web tools
+cmq2w4ow900ffsa8hwigv0jln,enrich-corpus-openalex_v1-craig-isotopic-variations-meteoric-waters-1961.ts,2026-07-15T19:02:27-04:00,web tools and a URL check
+cmplyb3kp03elsaih1aucgnmw,enrich-corpus-openalex_v1-cruz-jentoft-2010-ewgsop-sarcopenia.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmply8aq2022fsaih862czwpb,enrich-corpus-openalex_v1-ctt-statin-meta-analysis-2005.ts,2026-07-15T23:50:10-04:00,web tools and a URL check
+b6971e55-4192-42b0-84b1-c02d9c881b51,enrich-corpus-openalex_v1-cu-cu2o-cn-co2-benzylamine-retraction.ts,2026-07-03T00:05:26-04:00,no web tools
+cmply5vl900w3saihbp3yiog8,enrich-corpus-openalex_v1-cunningham-cetuximab-irinotecan-colorectal.ts,2026-07-16T09:47:06-04:00,web tools and a URL check
+cmply4qzu00brsaihi92quo3b,enrich-corpus-openalex_v1-curcumin-bioavailability-pains-critique.ts,2026-07-16T07:05:03-04:00,web tools and a URL check
+cmq2w4rvj00h9sa8h7rhlx5jd,enrich-corpus-openalex_v1-dansgaard-1964-stable-isotopes-precipitation.ts,2026-07-15T19:54:07-04:00,web tools and a URL check
+cmq2w58yy00rlsa8hqb76zygu,enrich-corpus-openalex_v1-dark-channel-prior-haze-removal.ts,2026-07-16T03:25:01-04:00,web tools and a URL check
+cmpm25nvx0k2vsadncytjooge,enrich-corpus-openalex_v1-dark-triad-personality.ts,2026-07-16T08:27:38-04:00,web tools and a URL check
+cmq2w4fnx009rsa8hazcmrumf,enrich-corpus-openalex_v1-darwin-descent-of-man.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplygiq205z9saihyqpsqgkx,enrich-corpus-openalex_v1-dcct-1993-intensive-diabetes-treatment.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmq2w5n0z00zxsa8hytcgsvj3,enrich-corpus-openalex_v1-deb-2000-nsga-ii-multiobjective.ts,2026-07-16T08:08:25-04:00,web tools and a URL check
+cmplzfix1000psat0j3t9c6ea,enrich-corpus-openalex_v1-decoding-tumour-radiomics-2014.ts,2026-07-16T08:42:44-04:00,web tools and a URL check
+cmply4w7o00efsaihfemc4t93,enrich-corpus-openalex_v1-dhhs-1998-antiretroviral-guidelines-adults-adolescents.ts,2026-07-16T08:08:25-04:00,web tools and a URL check
+4698fdc7-fd7c-467b-bb77-07760fdaefac,enrich-corpus-openalex_v1-dhir-copper-carboxylate-eoc-republication.ts,2026-07-02T23:43:59-04:00,no web tools
+cmpm10mze00y1sadnf1j7qg03,enrich-corpus-openalex_v1-dick-basu-1994-customer-loyalty-integrated-framework.ts,2026-07-16T01:07:12-04:00,web tools and a URL check
+cmpm17soy049dsadnmfbshgci,enrich-corpus-openalex_v1-diener-2000-subjective-well-being-national-index.ts,2026-07-16T01:39:51-04:00,web tools and a URL check
+cmq2w5nuj010fsa8h6ln4q564,enrich-corpus-openalex_v1-differential-evolution-survey.ts,2026-07-16T08:27:38-04:00,web tools and a URL check
+cmq2w4e0u008rsa8hyh0i49c8,enrich-corpus-openalex_v1-dorigo-1996-ant-system.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmq2w5g3l00vxsa8hdcelwe4o,enrich-corpus-openalex_v1-doyle-dgkf-state-space-hinfinity-control.ts,2026-07-16T05:58:27-04:00,web tools and a URL check
+cmq2w4ppe00fxsa8h8l94e5fb,enrich-corpus-openalex_v1-duchi-adaptive-subgradient-methods-2010.ts,2026-07-15T19:02:27-04:00,web tools and a URL check
+cmpm7p01932zgsaere6wi0koe,enrich-corpus-openalex_v1-duloxetine-mdd-efficacy-safety.ts,2026-07-02T18:50:08-04:00,no web tools
+cmpm2iqxo0q71sadn3z183b0b,enrich-corpus-openalex_v1-duncan-school-readiness-later-achievement.ts,2026-07-16T07:18:48-04:00,web tools and a URL check
+cmplyonwa00n5saqk8gj61z7x,enrich-corpus-openalex_v1-durlak-2011-sel-meta-analysis.ts,2026-07-15T19:36:38-04:00,web tools and a URL check
+cmplxkv7r004dsa7fk907t8l9,enrich-corpus-openalex_v1-dweck-leggett-1988-implicit-theories-motivation.ts,2026-07-24T14:51:37-04:00,web tools and a URL check
+cmplyat8d039lsaihdstfz6aa,enrich-corpus-openalex_v1-easl-2017-hbv-guidelines.ts,2026-07-16T06:50:50-04:00,web tools and a URL check
+cmply8t3u02b9saihyvzn9exi,enrich-corpus-openalex_v1-ecass-iii-alteplase-3-45h-stroke-2008.ts,2026-07-16T00:50:20-04:00,web tools and a URL check
+cmpm1kc6w0a4dsadnvq1oalrj,enrich-corpus-openalex_v1-eccles-wigfield-2002-motivational-beliefs-values-goals.ts,2026-07-15T22:32:01-04:00,web tools and a URL check
+cmply4d2x0053saihlygsb3zl,enrich-corpus-openalex_v1-ecog-toxicity-response-criteria-1982.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplxkzqx006psa7ftg9qw2q8,enrich-corpus-openalex_v1-ehlers-clark-ptsd-cognitive-model.ts,2026-07-16T03:36:46-04:00,web tools and a URL check
+cmply45u9001lsaih3cd8ymrq,enrich-corpus-openalex_v1-eisenhauer-2009-recist-11-solid-tumours.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmpm1d9ai06tpsadnmi5egofk,enrich-corpus-openalex_v1-emotional-processing-fear.ts,2026-07-16T07:48:20-04:00,web tools and a URL check
+cmpmcn4025efasaeraawsn56a,enrich-corpus-openalex_v1-esc-2021-heart-failure-guidelines.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmq2w5am800slsa8hkb3m2j7c,enrich-corpus-openalex_v1-estimating-support-high-dimensional-distribution-scholkopf-2001.ts,2026-07-16T03:52:20-04:00,web tools and a URL check
+cmply533j00hxsaihhix72zgj,enrich-corpus-openalex_v1-eular-ra-management-2016.ts,2026-07-16T04:56:26-04:00,web tools and a URL check
+cmply3oy00961sa7fxfolir02,enrich-corpus-openalex_v1-evans-2008-dual-processing-accounts.ts,2026-07-16T09:25:46-04:00,web tools and a URL check
+cmq2w5id000x3sa8htiodj909,enrich-corpus-openalex_v1-evensen-ensemble-kalman-filter.ts,2026-07-16T06:34:05-04:00,web tools and a URL check
+cmply544600ifsaihdiz1xxeb,enrich-corpus-openalex_v1-ewgsop2-2018-sarcopenia-definition.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmpm3nxae19fvsadneehgm2kg,enrich-corpus-openalex_v1-exercise-physical-activity-older-adults-2009.ts,2026-07-16T08:58:04-04:00,web tools and a URL check
+cmplxmqg60107sa7f093kc37w,enrich-corpus-openalex_v1-eysenck-2007-attentional-control-theory.ts,2026-07-16T09:10:30-04:00,web tools and a URL check
+cmq2w4n0500e9sa8hsp4buvbv,enrich-corpus-openalex_v1-fan-li-2001-nonconcave-penalized-likelihood.ts,2026-07-24T14:51:37-04:00,web tools and a URL check
+cmply5sbz00ufsaih8u6fhwb6,enrich-corpus-openalex_v1-farrar-pi-nrs-clinical-importance.ts,2026-07-16T05:10:17-04:00,web tools and a URL check
+cmplxk8k70007sa6hy1fqfv5z,enrich-corpus-openalex_v1-festinger-1957-cognitive-dissonance.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmply6cst0149saih9sv5ru6r,enrich-corpus-openalex_v1-fine-gray-1999-subdistribution-competing-risk.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplyag760339saih21xtgi6g,enrich-corpus-openalex_v1-finlay-dlqi-dermatology-life-quality-index.ts,2026-07-16T05:58:27-04:00,web tools and a URL check
+cmply5yp900x9saihemcagd25,enrich-corpus-openalex_v1-finn-atezolizumab-bevacizumab-hcc-2020.ts,2026-07-15T22:32:01-04:00,web tools and a URL check
+cmq2w4dqz008lsa8hg9q62lpa,enrich-corpus-openalex_v1-fista-beck-teboulle-2009.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplyowxq00rtsaqkhebm605z,enrich-corpus-openalex_v1-folke-2005-adaptive-governance-social-ecological-systems.ts,2026-07-16T05:58:27-04:00,web tools and a URL check
+cmpm3nb8t195dsadnynkm3wzh,enrich-corpus-openalex_v1-folkman-lazarus-1980-ways-of-coping-community-sample.ts,2026-07-16T02:02:35-04:00,web tools and a URL check
+cmpm1c7c506bpsadnj7kolqlo,enrich-corpus-openalex_v1-fox-anticorrelated-brain-networks-2005.ts,2026-07-15T19:02:27-04:00,web tools and a URL check
+cmplyb38603efsaih2zsmljdd,enrich-corpus-openalex_v1-framingham-lv-mass-prognosis.ts,2026-07-16T05:10:17-04:00,web tools and a URL check
+cmplxkx65005dsa7ff7cpd455,enrich-corpus-openalex_v1-frederick-2005-cognitive-reflection-test.ts,2026-07-16T07:32:41-04:00,web tools and a URL check
+cmply0oq007odsa7flykoetk1,enrich-corpus-openalex_v1-fredricks-2004-school-engagement.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmpm1wc9n0fq1sadnszup94fl,enrich-corpus-openalex_v1-freudenberger-staff-burnout-1974.ts,2026-07-16T10:07:21-04:00,web tools and a URL check
+cmq2w4570003fsa8hueunyq30,enrich-corpus-openalex_v1-freund-schapire-1997-adaboost.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmq2w4yg000l9sa8hdk81x110,enrich-corpus-openalex_v1-friedman-2002-stochastic-gradient-boosting.ts,2026-07-15T23:16:47-04:00,web tools and a URL check
+cmq2w5a2k00s9sa8hf0ejlhir,enrich-corpus-openalex_v1-funk-2015-chirps-precipitation-dataset.ts,2026-07-16T03:09:25-04:00,web tools and a URL check
+cmpm17wqq04bdsadnckei8lpd,enrich-corpus-openalex_v1-gagne-deci-2005-sdt-work-motivation.ts,2026-07-15T21:39:32-04:00,web tools and a URL check
+cmplyra4501wnsaqkqymcvljf,enrich-corpus-openalex_v1-gbd-2019-risk-factors-red-meat-contested.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmply5kwx00qrsaihbfemcucp,enrich-corpus-openalex_v1-gene-expression-profiling-breast-cancer-70-gene.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplzy7bf04e1sa86wrqi0qkc,enrich-corpus-openalex_v1-gibbons-1994-new-production-of-knowledge.ts,2026-07-15T23:16:47-04:00,web tools and a URL check
+cmplyom8i00mbsaqkqb8uiks2,enrich-corpus-openalex_v1-glasgow-vogt-boles-re-aim-framework-1999.ts,2026-07-15T22:16:19-04:00,web tools and a URL check
+cmpm2cw4o0nfpsadntz0ppjcv,enrich-corpus-openalex_v1-gottesman-gould-endophenotype-concept.ts,2026-07-16T05:26:42-04:00,web tools and a URL check
+cmq2w52wc00nxsa8h2v7hxo3y,enrich-corpus-openalex_v1-graphical-lasso-friedman-2008.ts,2026-07-16T01:07:12-04:00,web tools and a URL check
+cmpm0oxul0l87sat0vy1nsoog,enrich-corpus-openalex_v1-grasselli-2020-lombardy-icu-covid.ts,2026-07-16T04:10:09-04:00,web tools and a URL check
+cmq2w5aw400srsa8hannzi48o,enrich-corpus-openalex_v1-green-1995-reversible-jump-mcmc.ts,2026-07-16T04:10:09-04:00,web tools and a URL check
+caf86995-f504-4e7f-9ff5-3683ac32b08d,enrich-corpus-openalex_v1-green-finance-energy-efficiency-g7-retraction.ts,2026-07-02T18:50:08-04:00,no web tools
+cmpm1ssd80e2jsadnwbwjwijn,enrich-corpus-openalex_v1-greenwald-1995-implicit-social-cognition.ts,2026-07-16T01:39:51-04:00,web tools and a URL check
+cmplxxf0m0657sa7f2d2kr467,enrich-corpus-openalex_v1-greicius-2003-resting-state-default-mode-network.ts,2026-07-16T01:23:36-04:00,web tools and a URL check
+cmply6v4g01dfsaih7t9l3w7v,enrich-corpus-openalex_v1-griffith-2007-ats-idsa-ntm-statement.ts,2026-07-16T03:09:25-04:00,web tools and a URL check
+cmq2w47f1004rsa8hs7dw6y1w,enrich-corpus-openalex_v1-guindon-gascuel-2003-phyml.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmpm9p5f140sasaerp9fbl5az,enrich-corpus-openalex_v1-guyatt-2008-grade-evidence-rating.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplyne2i000tsaqkm4xj0ce2,enrich-corpus-openalex_v1-hall-1993-policy-paradigms-social-learning.ts,2026-07-15T22:55:46-04:00,web tools and a URL check
+cmplzwtk403qjsa86kp83kadd,enrich-corpus-openalex_v1-hall-soskice-2001-varieties-of-capitalism.ts,2026-07-15T21:23:08-04:00,web tools and a URL check
+cmq3lldbf4wopsavcucnf5for,enrich-corpus-openalex_v1-halley-trade-winds-1686.ts,2026-07-06T18:24:58-04:00,web tools
+cmq2w567200pxsa8hv5xcy03i,enrich-corpus-openalex_v1-harmony-search-geem-2001.ts,2026-07-16T02:31:22-04:00,web tools and a URL check
+cmplxwxuj05x1sa7fm7onj69d,enrich-corpus-openalex_v1-hart-1988-nasa-tlx.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmq2w4cx30083sa8hfrfrbzce,enrich-corpus-openalex_v1-hart-nilsson-raphael-1968-astar-heuristic-search.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmply43rw000lsaihz6dsdps0,enrich-corpus-openalex_v1-hartkopf-2016-pd1-pdl1-breast-cancer.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmpm0dt2w0bnjsa869ib1kg47,enrich-corpus-openalex_v1-haugen-2015-ata-thyroid-guidelines.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmpm1skto0dz1sadnnqgdsb71,enrich-corpus-openalex_v1-hayes-2006-acceptance-commitment-therapy.ts,2026-07-16T01:39:51-04:00,web tools and a URL check
+cmplzhqkp0127sat09njotyfk,enrich-corpus-openalex_v1-hebert-1999-tricc-transfusion-requirements-critical-care.ts,2026-07-16T08:08:25-04:00,web tools and a URL check
+cmq2w59sp00s3sa8hq0uqo9qt,enrich-corpus-openalex_v1-heidari-2019-harris-hawks-optimization.ts,2026-07-16T03:09:25-04:00,web tools and a URL check
+cmq2w5sg00139sa8hc0q6d8kg,enrich-corpus-openalex_v1-held-soden-hydrological-cycle-2006.ts,2026-07-16T10:07:21-04:00,web tools and a URL check
+851745f1-6dbf-42f7-bbf9-9b5e5d9b91ea,enrich-corpus-openalex_v1-heliyon-e18289-retraction.ts,2026-07-03T09:35:40-04:00,no web tools
+cmply5cuj00mrsaih55qx5zzu,enrich-corpus-openalex_v1-hers-1998-estrogen-progestin-chd.ts,2026-07-16T02:18:05-04:00,web tools and a URL check
+cmq3r28q18711savc2yczodwl,enrich-corpus-openalex_v1-herschel-nature-of-sun-1801.ts,2026-07-06T18:24:58-04:00,web tools
+cmpm2894y0ladsadngz1zl5az,enrich-corpus-openalex_v1-hobfoll-cor-theory-2001.ts,2026-07-15T23:50:10-04:00,web tools and a URL check
+cmply455s0019saihxwnd3s5a,enrich-corpus-openalex_v1-holick-2011-vitamin-d-deficiency-guideline.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmq2w598t00rrsa8ho5l5jeur,enrich-corpus-openalex_v1-hopfield-tank-neural-optimization.ts,2026-07-16T03:36:46-04:00,web tools and a URL check
+cmplybmqt03nrsaihbhlamfwt,enrich-corpus-openalex_v1-hptn052-treatment-as-prevention.ts,2026-07-15T23:31:50-04:00,web tools and a URL check
+cmply49n7003fsaihmvsb7rxj,enrich-corpus-openalex_v1-huang-2020-covid-clinical-features.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmq2w4zj900lxsa8h4co16rav,enrich-corpus-openalex_v1-huffman-2007-trmm-tmpa.ts,2026-07-15T23:31:50-04:00,web tools and a URL check
+cmpm149wr02n1sadnyrnbvm7i,enrich-corpus-openalex_v1-hughes-1982-clinical-dementia-rating.ts,2026-07-15T23:16:47-04:00,web tools and a URL check
+cmq2w4syy00hxsa8hrfi6lrg1,enrich-corpus-openalex_v1-hurrell-1995-nao-decadal-trends.ts,2026-07-15T20:28:51-04:00,web tools and a URL check
+cmply9n9902plsaihahzhwmdm,enrich-corpus-openalex_v1-hurwitz-2004-bevacizumab-metastatic-colorectal.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplyokyq00lnsaqk9691dtpz,enrich-corpus-openalex_v1-huselid-hpwp-firm-performance.ts,2026-07-15T20:11:15-04:00,web tools and a URL check
+cmply5din00n3saihqfwn969j,enrich-corpus-openalex_v1-ici-renal-toxicity-narrative-review.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmply8b2l022lsaih6yiju21v,enrich-corpus-openalex_v1-insel-2010-research-domain-criteria-rdoc.ts,2026-07-15T23:16:47-04:00,web tools and a URL check
+cmq2w46lh0049sa8hrwx9id27,enrich-corpus-openalex_v1-ipcc-2007-ar4-wg1-physical-science-basis.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmpm15lq10oddsa86ibu35ar4,enrich-corpus-openalex_v1-ipcc-2023-ar6-wg1-physical-science-basis.ts,2026-07-16T01:39:51-04:00,web tools and a URL check
+cmq2w43n6002lsa8hjdm9hr5e,enrich-corpus-openalex_v1-ipcc-ar4-wg1-2007-physical-science-basis.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmq2w4xcm00klsa8hgaxrv7u2,enrich-corpus-openalex_v1-ipcc-srex-extreme-events-2012.ts,2026-07-15T22:32:01-04:00,web tools and a URL check
+cmpmcd92g59u4saer5164k8wj,enrich-corpus-openalex_v1-ipilimumab-melanoma-survival-settled.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplyw6hs04e5saqk3drgi1nb,enrich-corpus-openalex_v1-january-2014-af-guideline.ts,2026-07-15T22:55:46-04:00,web tools and a URL check
+cmpm0tu9d0j3vsa86553c1wlz,enrich-corpus-openalex_v1-jauch-2013-acute-ischemic-stroke-guidelines.ts,2026-07-15T21:09:20-04:00,web tools and a URL check
+cmplzmmqt03c7sat0zl014293,enrich-corpus-openalex_v1-jiang-tide-tcell-dysfunction-exclusion-immunotherapy.ts,2026-07-16T05:40:11-04:00,web tools and a URL check
+cmply4dfi0059saihrrj496dj,enrich-corpus-openalex_v1-jnc8-2014-hypertension-guideline.ts,2026-07-15T20:28:51-04:00,web tools and a URL check
+cmq2w4tsm00ifsa8hgl9swgsn,enrich-corpus-openalex_v1-jones-schonlau-welch-1998-efficient-global-optimization.ts,2026-07-15T20:42:03-04:00,web tools and a URL check
+cmplxuks704svsa7f7u81ehks,enrich-corpus-openalex_v1-kahn-personal-engagement.ts,2026-07-15T18:34:38-04:00,web tools and a URL check
+cmpm1urwe0ezvsadnrsuwic8e,enrich-corpus-openalex_v1-kahneman-tversky-choices-values-frames-prospect-theory.ts,2026-07-16T07:18:48-04:00,web tools and a URL check
+cmq2w41uh001lsa8htoxg7dzw,enrich-corpus-openalex_v1-kalnay-1996-ncep-ncar-reanalysis.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmpm0wx6o0kivsa86acftiwod,enrich-corpus-openalex_v1-kaminsky-reinhart-twin-crises.ts,2026-07-16T10:19:56-04:00,web tools and a URL check
+cmq2w5iwo00xfsa8hsjzuhvjr,enrich-corpus-openalex_v1-karaboga-abc-swarm-2005.ts,2026-07-16T06:50:50-04:00,web tools and a URL check
+cmq2w5dd900u9sa8h8aa9kzf1,enrich-corpus-openalex_v1-karypis-kumar-metis-multilevel-graph-partitioning.ts,2026-07-16T04:56:26-04:00,web tools and a URL check
+cmq2w55x800prsa8h8vxmee2p,enrich-corpus-openalex_v1-kavraki-1996-probabilistic-roadmaps.ts,2026-07-16T02:18:05-04:00,web tools and a URL check
+cmply4sy400crsaihdbyxgg3i,enrich-corpus-openalex_v1-kdoqi-ckd-classification-2002.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmpm1hcqo07dgsafwe4v2diao,enrich-corpus-openalex_v1-kearney-2005-global-burden-hypertension.ts,2026-07-15T20:57:13-04:00,web tools and a URL check
+cmq2w4wse00k9sa8hcd57ni2d,enrich-corpus-openalex_v1-kempe-kleinberg-tardos-influence-maximization-2003.ts,2026-07-15T22:16:19-04:00,web tools and a URL check
+cmpm0521307kjsa869xtgd2oo,enrich-corpus-openalex_v1-king-levine-finance-growth.ts,2026-07-15T19:16:57-04:00,web tools and a URL check
+cmplyndqw000nsaqkjts510f6,enrich-corpus-openalex_v1-kingdon-1984-agendas-alternatives-public-policies.ts,2026-07-15T20:11:15-04:00,web tools and a URL check
+cmq2w40m8000xsa8hzfqjzj5f,enrich-corpus-openalex_v1-kirkpatrick-1983-simulated-annealing.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplxnlkn01fpsa7fy0sb53fq,enrich-corpus-openalex_v1-kirschner-minimal-guidance-2006.ts,2026-07-16T00:08:13-04:00,web tools and a URL check
+cmq2w553o00p9sa8hu2yyuhkd,enrich-corpus-openalex_v1-kmeans-plusplus-arthur-vassilvitskii-2007.ts,2026-07-16T02:18:05-04:00,web tools and a URL check
+cmplyr9sa01whsaqksxyy0v0t,enrich-corpus-openalex_v1-knack-keefer-1995-institutions-economic-performance.ts,2026-07-16T08:58:04-04:00,web tools and a URL check
+cmq2w4f48009fsa8h1vcmt9y5,enrich-corpus-openalex_v1-koppen-geiger-climate-classification-2006.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmpm9ha0c3x8lsafw9sjae4vi,enrich-corpus-openalex_v1-krueger-2000-competing-models-entrepreneurial-intentions.ts,2026-07-16T04:28:11-04:00,web tools and a URL check
+cmq2w4cnm007xsa8h0ur52a8m,enrich-corpus-openalex_v1-kuhn-1955-hungarian-method-assignment.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmpm02mkx06fjsa86nj0290np,enrich-corpus-openalex_v1-kydland-prescott-rules-rather-than-discretion-1977.ts,2026-07-15T20:42:03-04:00,web tools and a URL check
+cmq2w4vpi00jlsa8hk8c3arm5,enrich-corpus-openalex_v1-lagarias-1998-nelder-mead-convergence.ts,2026-07-15T21:39:32-04:00,web tools and a URL check
+cmpm17te6049psadnfacixa8h,enrich-corpus-openalex_v1-lazarus-1991-emotion-and-adaptation.ts,2026-07-15T21:23:08-04:00,web tools and a URL check
+cmq2w56qs00q9sa8h0jubne2w,enrich-corpus-openalex_v1-lbfgsb-1995.ts,2026-07-16T02:31:22-04:00,web tools and a URL check
+cmq2w5i3800wxsa8hf5mw8ye3,enrich-corpus-openalex_v1-lee-seung-nmf-algorithms-2000.ts,2026-07-16T06:50:50-04:00,web tools and a URL check
+cmq2w58oh00rfsa8h6pa5puja,enrich-corpus-openalex_v1-lelieveld-2015-air-pollution-mortality.ts,2026-07-16T03:25:01-04:00,web tools and a URL check
+cmplxkuk40041sa7fvtq8ffvb,enrich-corpus-openalex_v1-lent-brown-hackett-1994-scct.ts,2026-07-15T21:59:13-04:00,web tools and a URL check
+cmq2w4dhd008fsa8h4ct1ef21,enrich-corpus-openalex_v1-levenberg-1944-nonlinear-least-squares.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmpm0kvqz0exvsa86z35q0t1o,enrich-corpus-openalex_v1-levine-renelt-1992-cross-country-growth-regressions.ts,2026-07-16T03:09:25-04:00,web tools and a URL check
+cmply6srx01c9saihv3ezunab,enrich-corpus-openalex_v1-libby-ridker-maseri-2002-inflammation-atherosclerosis.ts,2026-07-15T21:09:20-04:00,web tools and a URL check
+cmplzp0dk002dsa86d1vz7p0r,enrich-corpus-openalex_v1-liberati-2009-prisma-explanation-elaboration.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmq2w4s5e00hfsa8h98sxw0yj,enrich-corpus-openalex_v1-lifshitz-slyozov-1961-kinetics-precipitation-supersaturated-solid-solutions.ts,2026-07-15T19:54:07-04:00,web tools and a URL check
+cmplyrkff021zsaqkqm90qvrh,enrich-corpus-openalex_v1-lindblom-1959-science-of-muddling-through.ts,2026-07-15T19:54:07-04:00,web tools and a URL check
+cmplxlrto00jjsa7fppqu0i7x,enrich-corpus-openalex_v1-linehan-1993-cognitive-behavioral-treatment-bpd.ts,2026-07-15T22:55:46-04:00,web tools and a URL check
+cmply5vxu00w9saihwagyc07v,enrich-corpus-openalex_v1-lipid-1998-pravastatin.ts,2026-07-16T07:32:41-04:00,web tools and a URL check
+cmq2w4rlp00h3sa8hnev2m7in,enrich-corpus-openalex_v1-liu-layland-1973-rate-monotonic.ts,2026-07-15T19:36:38-04:00,web tools and a URL check
+cmplynv0d008zsaqkxhz1tqw3,enrich-corpus-openalex_v1-lucas-econometric-policy-evaluation-critique.ts,2026-07-16T05:40:11-04:00,web tools and a URL check
+cmpm10w5q012dsadnxd21imhq,enrich-corpus-openalex_v1-luck-2005-erp-technique.ts,2026-07-16T03:25:01-04:00,web tools and a URL check
+9eac8ef7-468f-4f24-95c1-b2159ec4cc35,enrich-corpus-openalex_v1-lung-diseases-lgd-classification-retracted.ts,2026-07-02T18:50:08-04:00,no web tools
+cmplycwpo049fsaihbwzjod8d,enrich-corpus-openalex_v1-madit2-prophylactic-icd.ts,2026-07-15T23:31:50-04:00,web tools and a URL check
+cmpma5uim48o4saerhxxveq6x,enrich-corpus-openalex_v1-mancia-2013-esh-esc-hypertension.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmq2w4xwc00kxsa8hvcykxk3l,enrich-corpus-openalex_v1-mantua-1997-pacific-decadal-oscillation-salmon.ts,2026-07-15T22:55:46-04:00,web tools and a URL check
+cmplygtdu064fsaihx25luagl,enrich-corpus-openalex_v1-mariathasan-2018-tgfb-pdl1-t-cell-exclusion.ts,2026-07-16T06:15:05-04:00,web tools and a URL check
+cmpm01cws05udsa8649u9zi4x,enrich-corpus-openalex_v1-marmot-csdh-closing-the-gap-2008.ts,2026-07-15T20:42:03-04:00,web tools and a URL check
+cmpm1escg0sezsa86rek1khg0,enrich-corpus-openalex_v1-mazar-ariely-dishonesty-2006.ts,2026-07-02T18:50:08-04:00,no web tools
+cmpm09v5b09tjsa86m1u7hi8r,enrich-corpus-openalex_v1-mcginnis-foege-actual-causes-death-us.ts,2026-07-16T07:18:48-04:00,web tools and a URL check
+cmplxkno8000psa7fem9nt1ix,enrich-corpus-openalex_v1-mci-petersen-1999.ts,2026-07-15T18:47:42-04:00,web tools and a URL check
+cmq2w4v5t00j9sa8hp8fi0avl,enrich-corpus-openalex_v1-mckee-1993-spi-drought-timescales.ts,2026-07-15T21:39:32-04:00,web tools and a URL check
+cmplxmepv00ujsa7f0zofy4w2,enrich-corpus-openalex_v1-mckhann-1984-alzheimers-diagnosis.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmpm0f66b0ca7sa86but11a3q,enrich-corpus-openalex_v1-mcleroy-1988-ecological-perspective-health-promotion.ts,2026-07-15T19:54:07-04:00,web tools and a URL check
+cmq2w5owg0113sa8ha5ahdcsw,enrich-corpus-openalex_v1-megan-isoprene-emissions-2006.ts,2026-07-16T08:42:44-04:00,web tools and a URL check
+cmq2w4hud00b3sa8hvgrensvx,enrich-corpus-openalex_v1-mehta-2020-covid19-cytokine-storm-immunosuppression.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmq2w4z9c00lrsa8hz0dtuk6r,enrich-corpus-openalex_v1-mellor-yamada-1982-turbulence-closure.ts,2026-07-15T23:16:47-04:00,web tools and a URL check
+cmpm1s67e0ds7sadnkxi13y28,enrich-corpus-openalex_v1-menon-uddin-insula-salience-network.ts,2026-07-16T05:26:42-04:00,web tools and a URL check
+cmq2w44x20039sa8h9o4neled,enrich-corpus-openalex_v1-menter-1994-sst-turbulence-model.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmq2w5o3w010lsa8heq5hj0ox,enrich-corpus-openalex_v1-merra-reanalysis-2011.ts,2026-07-16T08:42:44-04:00,web tools and a URL check
+cmq2w570l00qfsa8hfi3h9e0y,enrich-corpus-openalex_v1-merton-1971-continuous-time-consumption-portfolio.ts,2026-07-16T02:46:06-04:00,web tools and a URL check
+cmplygckh05w9saihp6nbtr49,enrich-corpus-openalex_v1-metabolic-syndrome-idf-worldwide-definition-2006.ts,2026-07-16T01:07:12-04:00,web tools and a URL check
+cmplynfgp001hsaqkv6r5ysti,enrich-corpus-openalex_v1-miller-modigliani-dividend-policy-1961.ts,2026-07-16T00:31:51-04:00,web tools and a URL check
+cmq2w461s003xsa8h663bi9cq,enrich-corpus-openalex_v1-mirjalili-2014-grey-wolf-optimizer.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmq2w5gnd00w9sa8h2jbxsolo,enrich-corpus-openalex_v1-mirjalili-sine-cosine-algorithm.ts,2026-07-16T05:58:27-04:00,web tools and a URL check
+cmq2w4p5s00flsa8hi8itm6hb,enrich-corpus-openalex_v1-mlawer-rrtm-longwave-radiative-transfer-1997.ts,2026-07-15T19:02:27-04:00,web tools and a URL check
+cmpm032fk06n1sa86rj438t5k,enrich-corpus-openalex_v1-model-agnostic-meta-learning-2017.ts,2026-07-16T04:40:44-04:00,web tools and a URL check
+cmq2w4jqn00c9sa8hprhk4eb6,enrich-corpus-openalex_v1-moead-2007-decomposition-multiobjective-evolutionary.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmq2w4g7p00a3sa8hsl6q393s,enrich-corpus-openalex_v1-morris-1998-autodock-lamarckian-genetic-algorithm.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplzpiax00b1sa86tbttxm11,enrich-corpus-openalex_v1-mostly-harmless-econometrics.ts,2026-07-15T18:34:38-04:00,web tools and a URL check
+cmply6t4001cfsaihyi2291a3,enrich-corpus-openalex_v1-mpact-nab-paclitaxel-gemcitabine-2013.ts,2026-07-16T00:31:51-04:00,web tools and a URL check
+cmply6wqc01e9saihxrx9rs2l,enrich-corpus-openalex_v1-mpdl3280a-pdl1-predictive.ts,2026-07-16T07:48:20-04:00,web tools and a URL check
+cmq2w57ka00qrsa8hvri3evs5,enrich-corpus-openalex_v1-myerson-1981-optimal-auction-design.ts,2026-07-16T03:09:25-04:00,web tools and a URL check
+cmplyifwq06wrsaihru4ajdjx,enrich-corpus-openalex_v1-nascet-carotid-endarterectomy.ts,2026-07-15T19:36:38-04:00,web tools and a URL check
+cmply45hk001fsaihv2bubp4y,enrich-corpus-openalex_v1-ncep-atp-ii-1993-cholesterol.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplypinn012bsaqk0pso1mzq,enrich-corpus-openalex_v1-ncep-atp-iii-2001-cholesterol.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmq2w425k001rsa8hkb28pktg,enrich-corpus-openalex_v1-nelder-mead-1965-simplex-minimization.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplyrq5m024zsaqkagkoobzy,enrich-corpus-openalex_v1-nelson-winter-1982-evolutionary-theory-economic-change.ts,2026-07-16T02:02:35-04:00,web tools and a URL check
+cmply4abi003rsaihnfswctfh,enrich-corpus-openalex_v1-nhlbi-1998-obesity-clinical-guidelines.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplxl65100a7sa7finbe860x,enrich-corpus-openalex_v1-nia-aa-2011-mci-due-to-alzheimers.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplxpjy402f1sa7fx3wf9vm4,enrich-corpus-openalex_v1-nia-aa-2018-research-framework-alzheimers.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmply5m5100rfsaih84em6gqe,enrich-corpus-openalex_v1-nih-2014-chronic-gvhd-diagnosis-staging.ts,2026-07-16T07:05:03-04:00,web tools and a URL check
+cmpm0i62w0i2dsat0421va9br,enrich-corpus-openalex_v1-nih-osteoporosis-consensus-2001.ts,2026-07-16T06:34:05-04:00,web tools and a URL check
+cmply4g74006lsaihtobq9iew,enrich-corpus-openalex_v1-ninds-tpa-stroke-1995.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplxpu5j02k7sa7fdwm4kbp5,enrich-corpus-openalex_v1-nisbett-wilson-telling-more-than-we-can-know.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmpm13eez028jsadn4p405aps,enrich-corpus-openalex_v1-nolen-hoeksema-rethinking-rumination.ts,2026-07-16T09:47:06-04:00,web tools and a URL check
+cmply9e7i02l9saih5ca52kmm,enrich-corpus-openalex_v1-novel-coronavirus-outbreak-global-health-concern.ts,2026-07-15T20:11:15-04:00,web tools and a URL check
+cmplzw7s107u1sat0awwinjk6,enrich-corpus-openalex_v1-nowell-1976-clonal-evolution-tumor-cell-populations.ts,2026-07-16T01:23:36-04:00,web tools and a URL check
+cmq2w502v00m9sa8hxm818so6,enrich-corpus-openalex_v1-nsga-nondominated-sorting-ga.ts,2026-07-15T23:50:10-04:00,web tools and a URL check
+cmplxl5u800a1sa7fq2xhubuh,enrich-corpus-openalex_v1-okeefe-nadel-1978-hippocampus-cognitive-map.ts,2026-07-15T20:42:03-04:00,web tools and a URL check
+cmplxlall00c1sa7fobpn65z0,enrich-corpus-openalex_v1-oliver-1980-satisfaction-disconfirmation-model.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplxlp7000idsa7fk0zaezis,enrich-corpus-openalex_v1-oliver-1980-satisfaction-disconfirmation.ts,2026-07-15T21:39:32-04:00,web tools and a URL check
+cmplynyv900atsaqk6v2jrcv2,enrich-corpus-openalex_v1-ostrom-1990-governing-the-commons.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmpm09mr609pjsa86qx6a9gnk,enrich-corpus-openalex_v1-ostrom-2009-general-framework-social-ecological-systems.ts,2026-07-15T19:54:07-04:00,web tools and a URL check
+cmpm21p8s0i7psadnbjvsxe4y,enrich-corpus-openalex_v1-oyserman-individualism-collectivism.ts,2026-07-16T05:10:17-04:00,web tools and a URL check
+cmplxocm201svsa7fnwe467cn,enrich-corpus-openalex_v1-paivio-mental-representations.ts,2026-07-16T09:47:06-04:00,web tools and a URL check
+cmq2w49c8005xsa8hktmi47kk,enrich-corpus-openalex_v1-particle-swarm-optimization-settled.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmpm1js3509v1sadntwuhv1xi,enrich-corpus-openalex_v1-patton-stanford-barratt-1995-bis11-factor-structure.ts,2026-07-15T20:57:13-04:00,web tools and a URL check
+cmply66jk0113saihweabbzgo,enrich-corpus-openalex_v1-pd-1-blockade-adaptive-immune-resistance-2014.ts,2026-07-16T00:50:20-04:00,web tools and a URL check
+cmplxl1ue007vsa7fjs3mob5l,enrich-corpus-openalex_v1-pdp-connectionism-contested.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplxlmjo00h1sa7fmn8e25ua,enrich-corpus-openalex_v1-pearl-2009-causality.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplydk9f04krsaihdruw676c,enrich-corpus-openalex_v1-pearson-2003-inflammatory-markers-cvd.ts,2026-07-16T01:39:51-04:00,web tools and a URL check
+cmplycbuj03zfsaihnq2a4e7v,enrich-corpus-openalex_v1-peer-2007-nanocarriers-cancer-therapy.ts,2026-07-15T19:16:57-04:00,web tools and a URL check
+cmq2w4vyz00jrsa8hj6z7cwag,enrich-corpus-openalex_v1-penman-1948-evaporation.ts,2026-07-15T21:59:13-04:00,web tools and a URL check
+cmpm2nbn60sbpsadn59nwrj09,enrich-corpus-openalex_v1-penn-state-worry-questionnaire-1990.ts,2026-07-16T08:58:04-04:00,web tools and a URL check
+cmplyp9ek00xnsaqkj6s2axig,enrich-corpus-openalex_v1-perception-of-risk.ts,2026-07-15T18:34:38-04:00,web tools and a URL check
+cmq2w5acd00sfsa8hrq0zyxph,enrich-corpus-openalex_v1-persistence-soil-organic-matter-schmidt-2011.ts,2026-07-16T03:52:20-04:00,web tools and a URL check
+cmpm148y30s81sat0qsvb8abh,enrich-corpus-openalex_v1-phq-prime-md-1999-screening-validity.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmply6usd01d9saih3q3daf2v,enrich-corpus-openalex_v1-phq9-kroenke-2001.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmply574b00jxsaihgmb4emuo,enrich-corpus-openalex_v1-piccart-2005-hera-trastuzumab.ts,2026-07-16T09:10:30-04:00,web tools and a URL check
+cmplxlckp00d1sa7ffhgrcsm7,enrich-corpus-openalex_v1-pintrich-degroot-1990-motivational-self-regulated-learning.ts,2026-07-15T20:57:13-04:00,web tools and a URL check
+cmq2w5hgi00wrsa8hsku4mxc7,enrich-corpus-openalex_v1-platt-smo-svm.ts,2026-07-16T06:34:05-04:00,web tools and a URL check
+cmplxkn2c000dsa7frq8readn,enrich-corpus-openalex_v1-podsakoff-2003-method-biases.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmpm16h6l0or2sa86a9zuj7ap,enrich-corpus-openalex_v1-pope-dockery-pm-health-2006.ts,2026-07-16T00:08:13-04:00,web tools and a URL check
+cmplypr5h016hsaqk3csf7usq,enrich-corpus-openalex_v1-porter-1980-competitive-strategy.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplysr7y02nbsaqk0lv22oa3,enrich-corpus-openalex_v1-porter-1990-competitive-advantage-nations.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmply7kyz01q9saih7s3nogvn,enrich-corpus-openalex_v1-posner-cssrs-suicide-severity.ts,2026-07-16T09:47:06-04:00,web tools and a URL check
+cmpm117pg017vsadnu56jmh1b,enrich-corpus-openalex_v1-posttraumatic-growth-tedeschi-calhoun-2004.ts,2026-07-16T03:52:20-04:00,web tools and a URL check
+cmpm5ozjm27t1sadn5yscc1b0,enrich-corpus-openalex_v1-precuneus-functional-anatomy.ts,2026-07-16T08:27:38-04:00,web tools and a URL check
+cmplyo8ep00fhsaqkqwfnh0pq,enrich-corpus-openalex_v1-prisma-2009-reporting-statement.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplypnnh014tsaqksto2ce3j,enrich-corpus-openalex_v1-prisma-2009-reporting-systematic-reviews.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplzpav6007dsa86xmti7rjr,enrich-corpus-openalex_v1-prisma-2009-statement-explanation-elaboration.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplztvcu02ddsa86i71p33a6,enrich-corpus-openalex_v1-prisma-2009-statement.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmpm1oasp0wlrsa86ooblno5e,enrich-corpus-openalex_v1-prisma-2020-statement.ts,2026-07-16T07:32:41-04:00,web tools and a URL check
+cmpma3yx847rgsaer60e1jj8z,enrich-corpus-openalex_v1-prisma-scr-tricco-2018.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplya92t02zrsaihw53ppbhu,enrich-corpus-openalex_v1-proctor-implementation-outcomes-2011.ts,2026-07-15T18:47:42-04:00,web tools and a URL check
+cmq2w52m200nrsa8h7a9axtjw,enrich-corpus-openalex_v1-pt-symmetric-hamiltonians-real-spectra-1998.ts,2026-07-16T00:50:20-04:00,web tools and a URL check
+cmpm48c6x1j1psadn4p0uj0kp,enrich-corpus-openalex_v1-purcell-polygenic-schizophrenia-bipolar-2009.ts,2026-07-16T10:07:21-04:00,web tools and a URL check
+cmq2w4o2q00exsa8hnhxmgs7u,enrich-corpus-openalex_v1-q-learning.ts,2026-07-15T18:47:42-04:00,web tools and a URL check
+cmpm0udcu0nr1sat00jw7oj0w,enrich-corpus-openalex_v1-qin-immune-dysregulation-covid-2020.ts,2026-07-16T10:07:21-04:00,web tools and a URL check
+cmpm3uzon1a6asaeru060h1jd,enrich-corpus-openalex_v1-radloff-1977-cesd-scale.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmq2w5s650133sa8hl5xzoy7z,enrich-corpus-openalex_v1-rao-2011-teaching-learning-based-optimization.ts,2026-07-16T09:25:46-04:00,web tools and a URL check
+cmplyd1sy04bxsaihpgzkcrzt,enrich-corpus-openalex_v1-reaven-1988-insulin-resistance.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+80177906-30e1-4475-9512-ce30263699ac,enrich-corpus-openalex_v1-results-in-engineering-shamloo-retraction.ts,2026-07-03T04:01:48-04:00,no web tools
+cmplyqlvu01lbsaqkvmgnnq8o,enrich-corpus-openalex_v1-riahi-2017-shared-socioeconomic-pathways-overview.ts,2026-07-16T01:23:36-04:00,web tools and a URL check
+cmplybrjb03prsaihakydrkbo,enrich-corpus-openalex_v1-ridker-1997-crp-inflammation-aspirin-cvd.ts,2026-07-16T06:15:05-04:00,web tools and a URL check
+cmply7eus01n9saihoovuo984,enrich-corpus-openalex_v1-rizvi-2015-mutational-landscape-pd1.ts,2026-07-15T20:28:51-04:00,web tools and a URL check
+cmq2w540b00olsa8h46ch6mf6,enrich-corpus-openalex_v1-rockafellar-2000-optimization-conditional-value-at-risk.ts,2026-07-16T01:23:36-04:00,web tools and a URL check
+cmpm1etk707k1sadngimy74pb,enrich-corpus-openalex_v1-rogers-1975-protection-motivation-theory.ts,2026-07-16T00:50:20-04:00,web tools and a URL check
+cmplzqg3e054psat0ogkqyhtz,enrich-corpus-openalex_v1-rosen-1997-iief-erectile-function.ts,2026-07-16T04:28:11-04:00,web tools and a URL check
+cmplxt95o046jsa7fhpl5h7hm,enrich-corpus-openalex_v1-rosenstock-1988-social-learning-theory-health-belief-model.ts,2026-07-16T06:15:05-04:00,web tools and a URL check
+cmplypocw0155saqkppecvv4q,enrich-corpus-openalex_v1-ross-1976-arbitrage-theory-capital-asset-pricing.ts,2026-07-15T22:55:46-04:00,web tools and a URL check
+cmply6ugz01d3saih1x4ow7fq,enrich-corpus-openalex_v1-rossi-tms-safety-guidelines-2009.ts,2026-07-16T06:50:50-04:00,web tools and a URL check
+cmpm14b7k0ntasa86crh40xrm,enrich-corpus-openalex_v1-rothman-1990-no-adjustments-multiple-comparisons.ts,2026-07-16T04:28:11-04:00,web tools and a URL check
+cmplzlggr02sdsat0k630ozri,enrich-corpus-openalex_v1-rudd-2020-global-sepsis-incidence-mortality-gbd.ts,2026-07-15T20:57:13-04:00,web tools and a URL check
+cmq2w48sh005lsa8hvxe46gdt,enrich-corpus-openalex_v1-rudin-osher-fatemi-1992-total-variation.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmq2w5ku500ylsa8hrzuyxwbn,enrich-corpus-openalex_v1-rue-inla-2009.ts,2026-07-16T07:05:03-04:00,web tools and a URL check
+cmq2w5mr500zrsa8hxn1up98c,enrich-corpus-openalex_v1-rueckert-ffd-breast-mri.ts,2026-07-16T07:48:20-04:00,web tools and a URL check
+cmq2w4fe2009lsa8hvcq4wepl,enrich-corpus-openalex_v1-saad-schultz-1986-gmres.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmq2w5imu00x9sa8hilrsui28,enrich-corpus-openalex_v1-saji-indian-ocean-dipole.ts,2026-07-16T06:34:05-04:00,web tools and a URL check
+cmq2w5tjn013xsa8hu7xl3pv0,enrich-corpus-openalex_v1-salp-swarm-algorithm.ts,2026-07-16T10:19:56-04:00,web tools and a URL check
+cmply0x0z07sdsa7fgqmzmivo,enrich-corpus-openalex_v1-salthouse-processing-speed-theory.ts,2026-07-16T06:34:05-04:00,web tools and a URL check
+cmply98ly02ilsaih0y74008r,enrich-corpus-openalex_v1-sandler-2006-ecog4599-bevacizumab-nsclc.ts,2026-07-16T04:56:26-04:00,web tools and a URL check
+cmplyfoqd05klsaihi8pjcu64,enrich-corpus-openalex_v1-sauer-2004-preop-rectal-chemoradiotherapy.ts,2026-07-16T03:25:01-04:00,web tools and a URL check
+cmpm11e1q0qyjsat0zvjyojyi,enrich-corpus-openalex_v1-save-captopril-lv-dysfunction-pfeffer-1992.ts,2026-07-16T03:52:20-04:00,web tools and a URL check
+cmplxm4ai00p7sa7fi07m3ulj,enrich-corpus-openalex_v1-schachter-singer-two-factor-emotion.ts,2026-07-16T02:46:06-04:00,web tools and a URL check
+cmpm2ddpu0l2msaerbaj9x39l,enrich-corpus-openalex_v1-schizophrenia-negative-symptoms-antipsychotic-response.ts,2026-07-02T18:50:08-04:00,no web tools
+cmplyroxp024bsaqkpp24ewfc,enrich-corpus-openalex_v1-scoping-studies-methodology-settled.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplxn0pf015jsa7fh9fs07xv,enrich-corpus-openalex_v1-self-perception-theory.ts,2026-07-16T08:27:38-04:00,web tools and a URL check
+cmpm2vqsm0w8psadn53n7dckh,enrich-corpus-openalex_v1-seligman-1975-learned-helplessness.ts,2026-07-16T02:18:05-04:00,web tools and a URL check
+cmpmbxfv652fgsaerm05n283d,enrich-corpus-openalex_v1-sharp-sorafenib-advanced-hcc.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmq2w488k0059sa8ho9fq7myf,enrich-corpus-openalex_v1-sheldrick-1990-shelx-phase-annealing.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplzseaj01odsa86wijprg3e,enrich-corpus-openalex_v1-silver-2016-alphago-go.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplzsczk01npsa86aq5z8g9w,enrich-corpus-openalex_v1-sims-macroeconomics-reality.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmpm25t2u0k5dsadno8vt3xsa,enrich-corpus-openalex_v1-snodgrass-vanderwart-260-pictures.ts,2026-07-16T09:47:06-04:00,web tools and a URL check
+cmpm0b5740et7sat0bng8ugb6,enrich-corpus-openalex_v1-somatic-genomic-landscape-glioblastoma.ts,2026-07-16T08:42:44-04:00,web tools and a URL check
+cmplyfyyq05plsaihdx3f2zrs,enrich-corpus-openalex_v1-sorlie-breast-tumor-intrinsic-subtypes.ts,2026-07-16T07:05:03-04:00,web tools and a URL check
+cmq2w4nt800ersa8hd44u6x9g,enrich-corpus-openalex_v1-spei-drought-index.ts,2026-07-15T18:34:38-04:00,web tools and a URL check
+cmpm1y6j10gkdsadnpr47nkys,enrich-corpus-openalex_v1-sperling-2011-preclinical-alzheimers-disease.ts,2026-07-15T22:55:46-04:00,web tools and a URL check
+cmpm1avaf05p7sadnvinwadfm,enrich-corpus-openalex_v1-steele-aronson-1995-stereotype-threat.ts,2026-07-15T20:11:15-04:00,web tools and a URL check
+cmplypbo500ytsaqkn9bp40ii,enrich-corpus-openalex_v1-stern-review-2007-climate-economics-discount-rate.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmq2w431h0029sa8h2np0pmdz,enrich-corpus-openalex_v1-storn-price-1997-differential-evolution.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmpm1igdr0997sadncxz6rs23,enrich-corpus-openalex_v1-strive-svd-neuroimaging-standards.ts,2026-07-16T07:05:03-04:00,web tools and a URL check
+cmpm1gc7h06x8safwl9e5yf5y,enrich-corpus-openalex_v1-structural-racism-health-inequities-usa-2017.ts,2026-07-16T08:58:04-04:00,web tools and a URL check
+cmply4azr0043saihaxwyoldb,enrich-corpus-openalex_v1-stupp-2005-temozolomide-glioblastoma.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmply5wai00wfsaihwjs08lfw,enrich-corpus-openalex_v1-stupp-eortc-ncic-temozolomide-glioblastoma-5yr-2009.ts,2026-07-15T20:42:03-04:00,web tools and a URL check
+cmpm0o9vk0kwvsat0hwnrtgut,enrich-corpus-openalex_v1-surviving-sepsis-campaign-2021.ts,2026-07-16T09:25:46-04:00,web tools and a URL check
+cmq2w4le400d9sa8hxywvng7p,enrich-corpus-openalex_v1-suykens-1999-ls-svm-classifiers.ts,2026-07-24T14:51:37-04:00,web tools and a URL check
+cmq2w5kkb00yfsa8hj8oqxkez,enrich-corpus-openalex_v1-svanberg-mma-1987.ts,2026-07-16T06:50:50-04:00,web tools and a URL check
+cmplxkmao0001sa7fognpzglt,enrich-corpus-openalex_v1-sweller-1988-cognitive-load-worked-examples.ts,2026-07-15T19:16:57-04:00,web tools and a URL check
+cmplxkysr0067sa7fvecdh564,enrich-corpus-openalex_v1-sweller-cognitive-architecture-instructional-design.ts,2026-07-16T05:40:11-04:00,web tools and a URL check
+cmq2w4i3x00b9sa8h4cqcuqgs,enrich-corpus-openalex_v1-takens-1981-strange-attractors-embedding.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplxnnnq01gvsa7fs7hfptiq,enrich-corpus-openalex_v1-taylor-brown-1988-illusion-well-being.ts,2026-07-15T21:09:20-04:00,web tools and a URL check
+cmplyndeu000hsaqkplqyjp6d,enrich-corpus-openalex_v1-taylor-rule.ts,2026-07-15T18:34:38-04:00,web tools and a URL check
+cmplyhco806drsaihkgjndcwn,enrich-corpus-openalex_v1-tcga-2008-glioblastoma-genomic-characterization.ts,2026-07-15T20:57:13-04:00,web tools and a URL check
+cmplzp81604k1sat02t7qysg3,enrich-corpus-openalex_v1-tcga-endometrial-carcinoma-2013.ts,2026-07-16T04:40:44-04:00,web tools and a URL check
+cmplynftb001nsaqkauxecydo,enrich-corpus-openalex_v1-teece-1986-profiting-from-innovation.ts,2026-07-15T21:09:20-04:00,web tools and a URL check
+cmplyocjj00hhsaqkoviihp66,enrich-corpus-openalex_v1-teece-profiting-technological-innovation-1993.ts,2026-07-15T21:59:13-04:00,web tools and a URL check
+cmplxlpj500ijsa7fynrlhfch,enrich-corpus-openalex_v1-the-hippocampus-as-a-cognitive-map.ts,2026-07-16T08:42:44-04:00,web tools and a URL check
+cmplyipp4071rsaihlmnkme0d,enrich-corpus-openalex_v1-therasse-2000-recist.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmpm0orxl0grdsa866tzh23f0,enrich-corpus-openalex_v1-tinto-leaving-college-attrition-1988.ts,2026-07-16T00:31:51-04:00,web tools and a URL check
+cmplxlid700fvsa7f73hpwtoj,enrich-corpus-openalex_v1-tolman-cognitive-maps-rats-men-1948.ts,2026-07-16T00:31:51-04:00,web tools and a URL check
+cmplyno48005nsaqkuf6sg7t6,enrich-corpus-openalex_v1-tong-2007-coreq.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmpmbo1nh4y1asaer9swh8gbd,enrich-corpus-openalex_v1-torre-2015-global-cancer-statistics.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmq2w5d3400u3sa8h3n4b3nc2,enrich-corpus-openalex_v1-tversky-kahneman-judgment-under-uncertainty.ts,2026-07-16T04:56:26-04:00,web tools and a URL check
+cmply48xp0033saihs3zkg9ev,enrich-corpus-openalex_v1-ukpds33-1998-intensive-glucose-control.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmply866p0209saih4o4ut3qk,enrich-corpus-openalex_v1-ukpds35-glycaemia-complications.ts,2026-07-15T18:34:38-04:00,web tools and a URL check
+cmply99nq02j3saihr8ntwe9d,enrich-corpus-openalex_v1-ukpds38-tight-bp-control-1998.ts,2026-07-16T00:08:13-04:00,web tools and a URL check
+45ec4ee5-fad6-4f52-9aae-d246e1bf05e0,enrich-corpus-openalex_v1-ultrasound-viscosity-breast-retraction.ts,2026-07-02T23:43:59-04:00,no web tools
+cmq2w4y6500l3sa8he5sgcq3y,enrich-corpus-openalex_v1-uppala-2005-era40-reanalysis.ts,2026-07-15T22:55:46-04:00,web tools and a URL check
+cmq2w4hkj00axsa8hsng23hm3,enrich-corpus-openalex_v1-van-doremalen-2020-aerosol-surface-stability-sars-cov-2.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplybubh03r3saihwteafg9m,enrich-corpus-openalex_v1-varga-2020-endotheliitis-covid19.ts,2026-07-16T00:50:20-04:00,web tools and a URL check
+cmplyo3yo00dbsaqk2g1brjjd,enrich-corpus-openalex_v1-varieties-of-capitalism.ts,2026-07-15T19:36:38-04:00,web tools and a URL check
+cmplxl4m2009dsa7fmf26fgco,enrich-corpus-openalex_v1-venkatesh-davis-2000-tam2.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmply4slf00clsaihnfzwngm2,enrich-corpus-openalex_v1-vestbo-2013-gold-copd-strategy.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmq2w4ome00f9sa8hlctpncsm,enrich-corpus-openalex_v1-vitousek-human-domination-1997.ts,2026-07-15T18:47:42-04:00,web tools and a URL check
+cmply52h600hlsaihp6mfv80g,enrich-corpus-openalex_v1-voysey-chadox1-covid-vaccine-2020.ts,2026-07-16T10:07:21-04:00,web tools and a URL check
+cmply5kkp00qlsaih31klgwsh,enrich-corpus-openalex_v1-wang-2015-riding-cerebral-palsy.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplya83h02z9saihgyingixa,enrich-corpus-openalex_v1-wang-2020-138-hospitalized-covid-wuhan.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmq2w45sb003rsa8hinsa2w42,enrich-corpus-openalex_v1-ward-1963-hierarchical-grouping.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmq2w5nat0103sa8harqr9piu,enrich-corpus-openalex_v1-westerling-2006-warming-spring-western-wildfire.ts,2026-07-16T08:08:25-04:00,web tools and a URL check
+cmq2w4a6l006fsa8hu6g13j4x,enrich-corpus-openalex_v1-whale-optimization-algorithm.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmpm0kok60eujsa86mcn6k9no,enrich-corpus-openalex_v1-who-2020-physical-activity-guidelines.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplzuxsb02uvsa865ikw6wus,enrich-corpus-openalex_v1-who-anthropometry-1996.ts,2026-07-15T21:59:13-04:00,web tools and a URL check
+cmplzx2cm03upsa86ksumioax,enrich-corpus-openalex_v1-who-global-causes-maternal-death-2014.ts,2026-07-16T00:50:20-04:00,web tools and a URL check
+cmply53f200i3saihe5c5fbo2,enrich-corpus-openalex_v1-whoqol-group-1998-whoqol-bref-development.ts,2026-07-15T20:42:03-04:00,web tools and a URL check
+cmplzstp901vdsa86oet0j7i2,enrich-corpus-openalex_v1-williamson-1985-economic-institutions-capitalism.ts,2026-07-15T22:16:19-04:00,web tools and a URL check
+cmplyu4i203bzsaqkf6qyq9pq,enrich-corpus-openalex_v1-williamson-2000-new-institutional-economics.ts,2026-07-16T02:02:35-04:00,web tools and a URL check
+cmq2w4agg006lsa8hsjliw733,enrich-corpus-openalex_v1-wolpert-macready-1997-no-free-lunch.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmplxvd7e056dsa7f97jeexhe,enrich-corpus-openalex_v1-working-memory-baddeley.ts,2026-07-16T08:27:38-04:00,web tools and a URL check
+cmply8imw0269saih46aw0d56,enrich-corpus-openalex_v1-woscops-pravastatin-shepherd-1995.ts,2026-07-15T21:39:32-04:00,web tools and a URL check
+cmplyb9ux03hlsaih3bk4qq85,enrich-corpus-openalex_v1-xu-covid-ards-pathology-2020.ts,2026-07-15T19:02:27-04:00,web tools and a URL check
+cmq2w4xmi00krsa8h486h9oyx,enrich-corpus-openalex_v1-yager-1988-owa-operators-multicriteria.ts,2026-07-15T22:32:01-04:00,web tools and a URL check
+cmq2w57up00qxsa8hfg3dk6zn,enrich-corpus-openalex_v1-yang-deb-2009-cuckoo-search.ts,2026-07-16T03:09:25-04:00,web tools and a URL check
+cmpm1ir3i07zzsafwtoap874q,enrich-corpus-openalex_v1-younossi-nafld-nash-global-burden.ts,2026-07-16T08:08:25-04:00,web tools and a URL check
+cmplxrrym03hdsa7f2juumq27,enrich-corpus-openalex_v1-zajonc-feeling-and-thinking-1980.ts,2026-07-15T20:42:03-04:00,web tools and a URL check
+cmply47vy002lsaih9su02hf4,enrich-corpus-openalex_v1-zhou-2020-covid19-mortality-wuhan.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmq2w5egm00uxsa8h67n3ouhq,enrich-corpus-openalex_v1-zitzler-deb-thiele-moea-test-functions.ts,2026-07-16T05:26:42-04:00,web tools and a URL check
+cmq2w4uca00irsa8hzerk05zr,enrich-corpus-openalex_v1-zou-2006-adaptive-lasso-oracle.ts,2026-07-15T21:23:08-04:00,web tools and a URL check
+cmq2w44md0033sa8hrwgiv20f,enrich-corpus-openalex_v1-zou-hastie-2005-elastic-net.ts,2026-07-15T18:00:13-04:00,web tools and a URL check
+cmpiyhifp8xloplo7r8441e9i,enrich-corpus-openfda_labels_v1-acetaminophen-500-mg.ts,2026-07-03T06:42:35-04:00,no web tools
+cmpiyjnaw8zzoplo74agep5ks,enrich-corpus-openfda_labels_v1-acetaminophen-dextromethorphan-guaifenesin-phenylephrine-mucinex.ts,2026-07-03T07:38:29-04:00,no web tools
+cmpiyna1d94guplo7lqy5sjse,enrich-corpus-openfda_labels_v1-acetaminophen-phenylephrine.ts,2026-07-03T10:18:50-04:00,no web tools
+cmpixrswa83s6plo7eoxhvok4,enrich-corpus-openfda_labels_v1-acetazolamide.ts,2026-07-03T00:59:09-04:00,no web tools
+cmpiymj8193icplo7ahxh0sei,enrich-corpus-openfda_labels_v1-acyclovir.ts,2026-07-03T10:18:50-04:00,no web tools
+cmpiyntwf9550plo7jxujxxls,enrich-corpus-openfda_labels_v1-adapalene-bpo-acne.ts,2026-07-02T18:50:08-04:00,no web tools
+cmpiya7mt8p06plo7kve83wpk,enrich-corpus-openfda_labels_v1-allopurinol-gout-hyperuricemia.ts,2026-07-02T18:50:08-04:00,no web tools
+cmpiycr6a8s2cplo7zb6kc4vm,enrich-corpus-openfda_labels_v1-alprostadil-prostin-vr-ductus-arteriosus.ts,2026-07-02T19:02:25-04:00,no web tools
+cmpiyh7t08xacplo7wc4b2u81,enrich-corpus-openfda_labels_v1-aminocaproic-acid.ts,2026-07-02T20:13:56-04:00,no web tools
+cmpiygbyw8w8oplo7edr8zt65,enrich-corpus-openfda_labels_v1-amiodarone-hydrochloride-tablets.ts,2026-07-03T06:42:35-04:00,no web tools
+cmpiyhse88xw6plo7u48x72v6,enrich-corpus-openfda_labels_v1-amlodipine-benazepril.ts,2026-07-03T08:37:28-04:00,no web tools
+cmpiy5qcj8kgoplo717m4tj7n,enrich-corpus-openfda_labels_v1-ampicillin-injection-infections.ts,2026-07-03T03:30:53-04:00,no web tools
+cmpixth3a85x0plo77cwb3z10,enrich-corpus-openfda_labels_v1-aspirin-low-dose-pain-reliever.ts,2026-07-03T02:05:45-04:00,no web tools
+cmpiy847s8msoplo7e8gdmfzs,enrich-corpus-openfda_labels_v1-azithromycin-macrolide-cardiac-safety-arc.ts,2026-07-03T04:12:48-04:00,no web tools
+cmpiyd3sh8shiplo7i8lvsuig,enrich-corpus-openfda_labels_v1-bacitracin-first-aid-antibiotic.ts,2026-07-03T05:51:50-04:00,no web tools
+cmpiykkig913uplo7tnfr6kux,enrich-corpus-openfda_labels_v1-baclofen-ms-spasticity.ts,2026-07-03T07:57:09-04:00,no web tools
+cmpiy83ag8mroplo7i030kaak,enrich-corpus-openfda_labels_v1-basic-care-daytime-nighttime-cold-flu-phenylephrine.ts,2026-07-03T03:57:19-04:00,no web tools
+cmpiyjm1x8zycplo7qvfngtwu,enrich-corpus-openfda_labels_v1-benzocaine-menthol-sore-throat.ts,2026-07-03T07:38:29-04:00,no web tools
+cmpiyh83n8xaoplo7wan1f3ul,enrich-corpus-openfda_labels_v1-benzonatate-antitussive-cough.ts,2026-07-03T08:25:18-04:00,no web tools
+cmpiykv3391hiplo79hshiysg,enrich-corpus-openfda_labels_v1-benzonatate-cough-antitussive.ts,2026-07-03T09:42:54-04:00,no web tools
+cmpiycepv8rnoplo7btnf2lgw,enrich-corpus-openfda_labels_v1-bosutinib-cml-resistant-intolerant.ts,2026-07-02T19:02:25-04:00,no web tools
+cmpiykbsw90suplo7ai7ouvzj,enrich-corpus-openfda_labels_v1-bromocriptine-mesylate.ts,2026-07-03T09:28:49-04:00,no web tools
+cmpixy32f8buuplo73z5qu7ba,enrich-corpus-openfda_labels_v1-capecitabine-colorectal.ts,2026-07-03T02:35:54-04:00,no web tools
+cmpiydp3x8t6uplo7igxxz8j5,enrich-corpus-openfda_labels_v1-carbidopa-levodopa-cmpiydp3x.ts,2026-07-03T06:01:20-04:00,no web tools
+cmpiybrfv8qw6plo727fodpsm,enrich-corpus-openfda_labels_v1-carbidopa-levodopa-parkinsons-disease.ts,2026-07-02T18:50:08-04:00,no web tools
+cmpiy7gvm8m4iplo79t8rdbsu,enrich-corpus-openfda_labels_v1-carbidopa-levodopa.ts,2026-07-03T03:37:44-04:00,no web tools
+cmpiy5qsf8kh6plo7lwutt1wg,enrich-corpus-openfda_labels_v1-carboxymethylcellulose-lubricant-eye-drops.ts,2026-07-03T03:30:53-04:00,no web tools
+cmpiycu6e8s66plo7sldsl946,enrich-corpus-openfda_labels_v1-cepacol-benzocaine-menthol-oral-pain-reliever.ts,2026-07-03T05:37:51-04:00,no web tools
+cmpiymi7a93h0plo7llep7ppp,enrich-corpus-openfda_labels_v1-chemseptic-chloroxylenol-antiseptic-arc.ts,2026-07-03T10:08:05-04:00,no web tools
+cmpixu6x986siplo7cgb5t1py,enrich-corpus-openfda_labels_v1-childrens-pain-reliever-acetaminophen.ts,2026-07-03T02:05:45-04:00,no web tools
+cmpiyma9j936oplo722n82ue3,enrich-corpus-openfda_labels_v1-chloroxylenol-antiseptic-arc.ts,2026-07-03T10:08:05-04:00,no web tools
+cmpiylimm92auplo7zgcjfjyc,enrich-corpus-openfda_labels_v1-chloroxylenol-antiseptic.ts,2026-07-03T09:51:44-04:00,no web tools
+cmpiyk9k390piplo7rydgml66,enrich-corpus-openfda_labels_v1-chloroxylenol-otc-antiseptic.ts,2026-07-03T09:18:41-04:00,no web tools
+cmpiyitfp8z30plo7r0guwerd,enrich-corpus-openfda_labels_v1-cimetidine-acid-reducer.ts,2026-07-03T09:03:44-04:00,no web tools
+cmpixzqxv8driplo7znmxe4i4,enrich-corpus-openfda_labels_v1-ciprofloxacin-fluoroquinolone-safety-arc.ts,2026-07-03T02:54:02-04:00,no web tools
+cmpiyl00691o6plo7q2kiad1h,enrich-corpus-openfda_labels_v1-clindamycin-hydrochloride-arc.ts,2026-07-03T08:10:03-04:00,no web tools
+cmpiydwdf8tgcplo73zkzwyhu,enrich-corpus-openfda_labels_v1-cold-flu-severe-combination.ts,2026-07-02T19:33:50-04:00,no web tools
+cmpiymu0o93vuplo7q58aigrk,enrich-corpus-openfda_labels_v1-dapagliflozin.ts,2026-07-03T10:18:50-04:00,no web tools
+cmpiykgwg9106plo76o3j304s,enrich-corpus-openfda_labels_v1-daytime-nighttime-cold-flu.ts,2026-07-03T09:28:49-04:00,no web tools
+cmpiy5p1k8kfcplo72dl9vlcl,enrich-corpus-openfda_labels_v1-dexamethasone-corticosteroid-indications.ts,2026-07-03T03:22:32-04:00,no web tools
+cmpiyc53z8rcoplo75sili700,enrich-corpus-openfda_labels_v1-dexmedetomidine-icu-sedation.ts,2026-07-03T05:27:52-04:00,no web tools
+cmpiy5oqs8kf0plo7epbg2elz,enrich-corpus-openfda_labels_v1-dicyclomine-hydrochloride-ibs-antispasmodic.ts,2026-07-03T03:08:37-04:00,no web tools
+cmpiyia2q8ydcplo7j1nhkm96,enrich-corpus-openfda_labels_v1-dilantin-phenytoin.ts,2026-07-03T07:16:21-04:00,no web tools
+cmpiykfli90ycplo7wbiqzjff,enrich-corpus-openfda_labels_v1-diphenhydramine-allergy-relief-antihistamine.ts,2026-07-03T07:57:09-04:00,no web tools
+cmpiyd2c38sfoplo71i92v0kk,enrich-corpus-openfda_labels_v1-diphenhydramine-hcl-injection-antihistamine.ts,2026-07-02T19:23:32-04:00,no web tools
+cmpiyly3u92r0plo7d7hb4un1,enrich-corpus-openfda_labels_v1-divalproex-indications.ts,2026-07-03T09:51:44-04:00,no web tools
+cmpiyiiza8yp6plo7c30b3w5e,enrich-corpus-openfda_labels_v1-docusate-sodium-stool-softener.ts,2026-07-03T07:16:21-04:00,no web tools
+cmpixryuw841cplo7517flnwf,enrich-corpus-openfda_labels_v1-dopamine-hydrochloride-dextrose.ts,2026-07-03T00:59:09-04:00,no web tools
+cmpiya1588osoplo7tv9ist06,enrich-corpus-openfda_labels_v1-econazole-nitrate-topical-antifungal.ts,2026-07-03T04:50:28-04:00,no web tools
+cmpiyhj3v8xmoplo79e5bt36t,enrich-corpus-openfda_labels_v1-ergocalciferol.ts,2026-07-02T20:24:30-04:00,no web tools
+cmpiyjfze8zt0plo7sjjjbsmu,enrich-corpus-openfda_labels_v1-escitalopram-oxalate-mdd-gad-safety-arc.ts,2026-07-03T07:24:31-04:00,no web tools
+cmpiygnm58wkiplo7gksfytr1,enrich-corpus-openfda_labels_v1-evereden-zinc-oxide-sunscreen.ts,2026-07-02T18:50:08-04:00,no web tools
+cmpiyk2nw90h6plo7vajbvn9m,enrich-corpus-openfda_labels_v1-famotidine.ts,2026-07-02T23:30:58-04:00,no web tools
+cmpiye4hc8tpoplo7miv5jruz,enrich-corpus-openfda_labels_v1-fexofenadine-childrens-allergy-antihistamine.ts,2026-07-03T06:17:07-04:00,no web tools
+cmpixy8zw8c2cplo79lll7mra,enrich-corpus-openfda_labels_v1-finasteride-bph-5ari.ts,2026-07-03T02:45:41-04:00,no web tools
+cmpiycywb8sciplo7phc1bg5c,enrich-corpus-openfda_labels_v1-firstcare-simethicone-antigas.ts,2026-07-03T05:37:51-04:00,no web tools
+cmpiylej0926iplo7m9vkqf23,enrich-corpus-openfda_labels_v1-firstcare-simethicone-arc.ts,2026-07-03T08:10:03-04:00,no web tools
+cmpiy5pwx8kg6plo7lavlwiyp,enrich-corpus-openfda_labels_v1-fluconazole-candidiasis-indications.ts,2026-07-03T03:22:32-04:00,no web tools
+cmpiydpur8t7uplo70p7pjx0n,enrich-corpus-openfda_labels_v1-glimepiride-type2-diabetes.ts,2026-07-02T19:33:50-04:00,no web tools
+cmpiydlbp8t30plo7jbpd76hb,enrich-corpus-openfda_labels_v1-guaifenesin-dm-expectorant-cough-suppressant.ts,2026-07-03T05:51:50-04:00,no web tools
+cmpixwkvd89woplo77hyy403d,enrich-corpus-openfda_labels_v1-heparin-sodium-catheter-patency.ts,2026-07-03T02:25:27-04:00,no web tools
+cmpixrl4683hiplo7oco9f44u,enrich-corpus-openfda_labels_v1-heparin-sodium.ts,2026-07-03T00:59:09-04:00,no web tools
+cmpiydvha8tf6plo7pxhfowgk,enrich-corpus-openfda_labels_v1-hydrochlorothiazide-hypertension.ts,2026-07-02T19:33:50-04:00,no web tools
+cmpiyjk078zw6plo7t3d5q5ad,enrich-corpus-openfda_labels_v1-hydroxychloroquine-sulfate.ts,2026-07-03T09:03:44-04:00,no web tools
+cmpiy5q1z8kgcplo7pnuqwyce,enrich-corpus-openfda_labels_v1-hydroxyzine-anxiety-pruritus-indications.ts,2026-07-03T03:22:32-04:00,no web tools
+cmpiy4wci8jxuplo7d4sy0o8b,enrich-corpus-openfda_labels_v1-hyoscyamine-sulfate-ibs-antispasmodic.ts,2026-07-03T03:08:37-04:00,no web tools
+cmpiylqxu92joplo79mx2u3lf,enrich-corpus-openfda_labels_v1-ibuprofen-indications.ts,2026-07-03T09:51:44-04:00,no web tools
+cmpiyenc78uauplo75vqrzpmd,enrich-corpus-openfda_labels_v1-ibuprofen-otc-analgesic-antipyretic-arc.ts,2026-07-03T06:28:17-04:00,no web tools
+cmpiyajw18peuplo7wj3fa1ay,enrich-corpus-openfda_labels_v1-ibuprofen-pm-diphenhydramine.ts,2026-07-02T18:50:08-04:00,no web tools
+cmpiyixlm8z6iplo7miqp68nh,enrich-corpus-openfda_labels_v1-instaflex-menthol-methyl-salicylate-topical-analgesic.ts,2026-07-03T09:03:44-04:00,no web tools
+cmpiym7a1932cplo7v938hpgf,enrich-corpus-openfda_labels_v1-ketorolac-tromethamine-arc.ts,2026-07-03T08:10:03-04:00,no web tools
+cmpiycrg38s2oplo7cnyjepaq,enrich-corpus-openfda_labels_v1-keytruda-pembrolizumab.ts,2026-07-03T05:27:52-04:00,no web tools
+cmpixs1m78456plo7xlcw5bao,enrich-corpus-openfda_labels_v1-keytruda-qlex-melanoma.ts,2026-07-03T01:05:14-04:00,no web tools
+cmpiyc3uk8rb0plo7ew58wdox,enrich-corpus-openfda_labels_v1-leuprolide-advanced-prostate-cancer.ts,2026-07-02T18:50:08-04:00,no web tools
+cmpiykgsh9100plo7xo0yemim,enrich-corpus-openfda_labels_v1-levetiracetam.ts,2026-07-03T09:28:49-04:00,no web tools
+cmpiygptc8wn6plo7owd45f0w,enrich-corpus-openfda_labels_v1-levofloxacin.ts,2026-07-02T20:04:10-04:00,no web tools
+cmpixtcmu85ruplo7g6wn9chl,enrich-corpus-openfda_labels_v1-lidocaine-anorectal-cream.ts,2026-07-03T01:20:02-04:00,no web tools
+cmpiydedi8stuplo74l91tfqf,enrich-corpus-openfda_labels_v1-lidocaine-topical-analgesia.ts,2026-07-03T05:51:50-04:00,no web tools
+cmpiycf5z8ro6plo7sk8jdlno,enrich-corpus-openfda_labels_v1-loperamide-antidiarrheal.ts,2026-07-02T19:02:25-04:00,no web tools
+cmpiy5olm8keuplo7nji01ryz,enrich-corpus-openfda_labels_v1-losartan-potassium-hypertension-arb.ts,2026-07-03T03:08:37-04:00,no web tools
+cmpiykakf90r0plo7xkwz49j2,enrich-corpus-openfda_labels_v1-lynx-lx0864-chloroxylenol-otc-antiseptic.ts,2026-07-03T09:18:41-04:00,no web tools
+cmpiymgm893eoplo7h96sels8,enrich-corpus-openfda_labels_v1-menthol-topical-analgesic-arc.ts,2026-07-03T10:08:05-04:00,no web tools
+cmpiygrv88wpuplo75bjf4ohs,enrich-corpus-openfda_labels_v1-metoprolol-succinate.ts,2026-07-02T20:04:10-04:00,no web tools
+cmpixtz8p86guplo7hq2ylnxa,enrich-corpus-openfda_labels_v1-mipaste-plus-strawberry-sodium-fluoride.ts,2026-07-03T02:05:45-04:00,no web tools
+cmpiyhizq8xmiplo7xtjo741x,enrich-corpus-openfda_labels_v1-misoprostol-nsaid-gastric-ulcer-prophylaxis.ts,2026-07-03T08:25:18-04:00,no web tools
+cmpiyhovn8xs0plo7gv7ydkie,enrich-corpus-openfda_labels_v1-motrin-infants-ibuprofen-pain-fever.ts,2026-07-03T06:54:07-04:00,no web tools
+cmpixt5rj85mcplo7huwlka72,enrich-corpus-openfda_labels_v1-mucinex-childrens-freefrom-multi-symptom.ts,2026-07-03T01:20:02-04:00,no web tools
+cmpiy8mfu8naiplo754m70k6d,enrich-corpus-openfda_labels_v1-mucinex-dextromethorphan-guaifenesin-pediatric-cough-cold-arc.ts,2026-07-03T04:12:48-04:00,no web tools
+cmpixtj6e85zuplo7v9ey5lus,enrich-corpus-openfda_labels_v1-mucinex-fast-max-cold-and-flu.ts,2026-07-03T02:05:45-04:00,no web tools
+cmpiyi4f38y7uplo7tq7qtj5g,enrich-corpus-openfda_labels_v1-mucinex-fast-max-cold-flu-sore-throat-phenylephrine-arc.ts,2026-07-03T07:05:22-04:00,no web tools
+cmpixtr8b8676plo7membgp5t,enrich-corpus-openfda_labels_v1-mucinex-fast-max-day-night-cold-and-flu.ts,2026-07-03T02:05:45-04:00,no web tools
+cmpiyebwu8txcplo7xgre9inc,enrich-corpus-openfda_labels_v1-mucinex-fast-max-day-nightshift-combination-cold-flu.ts,2026-07-03T06:17:07-04:00,no web tools
+cmpixvi5u88icplo768ui8e6g,enrich-corpus-openfda_labels_v1-mucinex-fast-max-nightshift-cold-flu.ts,2026-07-03T02:25:27-04:00,no web tools
+cmpixxqn98be0plo7etoq0t83,enrich-corpus-openfda_labels_v1-mucinex-fast-max-nighttime-cold-flu.ts,2026-07-03T02:25:27-04:00,no web tools
+cmpiyjkyb8zx6plo7yqnwyl2k,enrich-corpus-openfda_labels_v1-mucinex-fast-max.ts,2026-07-02T23:30:58-04:00,no web tools
+cmpiybyvg8r5iplo7q1fu3li9,enrich-corpus-openfda_labels_v1-mucinex-fastmax-coldflu-phenylephrine.ts,2026-07-03T05:13:47-04:00,no web tools
+cmpixy97t8c2oplo7bh3mnw4z,enrich-corpus-openfda_labels_v1-mucinex-fastmax-phenylephrine-efficacy.ts,2026-07-03T02:45:41-04:00,no web tools
+cmpiy9hu38o8oplo74ysjmwza,enrich-corpus-openfda_labels_v1-mucinex-fastmax-phenylephrine.ts,2026-07-03T04:37:34-04:00,no web tools
+cmpiyc2jz8r9cplo7whi1gzse,enrich-corpus-openfda_labels_v1-mucinex-guaifenesin-expectorant.ts,2026-07-03T05:13:47-04:00,no web tools
+cmpiyk4w490kcplo73ap5p3t7,enrich-corpus-openfda_labels_v1-mucinex-nightshift-phenylephrine.ts,2026-07-03T07:57:09-04:00,no web tools
+cmpiya3e58ovoplo7nkkuqyth,enrich-corpus-openfda_labels_v1-mucinex-sinus-max-phenylephrine-decongestant.ts,2026-07-03T04:50:28-04:00,no web tools
+cmpiyhxs98y06plo7zt4segdm,enrich-corpus-openfda_labels_v1-mucinex-sinus-max-phenylephrine-oral-decongestant-arc.ts,2026-07-03T07:05:22-04:00,no web tools
+cmpiyix178z5oplo7n3l52nve,enrich-corpus-openfda_labels_v1-mucinex-sinus-max-pressure-pain-cough-phenylephrine-efficacy-arc.ts,2026-07-03T07:24:31-04:00,no web tools
+cmpiyirh88z06plo767g4p5io,enrich-corpus-openfda_labels_v1-mucinex-sinus-max-severe-congestion-pain-phenylephrine-efficacy-arc.ts,2026-07-03T07:24:31-04:00,no web tools
+cmpixw1ux898iplo7p8kticnu,enrich-corpus-openfda_labels_v1-mucinex-sinus-max-severe-congestion-pain.ts,2026-07-03T02:25:27-04:00,no web tools
+cmpiyf8n08uziplo7sypa6hfy,enrich-corpus-openfda_labels_v1-mucinex-sinus-max-severe-congestion.ts,2026-07-02T19:55:16-04:00,no web tools
+cmpiyidcb8yh6plo71bq40v84,enrich-corpus-openfda_labels_v1-mucus-relief-dm-dxm-guaifenesin.ts,2026-07-03T08:53:01-04:00,no web tools
+cmpiyhung8xyuplo7mecoltqo,enrich-corpus-openfda_labels_v1-mupirocin-impetigo-topical-antibacterial-arc.ts,2026-07-03T07:05:22-04:00,no web tools
+cmpiycrky8s2uplo7xpzcweyv,enrich-corpus-openfda_labels_v1-naproxen-sodium-pain-reliever.ts,2026-07-03T05:37:51-04:00,no web tools
+cmpiyjveh9090plo7mnenm3e9,enrich-corpus-openfda_labels_v1-nicotine-polacrilex-stop-smoking-aid-arc.ts,2026-07-03T07:44:34-04:00,no web tools
+cmpiy7wif8ml0plo7zx7gyk2q,enrich-corpus-openfda_labels_v1-nighttime-severe-cold-flu-phenylephrine.ts,2026-07-03T03:57:19-04:00,no web tools
+cmpiyi9x98yd6plo7unmonep8,enrich-corpus-openfda_labels_v1-nighttime-sleep-aid-diphenhydramine.ts,2026-07-03T08:37:28-04:00,no web tools
+cmpiyadck8p7iplo7xednctqx,enrich-corpus-openfda_labels_v1-olmesartan-hctz-hypertension-indication.ts,2026-07-03T04:58:29-04:00,no web tools
+cmpiy8y4f8nm0plo787rsnd40,enrich-corpus-openfda_labels_v1-olmesartan-hctz-hypertension.ts,2026-07-03T04:20:59-04:00,no web tools
+cmpiyhi7w8xlcplo7k0d8gnba,enrich-corpus-openfda_labels_v1-oxcarbazepine.ts,2026-07-02T20:24:30-04:00,no web tools
+cmpiyehaf8u4cplo7mikv19jw,enrich-corpus-openfda_labels_v1-oxybutynin-chloride.ts,2026-07-02T19:55:16-04:00,no web tools
+cmpiy96t98nw6plo7sediopnd,enrich-corpus-openfda_labels_v1-oxygen-therapy.ts,2026-07-03T04:20:59-04:00,no web tools
+cmpiyfa2x8v1iplo7hpc486pp,enrich-corpus-openfda_labels_v1-ozempic-semaglutide.ts,2026-07-02T20:04:10-04:00,no web tools
+cmpiyh6wg8x90plo7bkzjs139,enrich-corpus-openfda_labels_v1-pantoprazole-sodium-injection.ts,2026-07-02T20:13:56-04:00,no web tools
+cmpiydac08spoplo727hb7wrb,enrich-corpus-openfda_labels_v1-pantoprazole-sodium-ppi-erosive-esophagitis.ts,2026-07-02T19:23:32-04:00,no web tools
+cmpiycfj98rooplo7vqmyjoj3,enrich-corpus-openfda_labels_v1-penicillin-v-potassium.ts,2026-07-03T05:27:52-04:00,no web tools
+cmpiy9voj8om6plo7wjxx5jms,enrich-corpus-openfda_labels_v1-phenazopyridine-hydrochloride.ts,2026-07-03T04:37:34-04:00,no web tools
+cmpiyjtft906oplo72v8xipsa,enrich-corpus-openfda_labels_v1-phentermine-hcl-obesity-short-term-arc.ts,2026-07-03T07:44:34-04:00,no web tools
+cmpiyl6oc91w0plo7qykn7wjh,enrich-corpus-openfda_labels_v1-phentermine-hydrochloride-weight-loss.ts,2026-07-03T09:42:54-04:00,no web tools
+cmpiykv7791hoplo7pe09n5bh,enrich-corpus-openfda_labels_v1-phenytoin.ts,2026-07-02T23:30:58-04:00,no web tools
+cmpiya4f18ox0plo7iqhn2npo,enrich-corpus-openfda_labels_v1-pms-relief-maximum-strength-acetaminophen-pamabrom-pyrilamine.ts,2026-07-03T04:50:28-04:00,no web tools
+cmpiyl5uz91uuplo78nk5vdr2,enrich-corpus-openfda_labels_v1-pravastatin-sodium.ts,2026-07-02T23:30:58-04:00,no web tools
+cmpiyk0h090e6plo7vs4a8q3k,enrich-corpus-openfda_labels_v1-pravastatin.ts,2026-07-02T23:30:58-04:00,no web tools
+cmpixy60g8bzcplo75qu0tnu0,enrich-corpus-openfda_labels_v1-primaquine-vivax-malaria.ts,2026-07-03T02:35:54-04:00,no web tools
+cmpiykeg290woplo7qjwb8tag,enrich-corpus-openfda_labels_v1-prostin-vr-pediatric-alprostadil.ts,2026-07-02T23:30:58-04:00,no web tools
+cmpiyjj7d8zvcplo76mrueq6q,enrich-corpus-openfda_labels_v1-pyrithione-zinc-antidandruff.ts,2026-07-03T07:38:29-04:00,no web tools
+cmpiyiex58yj6plo7pfcv2j1y,enrich-corpus-openfda_labels_v1-roflumilast.ts,2026-07-02T23:30:58-04:00,no web tools
+cmpiydmc08t4cplo7npdixe4t,enrich-corpus-openfda_labels_v1-rosuvastatin-calcium-cardiovascular-risk-jupiter.ts,2026-07-02T19:23:32-04:00,no web tools
+cmpiygzlb8wycplo7816t6vlz,enrich-corpus-openfda_labels_v1-rosuvastatin-calcium-hmg-coa-reductase-inhibitor.ts,2026-07-02T20:13:56-04:00,no web tools
+cmpiyb8sm8q8oplo7y4ltyjaz,enrich-corpus-openfda_labels_v1-rosuvastatin-cv-risk-reduction.ts,2026-07-02T18:50:08-04:00,no web tools
+cmpiyiov88ywiplo7n7ig1jq8,enrich-corpus-openfda_labels_v1-sani-foam-mango-chloroxylenol-antiseptic.ts,2026-07-03T08:53:01-04:00,no web tools
+cmpiyhsyl8xwuplo7wfjwr0pr,enrich-corpus-openfda_labels_v1-silver-sulfadiazine-burn-wound-sepsis-arc.ts,2026-07-03T06:54:07-04:00,no web tools
+cmpiyht8p8xx6plo7b7tyb4nd,enrich-corpus-openfda_labels_v1-simvastatin-cardiovascular-mortality-arc.ts,2026-07-03T06:54:07-04:00,no web tools
+cmpiyeyfi8uo0plo77lote07n,enrich-corpus-openfda_labels_v1-simvastatin-chd-mortality-statin-arc.ts,2026-07-03T06:28:17-04:00,no web tools
+cmpiy9zj88oqiplo7073qizxq,enrich-corpus-openfda_labels_v1-simvastatin.ts,2026-07-03T04:37:34-04:00,no web tools
+cmpixxubn8bjcplo7gqvf9b0e,enrich-corpus-openfda_labels_v1-sinus-phenylephrine.ts,2026-07-03T02:35:54-04:00,no web tools
+cmpiyc2bd8r90plo7759qfqvk,enrich-corpus-openfda_labels_v1-smartcare-hand-sanitizers-ethyl-alcohol-antiseptic.ts,2026-07-03T05:13:47-04:00,no web tools
+cmpiye57n8tqiplo793oblfp4,enrich-corpus-openfda_labels_v1-sodium-chloride-injection.ts,2026-07-02T19:45:32-04:00,no web tools
+cmpiyfnus8vi6plo7jd028yat,enrich-corpus-openfda_labels_v1-sumatriptan-migraine-indication.ts,2026-07-03T06:36:28-04:00,no web tools
+cmpiyleew926cplo73t233vh1,enrich-corpus-openfda_labels_v1-sumatriptan.ts,2026-07-02T23:30:58-04:00,no web tools
+cmpiyi3kl8y6uplo7csz1w1j1,enrich-corpus-openfda_labels_v1-surgent-chloroxylenol.ts,2026-07-03T08:37:28-04:00,no web tools
+cmpiyejao8u70plo7s4hynxhv,enrich-corpus-openfda_labels_v1-tamsulosin-hydrochloride-bph-alpha1-antagonist.ts,2026-07-03T06:17:07-04:00,no web tools
+cmpiye99q8tvoplo70btubrh4,enrich-corpus-openfda_labels_v1-terazosin-hydrochloride-bph.ts,2026-07-02T19:45:32-04:00,no web tools
+cmpixuqpm87ioplo7d7yl08st,enrich-corpus-openfda_labels_v1-tetracycline-hydrochloride.ts,2026-07-03T02:05:45-04:00,no web tools
+cmpiyf2qt8uu0plo7o74f3vrf,enrich-corpus-openfda_labels_v1-tofacitinib-no-indication.ts,2026-07-03T06:36:28-04:00,no web tools
+cmpixti6885ycplo7qaz3hcvp,enrich-corpus-openfda_labels_v1-tofacitinib.ts,2026-07-03T02:05:45-04:00,no web tools
+cmpiy82zi8mrcplo78qk2njda,enrich-corpus-openfda_labels_v1-topiramate.ts,2026-07-03T03:57:19-04:00,no web tools
+cmpiy2xfk8hsiplo7rabmmugu,enrich-corpus-openfda_labels_v1-tranexamic-acid-hemophilia-dental.ts,2026-07-03T02:59:38-04:00,no web tools
+cmpiy8itq8n6iplo7hwt5unyx,enrich-corpus-openfda_labels_v1-triple-antibiotic-first-aid-contact-allergy-arc.ts,2026-07-03T04:12:48-04:00,no web tools
+cmpixwkni89wcplo7mrqijv0i,enrich-corpus-openfda_labels_v1-triple-antibiotic-first-aid.ts,2026-07-03T02:25:27-04:00,no web tools
+cmpiy08bq8ecuplo7p8nzd1ri,enrich-corpus-openfda_labels_v1-valacyclovir-herpes-antiviral-arc.ts,2026-07-03T02:54:02-04:00,no web tools
+cmpixtujq86biplo7n9rusgaz,enrich-corpus-openfda_labels_v1-valacyclovir.ts,2026-07-03T02:05:45-04:00,no web tools
+cmpixu49g86ooplo71i1in83k,enrich-corpus-openfda_labels_v1-verapamil-hydrochloride.ts,2026-07-03T02:05:45-04:00,no web tools
+cmpiydpqf8t7oplo75iox7zsz,enrich-corpus-openfda_labels_v1-vimpat-lacosamide-seizures.ts,2026-07-03T06:01:20-04:00,no web tools
+cmpiyf1768uruplo7p2f8f2an,enrich-corpus-openfda_labels_v1-voydeya-danicopan-pnh-evh-arc.ts,2026-07-03T06:28:17-04:00,no web tools
+cmpixtxaj86fuplo7lb8zbhvy,enrich-corpus-openfda_labels_v1-vyndaqel-tafamidis.ts,2026-07-03T02:05:45-04:00,no web tools
+cmq5l1vsr79t5sal8sqrfjwa9,enrich-corpus-voteview_v1-warsh-fed-chairman-confirmation.ts,2026-07-03T00:35:18-04:00,no web tools

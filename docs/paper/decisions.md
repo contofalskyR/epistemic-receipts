@@ -270,6 +270,179 @@ with the read-only database role. The built `/license`, `/terms` and homepage no
 - Undo: `git checkout` of the three files in `docs/paper/annotation/` at `b2d21ca` restores the first numbering
   (the same items); the scoring script works on either.
 
+## 2b. Decisions taken by the agent in Build 2 (2026-12-24)
+
+Build 2 drafted Methods, Data Records, Data Availability, Code Availability, Funding and the AI Declaration in
+`manuscript.md`, and the templates in `statements.md`. Reading the code and the release for Methods turned up
+facts that the handoff and the outline did not have. None changes the pair T2 and T1, so none stopped the build;
+each is stated in the draft and listed here with the options, the first being the one taken.
+
+### 2.12 What a claim's text is (agent; the owner may want another wording)
+
+- **Found.** The handoff (§1.2) and the outline called every claim "a templated natural-language rendering of a
+  structured record". That holds for 94 of the 174 importers (35.4 % of the claims). For 53 importers the text
+  is the record's own title or name and nothing else, in the source's language (21.5 %); for 13 it is the title
+  with other fields of the record (22.4 %); for the two OpenAlex importers it is the opening of the abstract cut
+  at 500 characters, or the title (20.4 %) (MTH-27 to MTH-29, EX-3 to EX-5).
+- **How it was established.** No column says it. Each importer was sorted by reading two sampled claims and the
+  line of its script that builds the text; the table is `claim-text-forms.csv` and the figure rows follow from
+  it. The sorting was done by the assistant, not by a rule and not by the owner, and Methods and the AI
+  Declaration say so. Two counts from the data agree with it where they can speak: no claim of a "sentence"
+  importer has a text equal to the title stored in its metadata (MTH-31), and the OpenAlex split is counted
+  from the texts (MTH-29). Where the line that builds the text was not found, or the script was not read
+  (2.21), and for `echr_judgments_v1`, which has no script, the importer was sorted from its claims alone.
+  **The owner has not checked the table**; a look at a few rows of each form is on the list
+  (`before-submission.md`).
+- **In the draft.** Methods defines a claim operationally (one row of the `claims` file that stands for one
+  upstream record) and gives the three forms with one example each. Table 1 has a column for the form by
+  domain. Data Records says of `text`: "Not unique, and not always English".
+- **Left to the owner:** `[ROBERT WRITES: in what sense a title is a claim]`, with a suggestion beside it. The
+  title's word "claims" is his approved wording and stays. A reviewer may ask the question
+  (`reviewer-questions.md`, Build 5).
+- Options not taken: a derived column for the form in the release (needs another export); dropping the shares
+  and giving only the forms (the checker would then need no rows; undo by cutting three sentences).
+
+### 2.13 The enrichment loop ran in three states (agent; one option is the owner's)
+
+- **Found** in the history of `scripts/loop-corpus-promoter.sh` and `scripts/apply-enrichment.ts`: on 2 and 3
+  July 2026 the model had no web access and its prompt asked for addresses it was "confident exist"; web search
+  and page fetching were granted on 5 July; a check in code that each address answers was added on 12 July
+  (MTH-25). 189 of the 602 scripts date from the first state (161 of them on drug labels); 154 of the 15,777 T1
+  claims rest on them. `enrichment-states.csv` lists every script with its date and state; `release-figures.ts`
+  writes it.
+- **Taken:** disclose it as it is. Methods gives the three states with their counts; the AI Declaration and the
+  summary of LLM use repeat the 189. My note of 2026-12-23 in `LATER.md` §6 said "with web search"; that was
+  wrong for those scripts and is corrected there (corrections log 41).
+- **Recommended for Build 3:** check the sources of the enrichment rows by state in Technical Validation, with
+  the link checker that made URL-A and URL-B (network requests to the hosts of those sources, nothing else).
+- **The owner's, not taken:** leaving the 154 out of T1 would change the pair, and T1 is defined by what is on
+  the row, not by how the row was made; shipping `enrichment-states.csv` with the Zenodo record, or as a column,
+  is a change to the file list that needs his yes at the Zenodo step.
+
+### 2.14 What T1 says and does not say (agent)
+
+- The manuscript does not call the source of a T1 change "independent". It says the row "names a source of its
+  own" and adds what that does not mean: nothing about the kind of document or how it was found. Reason: for
+  2,390 T1 claims every counted change names a Wikipedia article (TRJ-19), and the sources of the enrichment
+  rows were proposed by the model. The label of TRJ-2 now reads the same way; its value is unchanged.
+- **For the owner:** the data dictionary and the README that ship with the release still say "an independent
+  dated source" (`data-dictionary.md` row `trajectoryT1`, `README_DATA.md` three places). Recommended: change
+  them to "a dated source of its own on the row" in the step that renders the documents again (Build 5); the
+  data files do not change. Not done, because the term is the handoff's.
+- Also stated in Methods because a reader would otherwise count wrongly: T2 and T1 count claims, and 6,403
+  retractions are counted on two claims each (TRJ-23); 111 later rows without a source are in neither set
+  (HIS-6, HIS-11).
+
+### 2.15 How the curated trajectories and the quality gates are described (agent)
+
+- Curated trajectories: written by seven unattended loops; the model chose the events; the check of a source
+  was the model's own; 490 were written before the instruction to check entered the prompt; 5,372 of 5,697 were
+  written in June 2026; `reviewedBy` names a person on 21 (MTH-19 to MTH-23, TRJ-8). This is the "model and
+  prompt record for the LLM-touched parts" the handoff asks for, from the loop scripts and the history.
+- Quality gates are stated as they exist: a dry-run switch in 170 of 180 importer scripts, and not in those of
+  OpenAlex and Voteview (MTH-3); the routine for later rows and the written working rule, each with its date
+  (MTH-10); "The release holds no record of which batches a person inspected". No sentence says that a person
+  reviewed a batch.
+- The status definitions are quoted from `components/EpistemicLegend.tsx`. Methods says where the site's
+  glossary differs from the importers' rules (an enacted law is an example of RECORDED there and SETTLED in the
+  data). Aligning the glossary is a site change (`LATER.md` §6).
+- The 19,085 first rows whose status is not the rule's (MTH-17) are in Methods only as the procedure that
+  caused most of them (an earlier row put in front, 18,722 claims). The other 363 go to Technical Validation in
+  Build 3.
+
+### 2.16 One importer has no script in the repository (agent)
+
+`echr_judgments_v1` (9,984 claims, case names, written 2026-05-20). Methods and Code Availability say so, and
+"no bulk importer calls a language model" is now said of the importer scripts in the repository (LLM-7, MTH-30;
+corrections log 39). `LATER.md` §6 had the missing script since October.
+
+### 2.16b Records held in a script, and the claims tagged `manual` (agent)
+
+Found on the last read of the draft against the code, after "computed from the record by code" had been
+written for every bulk importer.
+
+- **Five small importers do not download their records.** The records are a list in the script: nuclear weapons
+  tests (202 claims), the constellations (88), bodies of the solar system (28), resolutions of the International
+  Astronomical Union (5), record groups of the Stasi Records Archive (2); 325 claims (MTH-32). The scripts say
+  so in their own comments, and say that every entry traces to a page that can be fetched; the checks are not
+  recorded. The two scripts that hold the first four lists were committed with a coding assistant's trailer.
+  This is the kind of importer the patent importer was, so Methods states it under "From record to claim" and
+  the AI Declaration repeats it. The row is reproducible: a test on every claim of the 100 importers with
+  2,500 or fewer claims (a value of the claim's own, or the opening of its text, stands in the script); the run
+  stops if the test marks another importer.
+- **Not done:** the 325 entries were not compared with their pages. Recommended for Build 3 with the other
+  network checks (the 202 nuclear tests name 42 Wikipedia pages); listed in `LATER.md` §6.
+- **The 23 claims tagged `manual`** are the project's earliest case studies (smoking and lung cancer, the
+  origin of SARS-CoV-2, Korematsu and others), not claims "entered through the site's administration page" as
+  the registry's name for the tag says and as my draft repeated. `manual` is the default value of the column.
+  The texts of 22 stand in scripts of the repository; `reviewedBy` names the owner on 22; 3 of the 4 commits to
+  the two seed scripts that hold most of them carry a coding assistant's trailer (MTH-24). Methods says that
+  the record does not show who worded them. **For the owner:** if he wrote them himself, one sentence of his
+  replaces that one.
+- **Extent of assisted code:** the AI Declaration now gives a count, 1,403 of the 2,421 commits up to the
+  commit of the export code carry the co-author trailer of a Claude model (LLM-13). A commit without a trailer
+  may still hold assisted code, and the row says so.
+- **A system the declaration does not yet name:** the working rule for database changes is addressed to an
+  orchestrating agent ("RobClaw") and the coding assistants it started. Which model it ran, and whether it
+  wrote code or data, is not in the repository in a form I can cite, so the declaration has a marker for the
+  owner.
+
+### 2.17 Sections and markers (agent)
+
+- The **AI Declaration** is a section of the manuscript after Funding; the last Methods sub-section ("Use of
+  large language models") is the one headed paragraph the handoff asks for and points to it. Undo: merge the two.
+- **Statements**: `statements.md` holds frames with blanks for Author contributions, Competing interests and
+  Acknowledgements, what the journal asks, and the facts of the project that bear on each. It writes none of
+  them. It names two things for the competing-interests statement that only the owner can weigh: the revenue
+  plan for the site, and any tie to a company the paper names.
+- **Markers in the draft:** eight `[ROBERT WRITES]` (the address for correspondence; in what sense a title is a
+  claim; later versions; the NSF award number; the programme's name, the charge and the funders' role; the
+  orchestrating agent; which sections he rewrote and what he checked; the accountability sentence) and four
+  `[PENDING]` (the version DOI twice, the examples of Figure 2, the tag).
+- **Citation keys** (`[@key]`): 33 in the draft, one for the dataset and 32 for upstream sources, by the rule
+  of 2.5. No reference entry exists and none has been fetched, so none is yet verified or `[UNVERIFIED]`; Build 3
+  fetches each.
+- **Personal data**: a Methods sub-section, as planned in 2.3. It adds that no importer reads a social-media
+  platform and that three source links of curated trajectories point to a video-sharing site (MTH-12), because
+  the journal treats social-media content as human data.
+
+### 2.18 The figures table and its bases (agent)
+
+135 rows became 191. New sections: M (procedures, rules of the code, dates), M1 (examples quoted in the text),
+N (identifiers and addresses); new rows in C, D and J. Two new bases: `code` (read from a file of the
+repository when the table is written) and `git` (from the history). The run stops if a file no longer has the
+shape a row was read from. The values of the 135 earlier rows are unchanged (compared after the last run).
+
+### 2.19 The manuscript checker (agent)
+
+`scripts/paper/manuscript-check.ts` (library `manuscript-lib.ts`, tests `tests/unit/paper-manuscript.test.ts`)
+checks `manuscript.md` against the figures table: a status marker on every block; every number followed by a
+`fig:` comment whose rows carry it; the banned words; T2 never without T1 in a block; no first person plural;
+the title's length and characters; the abstract's length. It reports words per section, the markers, the
+citation keys and every "first". One test runs it on the manuscript as committed, so a number that no cited
+row carries fails the suite. It does not check a number written as a word, and it checks that a number is in a
+cited row, not that the sentence says the right thing about it. Undo: delete the three files.
+
+### 2.20 Length of Methods (agent)
+
+Methods is 5,231 words against the 1,950 of the outline; the journal sets no limit for it. Nothing was cut,
+because each paragraph is a disclosure or a definition a reader of the data needs. If the owner wants it
+shorter, these can move to Technical Validation in Build 3 without loss: the Wikipedia counts of the curated
+set (TRJ-17, TRJ-19, TRJ-20), what the enrichment scripts left (TRJ-15, TRJ-16), the review flags (REC-10 to
+REC-12) and the dry-run count (MTH-3). The outline now carries the real counts.
+
+### 2.21 Scripts the coding tool would not read (agent)
+
+A privacy guard of the coding tool refused shell commands that named certain scripts. Its message says that a
+script named in the command holds the account's email address, or the git one, beside a client identity. The
+commands were not repeated and the scripts they named were not read: `scripts/ingest-hungary-legislation.ts`,
+`scripts/ingest-voteview-claims.ts` and `scripts/ingest-openalex.ts` in one command, and
+`scripts/backfill-retraction-pub-dates.ts` and `scripts/event-pipelines/nz-repealed-prepend.ts` in another
+(the guard does not say which of them it means). Consequences for the draft: the text forms of those importers
+rest on their claims alone (2.12), and where the publication date of a retracted work came from is described
+from a comment in `scripts/bulk-promote-corpus.ts`. For the owner: the repository is public, so an address in
+a tracked script is public (`LATER.md` §6).
+
 ## 3. Open items that are the owner's (carried)
 
 - Merge PR #46. Tell his advisor (sole authorship stands). Inspect the Zenodo v1.0.0 dump (the Zenodo step waits for it). Send the

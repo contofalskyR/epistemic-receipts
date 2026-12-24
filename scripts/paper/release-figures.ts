@@ -12,12 +12,17 @@
  *             from the census outputs of the export day (docs/paper/sql/out/08_corrections.out,
  *             corrections-counts[-main].out); the run stops if they are of another day
  *   liveness  read from the URL liveness summaries (docs/paper/url-liveness/)
+ *   code      read from the repository's own files at the moment of the run (a constant of a rule, a list
+ *             of importers, a version in package-lock.json); the run stops if the code no longer has the
+ *             shape the row was read from
+ *   git       a date or a count from the repository history (git log), with the command in the source column
  * Nothing is typed in by hand: a census row whose text is no longer in its source stops the run.
  *
  * The script rewrites only the part of figures-for-paper.md between the GENERATED markers; the
  * corrections log below the markers is written by hand and kept. It also writes
  * docs/paper/release-figures.json (id → value) for the figure scripts. No database access.
  */
+import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import { DuckDBInstance } from "@duckdb/node-api";
@@ -36,7 +41,7 @@ const TITLE = "A cross-domain corpus of 1.7 million source-linked claims with da
 const URL_RE = "^https?://[a-z0-9.-]+\\.[a-z]{2,}";
 const HOST = (col: string) => `nullif(lower(regexp_replace(regexp_extract(${col}, '^https?://([^/?#:]+)', 1), '^www\\.', '')), '')`;
 
-type Row = { id: string; figure: string; value: string; basis: "release" | "census" | "liveness" | "journal"; source: string; section: string };
+type Row = { id: string; figure: string; value: string; basis: "release" | "census" | "liveness" | "journal" | "code" | "git"; source: string; section: string };
 const fmt = (n: number) => n.toLocaleString("en-US");
 const pct = (n: number, d: number, digits = 1) => (d ? ((100 * n) / d).toFixed(digits) : "—");
 const withPct = (n: number, d: number, digits = 1) => `${fmt(n)} (${pct(n, d, digits)} %)`;
@@ -46,6 +51,29 @@ function quoted(file: string, needle: string): string {
   const text = fs.readFileSync(file, "utf8").replace(/\s+/g, " ");
   if (!text.includes(needle.replace(/\s+/g, " "))) throw new Error(`${file} no longer contains "${needle}"; update the row that quotes it`);
   return needle;
+}
+
+/** A file of the repository, read for a "code" row. */
+const code = (file: string) => fs.readFileSync(file, "utf8");
+/** The first capture of a pattern in a file of the repository; the run stops if the code no longer matches. */
+function inCode(file: string, re: RegExp): string {
+  const m = code(file).match(re);
+  if (!m) throw new Error(`${file} no longer matches ${re}; update the row that reads it`);
+  return m[1] ?? m[0];
+}
+/** Output lines of a git command (the repository history is the source of the "git" rows). */
+function git(...args: string[]): string[] {
+  return execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).split("\n").map((l) => l.trim()).filter(Boolean);
+}
+/**
+ * The day (committer date) a path first appeared in the history. `renamed` follows the file back through a
+ * rename; it is off by default because git then also follows a copy, and a script made as a copy of another
+ * would take the day of the script it was copied from.
+ */
+function firstAdded(file: string, renamed = false): string {
+  const days = git("log", "--diff-filter=A", ...(renamed ? ["--follow"] : []), "--format=%cs", "--", file);
+  if (!days.length) throw new Error(`git has no commit that added ${file}`);
+  return days[days.length - 1];
 }
 
 /** The day (UTC) a census output was produced: its "-- run:" line. */
@@ -176,7 +204,7 @@ async function main() {
   // ── C. Trajectory layer ──────────────────────────────────────────────────────
   const t1 = await one(`SELECT count(*) FROM claims WHERE trajectoryT1`), t2 = await one(`SELECT count(*) FROM claims WHERE trajectoryT2`);
   add("TRJ-1", "**T2: claims with a documented status change** (always quoted with TRJ-2)", withPct(t2, claims, 2), "release", "claims.trajectoryT2", "Abstract; Background & Summary; Methods; Data Overview");
-  add("TRJ-2", "**T1: of those, claims whose change carries an independent dated source**", withPct(t1, claims, 2), "release", "claims.trajectoryT1", "Abstract; Background & Summary; Methods; Data Overview");
+  add("TRJ-2", "**T1: of those, claims with a change whose row names a dated source of its own** (the handoff's \"independent dated source\"; what kind of document that is, and how it was found, differs by origin: TRJ-17 to TRJ-21, MTH-25)", withPct(t1, claims, 2), "release", "claims.trajectoryT1", "Abstract; Background & Summary; Methods; Data Overview");
   add("TRJ-3", "T2 only: retraction or repeal documented by the claim's own source link, no separate source on the row", t2 - t1, "release", "trajectoryT2 and not trajectoryT1", "Methods");
   add("TRJ-4", "T2 claims by pipeline (T1 / T2)", (await all(`SELECT ingestedBy, count(*) FILTER (WHERE trajectoryT1), count(*) FROM claims WHERE trajectoryT2 GROUP BY 1 ORDER BY 3 DESC, 1`)).map(([p, a, b]) => `${p} ${fmt(Number(a))} / ${fmt(Number(b))}`).join(" · "), "release", "claims.trajectoryT1, trajectoryT2 by ingestedBy", "Methods; Technical Validation");
   const curated = await one(`SELECT count(*) FROM claims WHERE curatedTrajectory`);
@@ -220,6 +248,38 @@ async function main() {
   add("TRJ-15", "Claims of bulk importers for which a language model drafted a per-claim enrichment script (one script, one claim), and what the scripts left in the release", `${fmt(enrIn + byTag)}: ${fmt(enrIn)} named by one of the ${fmt(scripts.length)} committed scripts and ${fmt(byTag)} with no script in the folder but a row whose source carries an enrichment tag (${await byPipeline(ENR)}); ${fmt(enrRows)} of them have a row after the first that carries a source (rowKind row_sourced) and ${fmt(enrUnsourced)} a later row without one; ${fmt(enrRelabelOnly + enrFirstOnly)} carry no row from their script (${fmt(enrFirstOnly)} have only the first row, ${fmt(enrRelabelOnly)} the first row and the importer's same-day relabel); T1 ${fmt(enrT1)} / T2 ${fmt(await one(`SELECT count(*) FROM claims c WHERE c.trajectoryT2 AND ${ENR}`))}`, "release", `claims.enrichedTrajectory (derived by export.ts from ${ENRICHMENT_DIR}/*.ts and from status_history rows whose source has ingestedBy enrich* or *enrichment; MANIFEST.enrichment)`, "Methods; Data Records; Usage Notes");
   add("TRJ-16", "Labels other than RECORDED and SETTLED outside the curated set (claims / of which claims of TRJ-15)", (await all(`SELECT c.epistemicAxis, count(*), count(*) FILTER (WHERE ${ENR}) FROM claims c WHERE NOT c.curatedTrajectory AND c.epistemicAxis NOT IN ('RECORDED', 'SETTLED') GROUP BY 1 ORDER BY 2 DESC, 1`)).map(([v, n, e]) => `${v} ${fmt(Number(n))} / ${fmt(Number(e))}`).join(" · "), "release", `claims.epistemicAxis, not curatedTrajectory; claims.enrichedTrajectory`, "Methods; Technical Validation");
   add("TRJ-11", "History rows counted as a change", (await all(`SELECT trajectoryChange, count(*) FROM status_history WHERE trajectoryChange IS NOT NULL GROUP BY 1 ORDER BY 1`)).map(([v, n]) => `${v} ${fmt(Number(n))}`).join(" · "), "release", "status_history.trajectoryChange", "Data Records");
+  // What kind of document the source on a counted row is. T1 asks only that the row names a source of its own
+  // and is dated after the row before it; it does not ask what the document is. The rows below count the
+  // changes whose row source is a Wikipedia article (host wikipedia.org or a language subdomain of it).
+  const WIKI = (col: string) => `coalesce(regexp_matches(${HOST(col)}, '(^|\\.)wikipedia\\.org$'), false)`;
+  await c.run(`CREATE TEMP TABLE t1rows AS
+    SELECT h.id, h.claimId, c.ingestedBy, CASE WHEN c.curatedTrajectory THEN 'curated' WHEN c.enrichedTrajectory THEN 'enriched' ELSE 'upstream' END AS origin,
+           ${WIKI("s.url")} AS wiki, ${HOST("s.url")} AS host
+    FROM status_history h JOIN claims c ON c.id = h.claimId LEFT JOIN sources s ON s.id = h.sourceId WHERE h.trajectoryChange = 't1'`);
+  await c.run(`CREATE TEMP TABLE t1claims AS SELECT claimId, any_value(origin) AS origin, any_value(ingestedBy) AS ingestedBy, bool_or(wiki) AS anyWiki, bool_and(wiki) AS allWiki FROM t1rows GROUP BY 1`);
+  const ORIGINS = [["upstream", "upstream record"], ["enriched", "enrichment script"], ["curated", "curated trajectory"]] as const;
+  const byOrigin = new Map((await all(`SELECT origin, count(*), count(*) FILTER (WHERE wiki) FROM t1rows GROUP BY 1`)).map(([o, n, w]) => [String(o), [Number(n), Number(w)] as const]));
+  const claimsBy = new Map((await all(`SELECT origin, count(*), count(*) FILTER (WHERE anyWiki), count(*) FILTER (WHERE allWiki) FROM t1claims GROUP BY 1`)).map(([o, n, a, e]) => [String(o), [Number(n), Number(a), Number(e)] as const]));
+  const of = (o: string, i: number) => (claimsBy.get(o) ?? [0, 0, 0])[i];
+  if (of("upstream", 0) !== t1 - curatedT1 - enrT1 || of("enriched", 0) !== enrT1 || of("curated", 0) !== curatedT1) throw new Error("TRJ-17: the T1 claims by origin are not TRJ-14, TRJ-13 and TRJ-7");
+  add("TRJ-17", "Counted changes with a source of their own (rows with trajectoryChange = t1), by origin: rows / of which the row's source is a Wikipedia article", ORIGINS.map(([o, label]) => `${label} ${fmt((byOrigin.get(o) ?? [0, 0])[0])} / ${fmt((byOrigin.get(o) ?? [0, 0])[1])}`).join(" · "), "release", "status_history.trajectoryChange = t1 ⋈ sources.url (host wikipedia.org); origin from claims.curatedTrajectory, enrichedTrajectory", "Methods; Technical Validation");
+  const anyWiki = ORIGINS.reduce((n, [o]) => n + of(o, 1), 0), allWiki = ORIGINS.reduce((n, [o]) => n + of(o, 2), 0);
+  add("TRJ-18", "T1 claims with a Wikipedia article as the row's source on at least one counted change", `${fmt(anyWiki)} (curated trajectories ${fmt(of("curated", 1))} · enriched claims ${fmt(of("enriched", 1))} · other claims of bulk importers ${fmt(of("upstream", 1))})`, "release", "as TRJ-17, per claim", "Methods; Technical Validation; Usage Notes");
+  add("TRJ-19", "— on every counted change: no counted change of the claim names a source outside Wikipedia", `${fmt(allWiki)} (curated trajectories ${fmt(of("curated", 2))} · enriched claims ${fmt(of("enriched", 2))}; by importer: ${(await all(`SELECT ingestedBy, count(*) FROM t1claims WHERE allWiki GROUP BY 1 ORDER BY 2 DESC, 1`)).map(([p, n]) => `${p} ${fmt(Number(n))}`).join(" · ")})`, "release", "as TRJ-17, per claim", "Methods; Technical Validation; Usage Notes");
+  const [[withOther, withSearch, searchOnly]] = await all(`
+    WITH e AS (SELECT e.claimId, bool_or(e.ingestedBy = 'claude_sourcing_v1') AS search, bool_or(s.url IS NOT NULL AND NOT ${WIKI("s.url")}) AS other
+               FROM edges e JOIN sources s ON s.id = e.sourceId GROUP BY 1)
+    SELECT count(*) FILTER (WHERE coalesce(e.other, false)), count(*) FILTER (WHERE coalesce(e.other, false) AND coalesce(e.search, false)), count(*) FILTER (WHERE coalesce(e.search, false) AND NOT coalesce(e.other, false))
+    FROM t1claims t LEFT JOIN e ON e.claimId = t.claimId WHERE t.allWiki AND t.origin = 'curated'`);
+  if (Number(searchOnly)) throw new Error("TRJ-20: a link written by the source search points to Wikipedia");
+  add("TRJ-20", "— of the curated trajectories in TRJ-19: with a link from the claim to a source with a URL outside Wikipedia / of which the link was written by the LLM source search / with no such link", `${fmt(Number(withOther))} / ${fmt(Number(withSearch))} / ${fmt(of("curated", 2) - Number(withOther))}`, "release", "t1 claims of TRJ-19 ⋈ edges ⋈ sources (url present, host not wikipedia.org; edges.ingestedBy = claude_sourcing_v1)", "Methods; Technical Validation");
+  add("TRJ-21", "T1 claims with a source outside Wikipedia on the row of at least one counted change (TRJ-2 − TRJ-19)", t1 - allWiki, "release", "TRJ-2 − TRJ-19", "Technical Validation; Usage Notes");
+  add("TRJ-22", "Hosts of the row sources of counted changes on curated trajectories (rows)", (await all(`SELECT coalesce(host, '(no URL)'), count(*) FROM t1rows WHERE origin = 'curated' GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 8`)).map(([h, n]) => `${h} ${fmt(Number(n))}`).join(" · "), "release", "as TRJ-17, curated trajectories, the eight most common hosts", "Technical Validation");
+  // T2 counts claims, not events. A retraction is in the release twice when both the notice and the retracted paper
+  // are claims: the notice's claim carries the change on its own record (T2 only), the paper's claim carries it with
+  // the notice as the row's source (T1), and a REVERSED relation links the two.
+  const [[pairPapers, pairNotices]] = await all(`SELECT count(DISTINCT r.fromClaimId), count(DISTINCT r.toClaimId) FROM claim_relations r JOIN claims a ON a.id = r.fromClaimId JOIN claims b ON b.id = r.toClaimId WHERE r.relationType = 'REVERSED' AND a.trajectoryT1 AND b.trajectoryT2 AND NOT b.trajectoryT1`);
+  add("TRJ-23", "Retractions counted on two claims: a retracted paper's claim (T1) linked by a REVERSED relation to the claim of its retraction notice (T2 only)", `${fmt(Number(pairPapers))} paper claims and ${fmt(Number(pairNotices))} notice claims; T2 less these notice claims: ${fmt(t2 - Number(pairNotices))}`, "release", "claim_relations.relationType = REVERSED ⋈ claims.trajectoryT1 (from) and trajectoryT2 without trajectoryT1 (to)", "Methods; Technical Validation; Usage Notes");
 
   // ── D. History rows ──────────────────────────────────────────────────────────
   const history = await one(`SELECT count(*) FROM status_history`);
@@ -230,6 +290,7 @@ async function main() {
   add("HIS-4", "— retraction / repeal entry rows", kinds.get("retraction_repeal_entry") ?? 0, "release", "status_history.rowKind = retraction_repeal_entry", "Methods");
   add("HIS-5", "— rows with their own source (row_sourced)", kinds.get("row_sourced") ?? 0, "release", "status_history.rowKind = row_sourced", "Methods");
   add("HIS-6", "— other later rows without a source", kinds.get("other") ?? 0, "release", "status_history.rowKind = other", "Methods");
+  add("HIS-11", "— those other later rows, by importer (a change written from the upstream record without a source on the row, in an importer outside the retraction and repeal ones: in neither T1 nor T2)", (await all(`SELECT c.ingestedBy, count(*) FROM status_history h JOIN claims c ON c.id = h.claimId WHERE h.rowKind = 'other' GROUP BY 1 ORDER BY 2 DESC, 1`)).map(([p, n]) => `${p} ${fmt(Number(n))}`).join(" · "), "release", "status_history.rowKind = other ⋈ claims.ingestedBy", "Methods; Usage Notes");
   add("HIS-7", "Placeholder-dated history rows (1970-01-01 or after the snapshot), dropped before trajectories are counted", `${fmt(await one(`SELECT count(*) FROM status_history WHERE placeholderDate`))} rows on ${fmt(await one(`SELECT count(DISTINCT claimId) FROM status_history WHERE placeholderDate`))} claims`, "release", "status_history.placeholderDate", "Methods; Technical Validation");
   add("HIS-8", "Claims whose claimEmergedAt is a placeholder", await one(`SELECT count(*) FROM claims WHERE claimEmergedPlaceholder`), "release", "claims.claimEmergedPlaceholder", "Technical Validation; Usage Notes");
   add("HIS-10", "Most history rows on one claim", await one(`SELECT max(n) FROM (SELECT count(*) AS n FROM status_history GROUP BY claimId)`), "release", "status_history rows per claimId, maximum", "Data Records");
@@ -358,8 +419,24 @@ async function main() {
   add("LLM-4", "— sources accepted, all by a machine rule and none by a person", quoted(N, "All 1,148 accepted sources were accepted by a machine rule; none by a human."), "census", "numbers.md §9", "Methods; Technical Validation");
   add("LLM-5", "— left as candidates, not promoted", quoted(N, "| candidate (pending) | — | **4,209** | 0 |").split("|")[3].replace(/\*/g, "").trim(), "census", "numbers.md §9", "Methods");
   add("LLM-6", "— models recorded per row", quoted(N, "Models stored per row: `claude-haiku-5-5`, `claude-sonnet-5-5`.").replace(/`/g, ""), "census", "numbers.md §9", "Methods");
+  const censusCell = (line: string, k: number) => quoted(N, line).split("|")[k].replace(/[*`]/g, "").trim();
+  add("LLM-9", "— rejected by the rule (dead link) · no source found by the model", `${censusCell("| rejected | `machine:verify-transition-sources` | 88 | 0 |", 3)} · ${censusCell("| no_source_found | — | 73 | 0 |", 3)}`, "census", "numbers.md §9", "Methods");
+  add("LLM-10", "— accepted sources by how the page was fetched for the check: by the script itself · through the model provider's web-fetch tool", `${censusCell("| accepted | `machine:verify-transition-sources` | 809 | 809 |", 3)} · ${censusCell("| accepted | `machine:verify-transition-sources-api` | 339 | 339 |", 3)}`, "census", "numbers.md §9; scripts/verify-transition-sources.ts, scripts/verify-transition-sources-api.ts", "Methods");
+  add("LLM-11", "— targets: what was searched for", quoted(N, "the curated\ntransitions whose source was Wikipedia or missing").replace("\n", " "), "census", "numbers.md §9; scripts/lib/transition-sourcing.ts → TARGET_SOURCE_SQL", "Methods");
   add("LLM-7", "Bulk ingesters that call an LLM", quoted(N, "**no bulk ingester calls an LLM**").replace(/\*/g, ""), "census", "numbers.md §7", "Methods");
   add("LLM-8", "Pipelines whose writer script calls an LLM", quoted(N, "| Pipelines whose writer script calls an LLM | 1 (`book-analysis:cmppvaz700000sal1cnyfutdx`, 16 claims; `claude` CLI, no model pinned) |").split("|")[2].replace(/`/g, "").trim(), "census", "numbers.md §7", "Methods");
+  const paperModels = [...new Set(git("log", "--format=%(trailers:key=Co-Authored-By,valueonly)", "--", "docs/paper", "scripts/paper").map((l) => l.replace(/\s*<.*$/, "")).filter((l) => /^Claude /.test(l)))].sort();
+  if (!paperModels.length) throw new Error("no commit to docs/paper or scripts/paper carries a Claude co-author trailer");
+  add("LLM-12", "Models named in the co-author trailers of commits to the paper's files (the manuscript, its tables and the scripts that compute them)", paperModels.join(" · "), "git", "git log --format='%(trailers:key=Co-Authored-By,valueonly)' -- docs/paper scripts/paper", "AI Declaration");
+  // How much of the repository carries an assistant's trailer. Counted up to the commit of the export code, so the
+  // figure does not move with every later commit to the paper's files.
+  const exportCommit = String(manifest.git?.commit ?? "");
+  if (!/^[0-9a-f]{40}$/.test(exportCommit)) throw new Error("MANIFEST.json → git.commit is not a commit id");
+  const historyTrailers = git("log", "--format=%H%x09%(trailers:key=Co-Authored-By,valueonly,separator=%x2C)", exportCommit).map((l) => l.split("\t")[1] ?? "");
+  const claudeCommits = historyTrailers.filter((t) => /Claude/.test(t));
+  const trailerModels = new Map<string, number>();
+  for (const t of claudeCommits) for (const name of new Set(t.split(",").map((x) => x.replace(/\s*<[^>]*>/g, "").trim()).filter((x) => /^Claude/.test(x)))) trailerModels.set(name, (trailerModels.get(name) ?? 0) + 1);
+  add("LLM-13", `Commits of the repository up to the commit of the export code (${exportCommit.slice(0, 7)}), and those that carry the co-author trailer of a Claude model (a trailer is written when a coding assistant makes the commit; a commit without one may still hold assisted code)`, `${fmt(claudeCommits.length)} of ${fmt(historyTrailers.length)}; by name in the trailer: ${[...trailerModels].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([m, n]) => `${m} ${fmt(n)}`).join(" · ")}`, "git", `git log --format='%(trailers:key=Co-Authored-By,valueonly)' ${exportCommit.slice(0, 7)}`, "AI Declaration");
 
   // ── K. Journal limits the text must meet ─────────────────────────────────────
   const J = "docs/paper/journal-requirements.md";
@@ -367,6 +444,288 @@ async function main() {
   add("JNL-2", "Abstract length recommended by the journal", quoted(J, "should not exceed 170 words"), "journal", J, "Abstract");
   add("JNL-3", "Figures and tables recommended at most", "8 figures, 10 tables; Data Overview 1–2 figures or tables and one paragraph", "journal", J, "all");
   add("JNL-4", "Article processing charge if accepted in 2027", quoted(J, "**2027: US$2,790** (€2,490 / £2,250)").replace(/\*/g, ""), "journal", J, "—");
+
+  // ── M. Methods: what a procedure did, read from the code, the release and the history ──
+  add("MTH-1", "Importers with 10,000 or more released claims", await one(`SELECT count(*) FROM pipelines WHERE claims >= 10000`), "release", "pipelines.claims", "Methods");
+  const [[firstCreated, lastCreated]] = await all(`SELECT strftime(min(createdAt::TIMESTAMP), '%Y-%m-%d'), strftime(max(createdAt::TIMESTAMP), '%Y-%m-%d') FROM claims`);
+  add("MTH-2", "Day the earliest and the latest released claim were written to the database (UTC)", `${firstCreated} → ${lastCreated}`, "release", "claims.createdAt, min and max", "Methods");
+  const ingesters = fs.readdirSync("scripts").filter((f) => /^ingest-.*\.ts$/.test(f));
+  // A switch counts when the code reads one: comments are dropped first, so a usage line alone is no switch.
+  const uncommented = (f: string) => code(path.join("scripts", f)).replace(/\/\*[\s\S]*?\*\//g, "").split("\n").filter((l) => !/^\s*(\/\/|\*)/.test(l)).join("\n");
+  const withoutDryRun = ingesters.filter((f) => !/dry[-_]?run/i.test(uncommented(f)));
+  add("MTH-3", "Importer scripts whose code reads a dry-run switch, and the scripts without one", `${fmt(ingesters.length - withoutDryRun.length)} of ${fmt(ingesters.length)}; the ${fmt(withoutDryRun.length)} without: ${withoutDryRun.join(", ")}`, "code", "scripts/ingest-*.ts, comments dropped, tested for dry-run / dryRun / DRY_RUN", "Methods");
+  const AUTO = "scripts/ingest-auto-trajectories.ts";
+  const templates = [...inCode(AUTO, /const PIPELINE_TEMPLATES: Record<string, Template> = \{([\s\S]*?)\n\};/).matchAll(/^\s+"?([\w:-]+)"?: \{ toAxis: "(\w+)", community: "(\w+)", reason: "/gm)].map((m) => ({ pipeline: m[1], axis: m[2] }));
+  if (templates.length < 100 || new Set(templates.map((t) => t.pipeline)).size !== templates.length) throw new Error(`${AUTO}: PIPELINE_TEMPLATES was not read (${templates.length} entries)`);
+  await c.run(`CREATE TEMP TABLE templates (pipeline VARCHAR, axis VARCHAR)`);
+  await c.run(`INSERT INTO templates VALUES ${templates.map((t) => `('${t.pipeline}', '${t.axis}')`).join(", ")}`);
+  const ruleAxes = (await all(`SELECT t.axis, count(*) FROM templates t JOIN pipelines p ON p.pipeline = t.pipeline GROUP BY 1 ORDER BY 2 DESC, 1`)).map(([a, n]) => `${a} ${fmt(Number(n))}`);
+  const ruled = await one(`SELECT count(*) FROM templates t JOIN pipelines p ON p.pipeline = t.pipeline`);
+  add("MTH-4", "Importers with a fixed rule for the status assigned at ingest (PIPELINE_TEMPLATES): rules in the code / of which for importers with released claims, by the status the rule gives", `${fmt(templates.length)} / ${fmt(ruled)}: ${ruleAxes.join(" · ")}`, "code", `${AUTO} → PIPELINE_TEMPLATES ⋈ pipelines file`, "Methods");
+  const FIRST = `status_history h JOIN claims c ON c.id = h.claimId LEFT JOIN templates t ON t.pipeline = c.ingestedBy WHERE h.rowKind = 'first'`;
+  const firstRuled = await one(`SELECT count(*) FROM ${FIRST} AND t.pipeline IS NOT NULL`);
+  const firstOff = await all(`SELECT c.ingestedBy, t.axis, h.toAxis, count(*) FROM ${FIRST} AND t.pipeline IS NOT NULL AND h.toAxis <> t.axis GROUP BY 1, 2, 3 ORDER BY 4 DESC, 1, 3`);
+  // Why such a row differs: a later script put an earlier row in front (the claim then has a retraction or repeal entry row); the claim is one a per-claim enrichment script rewrote; or neither.
+  const [[offPrepended, offEnriched, offOther]] = await all(`WITH off AS (SELECT c.enrichedTrajectory AS enriched, c.id IN (SELECT claimId FROM status_history WHERE rowKind = 'retraction_repeal_entry') AS prepended FROM ${FIRST} AND t.pipeline IS NOT NULL AND h.toAxis <> t.axis) SELECT count(*) FILTER (WHERE prepended), count(*) FILTER (WHERE NOT prepended AND enriched), count(*) FILTER (WHERE NOT prepended AND NOT enriched) FROM off`);
+  add("MTH-17", "First rows on claims of importers with such a rule / of which the row's status is not the rule's (importer: rule → row, rows); and those rows by cause", `${fmt(firstRuled)} of ${fmt(kinds.get("first") ?? 0)} / ${fmt(firstOff.reduce((n, r) => n + Number(r[3]), 0))}${firstOff.length ? ` (${firstOff.slice(0, 8).map(([p, a, b, n]) => `${p}: ${a} → ${b}, ${fmt(Number(n))}`).join(" · ")}${firstOff.length > 8 ? ` · and ${fmt(firstOff.length - 8)} more groups` : ""})` : ""}; by cause: an earlier row was put in front by a later script (the claim has a retraction or repeal entry row) ${fmt(Number(offPrepended))} · the claim is an enriched one ${fmt(Number(offEnriched))} · neither ${fmt(Number(offOther))}`, "release", "status_history.rowKind = first ⋈ claims.ingestedBy ⋈ PIPELINE_TEMPLATES; claims.enrichedTrajectory; status_history.rowKind = retraction_repeal_entry", "Methods; Technical Validation");
+  const unruled = await all(`SELECT p.pipeline, p.claims, (SELECT count(*) FROM status_history h JOIN claims c ON c.id = h.claimId WHERE c.ingestedBy = p.pipeline AND h.rowKind = 'first') FROM pipelines p WHERE p.pipeline NOT IN (SELECT pipeline FROM templates) ORDER BY 2 DESC, 1`);
+  add("MTH-18", "Importers with released claims and no such rule (claims / first rows, which the importer or seed script wrote itself)", `${fmt(unruled.length)}: ${unruled.map(([p, n, f]) => `${p} ${fmt(Number(n))} / ${fmt(Number(f))}`).join(" · ")}`, "release", "pipelines file ⋈ PIPELINE_TEMPLATES; status_history.rowKind = first", "Methods");
+  const WAVE = "scripts/bulk-promote-corpus.ts";
+  const wave1 = [...inCode(WAVE, /export const WAVE1_RULES: ForwardRule\[\] = \[([\s\S]*?)\n\];/).matchAll(/pipeline: "([\w:-]+)"/g)].map((m) => m[1]);
+  const exported = [...inCode("scripts/paper/export.ts", /const WAVE1 = `\(([^`]*)\)`;/).matchAll(/'([\w:-]+)'/g)].map((m) => m[1]);
+  if (!wave1.length || [...wave1].sort().join() !== [...exported].sort().join()) throw new Error(`the importers of WAVE1_RULES (${WAVE}) are not those the export marks same_day_relabel`);
+  add("MTH-5", "Importers with a same-day relabel rule (RECORDED to SETTLED on the date of the first row; WAVE1_RULES)", `${fmt(wave1.length)}: ${wave1.join(", ")}; such rows in the release by importer: ${(await all(`SELECT c.ingestedBy, count(*) FROM status_history h JOIN claims c ON c.id = h.claimId WHERE h.rowKind = 'same_day_relabel' GROUP BY 1 ORDER BY 2 DESC, 1`)).map(([p, n]) => `${p} ${fmt(Number(n))}`).join(" · ")}`, "code", `${WAVE} → WAVE1_RULES; the same list in scripts/paper/export.ts; status_history.rowKind = same_day_relabel`, "Methods");
+  const SRCH = "scripts/lib/transition-sourcing.ts";
+  const rule = inCode(SRCH, /export function autoReviewDecision\([\s\S]*?\n\}/);
+  const need = (re: RegExp) => { const m = rule.match(re); if (!m) throw new Error(`${SRCH}: autoReviewDecision no longer matches ${re}`); return m[1]; };
+  need(/(v\.status >= 200 && v\.status < 300)/);
+  if (!/v\.status === 404 \|\| v\.status === 410/.test(code(SRCH))) throw new Error(`${SRCH}: isDeadLink no longer tests 404 and 410`);
+  add("MTH-6", "Acceptance rule of the LLM source search (autoReviewDecision): a proposed source is accepted only if", `the page was fetched with HTTP 2xx · the excerpt match is at least ${need(/v\.match < ([\d.]+)\) return \{ decision: "keep", rule: v\.match < 0\.2 \? "excerpt not on page"/)} · the excerpt is not catalogue metadata · the model's confidence is at least ${need(/\(confidence \?\? 0\) < ([\d.]+)/)}; it is rejected only for HTTP 404, 410 or a domain that does not resolve; anything else stays a candidate`, "code", `${SRCH} → autoReviewDecision, isDeadLink`, "Methods");
+  const [win, step] = [inCode(SRCH, /export function excerptMatch\(excerpt: string, pageText: string, win = (\d+), step = \d+\)/), inCode(SRCH, /export function excerptMatch\(excerpt: string, pageText: string, win = \d+, step = (\d+)\)/)];
+  add("MTH-7", "Excerpt match: the share of the windows of the quoted excerpt found in the page text, after case, accents, punctuation and spaces are removed", `windows of ${win} characters, one every ${step} characters`, "code", `${SRCH} → excerptMatch, squash`, "Methods");
+  const LOOP = "scripts/loop-corpus-promoter.sh";
+  add("MTH-8", "The per-claim enrichment loop as it stands in the repository (MTH-25 has its earlier states): model, tools, claims per call", `${inCode(LOOP, /PROMOTER_MODEL="\$\{PROMOTER_MODEL:-([\w.-]+)\}"/)} (the default; not stored per row) · tools ${inCode(LOOP, /--allowedTools "([\w,]+)"/).split(",").join(", ")} · one claim per call`, "code", `${LOOP}; prompt in scripts/corpus-promoter-prompt.md and in the loop's build_prompt`, "Methods");
+  const enrichDays = git("log", "--diff-filter=A", "--format=%cs", "--", ENRICHMENT_DIR).sort();
+  if (!enrichDays.length) throw new Error(`git has no commit that added a file under ${ENRICHMENT_DIR}`);
+  add("MTH-9", "Enrichment scripts in the repository, and the days on which they were committed", `${fmt(scripts.length)} scripts · ${enrichDays[0]} to ${enrichDays[enrichDays.length - 1]}`, "git", `${ENRICHMENT_DIR}/*.ts; git log --diff-filter=A --format=%cs -- ${ENRICHMENT_DIR}`, "Methods");
+  // The loop in three states, dated by the commits that changed it. Until the first of them the loop's call granted the
+  // model no tool and its prompt asked for addresses the model was confident existed; until the second no code fetched
+  // an address. A script belongs to the state in which it was committed.
+  const APPLY = "scripts/apply-enrichment.ts";
+  const WEB_TOOLS = '--allowedTools "WebSearch,WebFetch"';
+  if (!code(LOOP).includes(WEB_TOOLS) || !code(APPLY).includes("skip-url-check")) throw new Error(`${LOOP} or ${APPLY} no longer has the lines MTH-25 dates`);
+  const webAt = git("log", "--format=%cI", `-S${WEB_TOOLS}`, "--", LOOP).pop();
+  const urlCheckAt = git("log", "--format=%cI", "-Sskip-url-check", "--", APPLY).pop();
+  const confidentAt = git("log", "--format=%cI", "-SOnly include URLs you are confident exist", "--", LOOP).pop();
+  if (!webAt || !urlCheckAt || !confidentAt) throw new Error("git has no commit for the prompt change, the web tools or the URL check of the enrichment loop");
+  const scriptAdded = new Map<string, string>();
+  let commitAt = "";
+  for (const l of git("log", "--diff-filter=A", "--format=@%cI", "--name-only", "--", ENRICHMENT_DIR)) {
+    if (l.startsWith("@")) commitAt = l.slice(1);
+    else scriptAdded.set(path.basename(l), commitAt); // the log runs from the newest commit: what stays is the earliest
+  }
+  const stateOf = (script: string) => {
+    const at = scriptAdded.get(script);
+    if (!at) throw new Error(`git has no commit that added ${ENRICHMENT_DIR}/${script}`);
+    if (Date.parse(at) < Date.parse(confidentAt)) throw new Error(`${script} was committed before the loop's prompt was changed; MTH-25 does not cover that state`);
+    return Date.parse(at) < Date.parse(webAt) ? "no web tools" : Date.parse(at) < Date.parse(urlCheckAt) ? "web tools" : "web tools and a URL check";
+  };
+  await c.run(`CREATE TEMP TABLE enrich_state (claimId VARCHAR, state VARCHAR, day VARCHAR)`);
+  await c.run(`INSERT INTO enrich_state VALUES ${scripts.map((x) => `('${x.claimId}', '${stateOf(x.script)}', '${scriptAdded.get(x.script)!.slice(0, 10)}')`).join(", ")}`);
+  const states = await all(`SELECT e.state, count(*), min(e.day), max(e.day),
+      count(*) FILTER (WHERE c.id IN (SELECT claimId FROM status_history WHERE rowKind = 'row_sourced')),
+      count(*) FILTER (WHERE c.trajectoryT1),
+      (SELECT count(*) FROM status_history h JOIN enrich_state x ON x.claimId = h.claimId WHERE x.state = e.state AND h.trajectoryChange = 't1')
+    FROM enrich_state e JOIN claims c ON c.id = e.claimId GROUP BY 1 ORDER BY 3, 1`);
+  if (states.reduce((n, r) => n + Number(r[1]), 0) !== scripts.length) throw new Error("an enrichment script names a claim that is not in the release; MTH-25 would miscount");
+  const stateImporters = async (state: string) => (await all(`SELECT c.ingestedBy, count(*) FROM enrich_state e JOIN claims c ON c.id = e.claimId WHERE e.state = '${state}' GROUP BY 1 ORDER BY 2 DESC, 1`)).map(([p, n]) => `${p} ${fmt(Number(n))}`).join(", ");
+  const stateText: string[] = [];
+  for (const [state, n, from, to, sourced, t1, changes] of states) stateText.push(`${state}: ${fmt(Number(n))} scripts, committed ${from}${to !== from ? ` to ${to}` : ""} (${await stateImporters(String(state))}); claims with a later row that names a source ${fmt(Number(sourced))}; claims meeting T1 ${fmt(Number(t1))}; counted changes ${fmt(Number(changes))}`);
+  // The list behind the row, for a reader who wants to set the claims of one state aside: script, claim, commit time, state.
+  const STATES_CSV = "docs/paper/enrichment-states.csv";
+  fs.writeFileSync(STATES_CSV, ["claimId,script,committedAt,state", ...scripts.map((x) => `${x.claimId},${x.script},${scriptAdded.get(x.script)},${stateOf(x.script)}`)].join("\n") + "\n");
+  add("MTH-25", "The enrichment scripts by the state of the loop when each was committed. Until the loop's call granted the model web search and page fetching, its prompt asked for addresses the model was confident existed and nothing fetched them; the code checked that an address answers only from the third state on", `prompt changed to ask for confident addresses in place of fetched ones ${confidentAt.slice(0, 10)} · web tools granted ${webAt.slice(0, 10)} · URL check added to the code ${urlCheckAt.slice(0, 10)} · ${stateText.join(" · ")}`, "git", `git log -S'Only include URLs you are confident exist' and -S'${WEB_TOOLS}' -- ${LOOP}; git log -Sskip-url-check -- ${APPLY}; git log --diff-filter=A --format=%cI --name-only -- ${ENRICHMENT_DIR}; claims and status_history of the release`, "Methods; Technical Validation; Usage Notes");
+  // How the loop chose its claims in its last state (the picker was retargeted on 2026-07-03 and given a citation floor later).
+  const PICK = "scripts/pick-promotable-claim.ts";
+  const pickFloor = inCode(PICK, /cited_by_count'\)::int ELSE 0 END >= (\d+)/), pickAge = inCode(PICK, /"claimEmergedAt" < now\(\) - interval '(\d+ years?)'/);
+  inCode(PICK, /const DEFAULT_PIPELINE = '(openalex_v1)'/);
+  inCode(PICK, /(ORDER BY 5 DESC, c\."claimEmergedAt" ASC)/);
+  const CITED = `TRY_CAST(json_extract_string(metadata, '$.cited_by_count') AS BIGINT) >= ${pickFloor}`;
+  const [[citedAll, citedEnriched]] = await all(`SELECT count(*), count(*) FILTER (WHERE enrichedTrajectory) FROM claims WHERE ingestedBy = 'openalex_v1' AND ${CITED}`);
+  add("MTH-26", "How the enrichment loop chose claims in its last state (the picker as it stands in the repository), and the released claims that meet its citation floor", `claims of openalex_v1 with one history row · dated more than ${pickAge} before the run · not flagged as retracted · at least ${fmt(Number(pickFloor))} citations recorded in the claim's metadata · most cited first, then oldest; released openalex_v1 claims with that many citations: ${fmt(Number(citedAll))}, of which enriched ${fmt(Number(citedEnriched))}`, "code", `${PICK}; claims.metadata → cited_by_count, claims.enrichedTrajectory`, "Methods");
+  const ruleDay = git("log", "--format=%cs", "-SCurated lists require verifiable sources", "--", "AGENTS.md").pop();
+  if (!ruleDay) throw new Error("git has no commit that added the rule on verifiable sources to AGENTS.md");
+  const retired = inCode("AGENTS.md", /\*\*Retirement date:\*\* (\d{4}-\d{2}-\d{2})/);
+  if (git("log", "-1", "--format=%cs", "--", "scripts/retired/ingest-uspto-patents.ts")[0] !== retired) throw new Error("the patent importer's last commit is not on the retirement date AGENTS.md gives");
+  const DATES: [string, string][] = [
+    ["first commit of the repository", git("log", "--reverse", "--format=%cs").shift() ?? ""],
+    ["patent importer added", firstAdded("scripts/retired/ingest-uspto-patents.ts", true)],
+    ["rule on verifiable sources written into AGENTS.md", ruleDay],
+    ["patent importer retired", retired],
+    ["script that writes the first history rows added", firstAdded(AUTO)],
+    ["script of the same-day relabel added", firstAdded(WAVE)],
+    ["routine for writing later rows (lib/transition-contract.ts) added", firstAdded("lib/transition-contract.ts")],
+    ["written working rule for database changes (specs/OPENCLAW-DATA-DOCTRINE.md) added", firstAdded("specs/OPENCLAW-DATA-DOCTRINE.md")],
+    ["code of the LLM source search added", firstAdded(SRCH)],
+  ];
+  add("MTH-10", "Days in the repository history", DATES.map(([what, day]) => `${what} ${day}`).join(" · "), "git", "git log --diff-filter=A --format=%cs -- <file> (the patent importer followed through its move to scripts/retired/); git log -S for the rule; AGENTS.md for the retirement", "Methods");
+  const mainRef = (() => { try { return git("rev-parse", "--verify", "--quiet", "origin/main").length ? "origin/main" : "HEAD"; } catch { return "HEAD"; } })();
+  const cronOff = git("log", mainRef, "-1", "--format=%cs", "-S/api/ingest/scotus", "--", "vercel.json")[0];
+  if (!cronOff || /\/api\/ingest\/scotus/.test(execFileSync("git", ["show", `${mainRef}:vercel.json`], { encoding: "utf8" }))) throw new Error(`vercel.json on ${mainRef} still schedules /api/ingest/scotus, or its removal was not found`);
+  add("MTH-11", "Day the schedule entry of the one scheduled importer (new Supreme Court opinions, daily) was removed from vercel.json on main", cronOff, "git", `git log ${mainRef} -1 --format=%cs -S/api/ingest/scotus -- vercel.json`, "Methods");
+  const SOCIAL = "(^|\\.)(twitter\\.com|x\\.com|t\\.co|facebook\\.com|fb\\.com|instagram\\.com|tiktok\\.com|reddit\\.com|youtube\\.com|youtu\\.be|t\\.me|telegram\\.org|threads\\.net|linkedin\\.com|weibo\\.com|vk\\.com|bsky\\.app|truthsocial\\.com|tumblr\\.com|pinterest\\.com|snapchat\\.com|discord\\.com|discord\\.gg|twitch\\.tv|vimeo\\.com|quora\\.com|gab\\.com|parler\\.com|rumble\\.com|whatsapp\\.com|mastodon\\.[a-z]+)$";
+  const social = await all(`SELECT ${HOST("url")} AS host, count(*), count(*) FILTER (WHERE NOT (ingestedBy LIKE 'seed%' OR ingestedBy = 'law-settler')) FROM sources WHERE regexp_matches(${HOST("url")}, '${SOCIAL}') GROUP BY 1 ORDER BY 2 DESC, 1`);
+  const socialUpstream = (await all(`SELECT count(*) FROM pipelines WHERE regexp_matches(${HOST("upstreamUrl")}, '${SOCIAL}')`))[0][0];
+  add("MTH-12", "Sources whose URL is on a social-media or video-sharing host; importers whose upstream is such a platform", `${fmt(social.reduce((n, r) => n + Number(r[1]), 0))} sources (${social.map(([h, n]) => `${h} ${fmt(Number(n))}`).join(" · ") || "none"}; ${fmt(social.reduce((n, r) => n + Number(r[2]), 0))} of them written by anything other than a seed script of the curated trajectories) · ${fmt(Number(socialUpstream))} importers`, "release", "sources.url host against a list of platforms (the pattern is in the script); pipelines.upstreamUrl", "Methods");
+  const lock = JSON.parse(code("package-lock.json")).packages as Record<string, { version?: string }>;
+  const ver = (name: string) => { const v = lock[`node_modules/${name}`]?.version; if (!v) throw new Error(`package-lock.json has no ${name}`); return `${name} ${v}`; };
+  add("MTH-13", "Software versions", `PostgreSQL ${manifest.snapshot.postgresVersion} (the database at the snapshot) · ${["@duckdb/node-api", "prisma", "@prisma/client", "next", "tsx", "typescript"].map(ver).join(" · ")} (package-lock.json) · Node.js ${process.versions.node} (the run that wrote this table)`, "code", "MANIFEST.json → snapshot.postgresVersion; package-lock.json; process.versions", "Code Availability");
+  add("MTH-14", "Tables of the database that are not in the release", `${fmt((manifest.excludedTables as unknown[]).length)} (listed in the manifest with the columns that look personal)`, "release", "MANIFEST.json → excludedTables", "Methods; Data Records");
+  add("MTH-15", "Day the upstream licence terms were read", quoted("docs/paper/licence-review.md", "checked 2026-10-24").replace("checked ", ""), "census", "docs/paper/licence-review.md; docs/paper/upstream-licences.csv gives the page each statement came from", "Methods");
+  add("MTH-16", "The export: isolation level, database role, time the files were finished", `${manifest.snapshot.isolation} · role ${manifest.snapshot.role} · ${manifest.exportedAt}`, "release", "MANIFEST.json → snapshot.isolation, snapshot.role, exportedAt", "Methods");
+
+  // The claims tagged manual. `manual` is the default of Claim.ingestedBy, not a record of how a claim was entered:
+  // the row says in which script of the repository each claim's text stands (seed scripts are looked at first).
+  const unescape = (t: string) => t.replace(/\\(['"`])/g, "$1");
+  const topScripts = fs.readdirSync("scripts").filter((f) => f.endsWith(".ts")).sort((a, b) => Number(b.startsWith("seed-")) - Number(a.startsWith("seed-")) || a.localeCompare(b));
+  const topScriptText = new Map(topScripts.map((f) => [f, unescape(code(`scripts/${f}`))] as const));
+  const manualClaims = await all(`SELECT text, reviewedBy FROM claims WHERE ingestedBy = 'manual'`);
+  const manualHome = new Map<string, number>();
+  for (const [text] of manualClaims) {
+    const home = topScripts.find((f) => topScriptText.get(f)!.includes(String(text).slice(0, 50))) ?? "no script";
+    manualHome.set(home, (manualHome.get(home) ?? 0) + 1);
+  }
+  const manualInScripts = [...manualHome].filter(([f]) => f !== "no script").sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const manualTrailers = ["scripts/seed-case-studies.ts", "scripts/seed-smoking-cancer.ts"].map((f) => git("log", "--format=%H%x09%(trailers:key=Co-Authored-By,valueonly,separator=%x2C)", "--", f));
+  const manualPart = `claims of the project's earliest case studies, tagged manual (the default value of the column) ${fmt(manualClaims.length)}: the text stands in a script of the repository for ${fmt(manualInScripts.reduce((a, [, n]) => a + n, 0))} (${manualInScripts.map(([f, n]) => `${f} ${n}`).join(" · ")}) and in none for ${manualHome.get("no script") ?? 0}; written to the database ${(await all(`SELECT strftime(createdAt::TIMESTAMP, '%Y-%m-%d'), count(*) FROM claims WHERE ingestedBy = 'manual' GROUP BY 1 ORDER BY 1`)).map(([d, n]) => `${d} (${n})`).join(", ")}; reviewedBy names a person on ${manualClaims.filter(([, r]) => r === "robert").length}; commits to the two seed scripts ${manualTrailers.flat().length}, of which with a Claude co-author trailer ${manualTrailers.flat().filter((l) => /Claude/.test(l)).length}`;
+  const notBulk = await all(`SELECT CASE WHEN curatedTrajectory THEN 'curated' WHEN ingestedBy = 'manual' THEN 'manual' ELSE 'book' END, count(*) FROM claims WHERE curatedTrajectory OR ingestedBy = 'manual' OR ingestedBy LIKE 'book-analysis:%' GROUP BY 1`);
+  const notBulkN = (k: string) => fmt(Number(notBulk.find((r) => r[0] === k)?.[1] ?? 0));
+  if (notBulkN("manual") !== fmt(manualClaims.length)) throw new Error("MTH-24: the two counts of claims tagged manual differ");
+  add("MTH-24", "Claims that no bulk importer wrote", `LLM-drafted curated trajectories ${notBulkN("curated")} · ${manualPart} · extracted from one book by a script that calls a language model (book-analysis) ${notBulkN("book")}`, "release", "claims.curatedTrajectory; claims.ingestedBy = manual or begins book-analysis:; the opening of claims.text (50 characters) looked up in scripts/*.ts; git log -- scripts/seed-case-studies.ts scripts/seed-smoking-cancer.ts", "Methods");
+
+  // Importers whose records stand in their own script. Nearly every importer downloads its records when it runs.
+  // The test: for every claim of an importer with at most 2,500 released claims, does a string value of its
+  // metadata that no other claim of the importer has, or the opening of its text, occur in the importer's script
+  // (docs/paper/sources.md names the scripts)? An importer is marked if that holds for half of its claims or more.
+  const writerScripts = new Map<string, string[]>();
+  for (const l of code("docs/paper/sources.md").split("\n")) {
+    const tag = l.match(/^\| `([^`]+)` \|/)?.[1];
+    if (tag) writerScripts.set(tag, [...new Set([...l.matchAll(/scripts\/[\w./-]+\.ts/g)].map((m) => m[0]))].filter((f) => fs.existsSync(f)));
+  }
+  const SMALL = 2500;
+  const strs = (v: unknown, out: Set<string>): void => {
+    if (typeof v === "string") { if (v.length >= 6 && v.length <= 160 && !v.startsWith("http") && /\p{L}{3}/u.test(v)) out.add(v); }
+    else if (Array.isArray(v)) v.forEach((x) => strs(x, out));
+    else if (v && typeof v === "object") Object.values(v).forEach((x) => strs(x, out));
+  };
+  const smallClaims = await all(`SELECT c.ingestedBy, c.text, c.metadata FROM claims c JOIN pipelines p ON p.pipeline = c.ingestedBy WHERE p.claims <= ${SMALL} AND NOT c.curatedTrajectory ORDER BY c.ingestedBy`);
+  const byImporter = new Map<string, { text: string; own: Set<string> }[]>();
+  for (const [tag, text, meta] of smallClaims) {
+    const own = new Set<string>();
+    try { strs(JSON.parse(String(meta ?? "null")), own); } catch { /* not JSON: no values */ }
+    if (!byImporter.has(String(tag))) byImporter.set(String(tag), []);
+    byImporter.get(String(tag))!.push({ text: String(text ?? ""), own });
+  }
+  const marked: [string, number, number][] = [];
+  for (const [tag, cl] of byImporter) {
+    const scripts = writerScripts.get(tag) ?? [];
+    if (!scripts.length) continue;
+    const body = scripts.map((f) => unescape(code(f))).join("\n");
+    const seen = new Map<string, number>();
+    for (const c2 of cl) for (const v of c2.own) seen.set(v, (seen.get(v) ?? 0) + 1);
+    const hits = cl.filter((c2) => (c2.text.length >= 20 && body.includes(c2.text.slice(0, 60))) || [...c2.own].some((v) => seen.get(v) === 1 && body.includes(v))).length;
+    if (hits * 2 >= cl.length) marked.push([tag, hits, cl.length]);
+  }
+  // What the marked scripts hold, read in each script (the run stops if a script no longer says so).
+  const HELD: Record<string, [string, string]> = {
+    nuclear_tests_v1: ["scripts/ingest-nuclear-tests.ts", "Hardcoded curated list of nuclear weapons tests"],
+    iau_constellations_v1: ["scripts/ingest-astronomy.ts", "Solar system + IAU + Constellations: hardcoded"],
+    solar_system_v1: ["scripts/ingest-astronomy.ts", "Solar system + IAU + Constellations: hardcoded"],
+    iau_v1: ["scripts/ingest-astronomy.ts", "Solar system + IAU + Constellations: hardcoded"],
+    stasi_v1: ["scripts/ingest-stasi.ts", "const CURATED_RECORDS: StasiRecord[] = ["],
+  };
+  const FETCHES_VALUES: Record<string, [string, string]> = { nist_webbook_v1: ["scripts/ingest-nist.ts", "Curated list of common elements / compounds, each with a verifiable CAS"] };
+  for (const [f, needle] of [...Object.values(HELD), ...Object.values(FETCHES_VALUES)]) quoted(f, needle);
+  const expected = [...Object.keys(HELD), ...Object.keys(FETCHES_VALUES), "manual"].sort().join(",");
+  if (marked.map((m) => m[0]).sort().join(",") !== expected) throw new Error(`MTH-32: the test marks ${marked.map((m) => `${m[0]} ${m[1]}/${m[2]}`).join(", ")}; the row was written for ${expected}`);
+  const heldClaims = await all(`SELECT pipeline, claims FROM pipelines WHERE pipeline IN (${Object.keys(HELD).map((t) => `'${t}'`).join(", ")}) ORDER BY claims DESC, pipeline`);
+  const heldScripts = [...new Set(Object.values(HELD).map(([f]) => f))].map((f) => {
+    const trailer = git("log", "--diff-filter=A", "--format=%(trailers:key=Co-Authored-By,valueonly,separator=%x2C)", "--", f).map((t) => t.replace(/\s*<[^>]*>/g, "")).filter(Boolean);
+    return `${path.basename(f)}, added ${firstAdded(f)}, ${trailer.length ? `co-author trailer ${trailer[trailer.length - 1]}` : "no co-author trailer"}`;
+  });
+  // Larger importers: a script with fewer lines than the importer has claims cannot hold the importer's records.
+  const large = await all(`SELECT pipeline, claims FROM pipelines WHERE claims > ${SMALL}`);
+  const longest = large.flatMap(([tag, n]) => (writerScripts.get(String(tag)) ?? []).map((f) => ({ tag: String(tag), f, lines: code(f).split("\n").length, claims: Number(n) }))).filter((x) => !/\/seed-/.test(x.f));
+  const tooLong = longest.filter((x) => x.lines >= x.claims);
+  if (tooLong.length) throw new Error(`MTH-32: a script of a larger importer has as many lines as the importer has claims: ${tooLong.map((x) => `${x.f} (${x.tag})`).join(", ")}`);
+  const marks = (t: string) => { const m = marked.find((x) => x[0] === t)!; return `${m[1]} of ${m[2]}`; };
+  add("MTH-32", `Importers whose records are a list written into the importer's script and are not downloaded when it runs. Found by a test on every claim of the ${byImporter.size} importers with ${fmt(SMALL)} or fewer released claims (curated trajectories apart): a string value of the claim's metadata that no other claim of the importer has, or the opening of its text, stands in the script, for at least half of the importer's claims. The script of every larger importer has fewer lines than the importer has claims`, `${heldClaims.length} importers, ${fmt(heldClaims.reduce((a, r) => a + Number(r[1]), 0))} claims: ${heldClaims.map(([t, n]) => `${t} ${fmt(Number(n))} (the test finds ${marks(String(t))})`).join(" · ")}; their scripts: ${heldScripts.join(" · ")}; the test also marks nist_webbook_v1 (${marks("nist_webbook_v1")}: the script holds names and registry numbers and fetches the values from the source) and manual (${marks("manual")}; MTH-24)`, "code", "claims.text, claims.metadata of the release against the scripts that docs/paper/sources.md names; the scripts' own comments; git log --diff-filter=A", "Methods; AI Declaration");
+  // What the text of a claim is. No column says it, so the importers were sorted into docs/paper/claim-text-forms.csv
+  // by reading, for each, two sampled claims (the two with the lowest md5 of the claim id) and the line of its
+  // script that builds the text. The AI assistant that prepared this table did the sorting, not a rule; the counts
+  // below follow from that table. Where the line was not found or the script was not read (docs/paper/decisions.md
+  // 2.12, 2.21), and for echr_judgments_v1, which has no script, the importer was sorted from its claims alone.
+  // MTH-31 is a check of the sorting that needs no reading.
+  const FORMS_CSV = "docs/paper/claim-text-forms.csv";
+  const formRows = fs.readFileSync(FORMS_CSV, "utf8").trim().split("\n").slice(1).map((l) => l.split(","));
+  const FORM_NAMES: Record<string, string> = {
+    sentence: "a sentence or labelled statement that the importer builds from fields of the record",
+    title: "the record's own title or name, alone",
+    title_with_fields: "the record's title with other fields of the record before or after it (an archive, a creator, a number, a date)",
+    title_or_abstract: "the opening of the work's abstract, or its title",
+    mixed: "claims of both kinds (a title; a built sentence)",
+    drafted: "a sentence written for the claim (curated trajectories, the book extraction, the earliest case studies)",
+  };
+  if (formRows.some((r) => r.length !== 2 || !(r[1] in FORM_NAMES))) throw new Error(`${FORMS_CSV}: every row is pipeline,textForm with a known form`);
+  await c.run(`CREATE TEMP TABLE text_forms (pipeline VARCHAR, form VARCHAR)`);
+  await c.run(`INSERT INTO text_forms VALUES ${formRows.map(([pl, f]) => `('${pl.replace(/'/g, "''")}', '${f}')`).join(", ")}`);
+  const uncovered = await one(`SELECT count(*) FROM (SELECT pipeline FROM pipelines EXCEPT SELECT pipeline FROM text_forms) u`) + await one(`SELECT count(*) FROM (SELECT pipeline FROM text_forms EXCEPT SELECT pipeline FROM pipelines) u`);
+  if (uncovered || formRows.length !== await one(`SELECT count(*) FROM pipelines`)) throw new Error(`${FORMS_CSV} does not list exactly the importers of the pipelines file (${uncovered} differ)`);
+  const forms = await all(`SELECT f.form, count(*), sum(p.claims) FROM text_forms f JOIN pipelines p USING (pipeline) GROUP BY 1 ORDER BY 3 DESC`);
+  add("MTH-27", "Claims by the form of their text. The importers were sorted by reading two sampled claims of each and the line of its script that builds the text; the AI assistant that prepared this table did the sorting, and the table is docs/paper/claim-text-forms.csv", forms.map(([f, n, k]) => `${FORM_NAMES[String(f)]}: ${fmt(Number(n))} ${Number(n) === 1 ? "importer" : "importers"}, ${withPct(Number(k), claims)} of the claims`).join(" · "), "release", `${FORMS_CSV} ⋈ pipelines.claims`, "Methods; Data Overview; Usage Notes");
+  const formsByDomain = await all(`SELECT p.domain, f.form, count(*), sum(p.claims) FROM text_forms f JOIN pipelines p USING (pipeline) GROUP BY 1, 2 ORDER BY 1, 4 DESC`);
+  add("MTH-28", "The form of the claim text by domain (form: importers, claims)", [...new Set(formsByDomain.map((r) => String(r[0])))].map((d) => `${d}: ${formsByDomain.filter((r) => r[0] === d).map(([, f, n, k]) => `${String(f).replace(/_/g, " ")} ${fmt(Number(n))}, ${fmt(Number(k))}`).join("; ")}`).join(" · "), "release", `${FORMS_CSV} ⋈ pipelines.domain, pipelines.claims`, "Methods");
+  const oa = await all(`SELECT ingestedBy, count(*) FILTER (WHERE text = json_extract_string(metadata, '$.title')), count(*) FILTER (WHERE text IS DISTINCT FROM json_extract_string(metadata, '$.title')), count(*) FILTER (WHERE text IS DISTINCT FROM json_extract_string(metadata, '$.title') AND length(text) = 500), count(*) FILTER (WHERE text IS DISTINCT FROM json_extract_string(metadata, '$.title') AND length(text) < 500), count(*) FILTER (WHERE text IS DISTINCT FROM json_extract_string(metadata, '$.title') AND length(text) > 500) FROM claims WHERE ingestedBy IN ('openalex_v1', 'openalex_journals_v1') GROUP BY 1 ORDER BY 2 DESC`);
+  add("MTH-29", "Claims of the two OpenAlex importers by what their text is: the work's title as stored in the claim's metadata, or other text (the opening of the abstract), with the length of that text in characters", oa.map(([pl, t, o, at, under, over]) => `${pl}: the title ${fmt(Number(t))} · other text ${fmt(Number(o))} (exactly 500 characters ${fmt(Number(at))} · fewer ${fmt(Number(under))} · more ${fmt(Number(over))})`).join("; "), "release", "claims.text against claims.metadata → title; length(claims.text)", "Methods; Usage Notes");
+  const TITLE_KEYS = ["title", "name", "shortTitle", "caseName", "docname"];
+  const storedTitle = `coalesce(${TITLE_KEYS.map((k) => `json_extract_string(c.metadata, '$.${k}')`).join(", ")})`;
+  const titleCheck = await all(`SELECT f.form, count(*) FILTER (WHERE ${storedTitle} IS NOT NULL), count(*) FILTER (WHERE c.text = ${storedTitle}), count(*) FILTER (WHERE c.text <> ${storedTitle} AND contains(c.text, ${storedTitle})) FROM claims c JOIN text_forms f ON f.pipeline = c.ingestedBy WHERE f.form IN ('sentence', 'title_or_abstract') GROUP BY 1 ORDER BY 1`);
+  add("MTH-31", `A check of that sorting against the data: claims whose metadata stores a title or name of the record (keys ${TITLE_KEYS.join(", ")}), and how the text relates to it`, titleCheck.map(([f, has, same, within]) => `${f === "sentence" ? "importers sorted as building a sentence" : "the two OpenAlex importers"}: ${fmt(Number(has))} claims store one; the text is that title on ${fmt(Number(same))} and contains it on ${fmt(Number(within))}`).join(" · "), "release", `claims.text against claims.metadata, by the form in ${FORMS_CSV}`, "Technical Validation");
+  const noScript = quoted("docs/paper/sources.md", "1 pipeline(s) with no writer script found: `echr_judgments_v1`");
+  add("MTH-30", "Importers with claims whose script is not in the repository", `${noScript.match(/^(\d+)/)![1]} (echr_judgments_v1, ${fmt(await one(`SELECT claims FROM pipelines WHERE pipeline = 'echr_judgments_v1'`))} released claims, written to the database on ${(await all(`SELECT strftime(min(createdAt::TIMESTAMP), '%Y-%m-%d') FROM claims WHERE ingestedBy = 'echr_judgments_v1'`))[0][0]}; its text is the case name)`, "census", "docs/paper/sources.md (scripts/paper/pipeline-scripts.ts, a scan of scripts/ for each importer's tag); pipelines.claims", "Methods; Code Availability");
+  // The loops that drafted the curated trajectories (scripts/loop-settling-curve*.sh): each pass calls the claude
+  // command-line client with a fixed prompt; the entry goes into a seed script, which the same pass runs and commits.
+  const loops = fs.readdirSync("scripts").filter((f) => /^loop-settling-curve.*\.sh$/.test(f)).sort();
+  const loopModels = new Map<string, number>();
+  for (const f of loops) for (const m of new Set([...code(path.join("scripts", f)).matchAll(/--model (claude-[\w.-]+)/g)].map((x) => x[1]))) loopModels.set(m, (loopModels.get(m) ?? 0) + 1);
+  if (!loops.length || !loopModels.size) throw new Error("the loops that drafted the curated trajectories were not found under scripts/");
+  const loopDays = loops.map((f) => ({ name: f.replace(/^loop-settling-curve/, "").replace(/\.sh$/, "").replace(/^-/, "") || "the earliest, history", day: firstAdded(path.join("scripts", f)) })).sort((a, b) => a.day.localeCompare(b.day) || a.name.localeCompare(b.name));
+  const threeStep = loops.filter((f) => /REVIEW_PROMPT=/.test(code(path.join("scripts", f)))).length;
+  add("MTH-19", "Loops that drafted the curated trajectories: scripts, the models they name (scripts naming each), the days the scripts were added", `${fmt(loops.length)} scripts (scripts/loop-settling-curve*.sh), ${fmt(threeStep)} of them with a separate review step · ${[...loopModels].sort((a, b) => b[1] - a[1]).map(([m, n]) => `${m} (${fmt(n)})`).join(" · ")} · added to the repository: ${loopDays.map((l) => `${l.name} ${l.day}`).join(" · ")}`, "code", "scripts/loop-settling-curve*.sh → --model; git log --diff-filter=A --format=%cs -- <script>", "Methods");
+  const VERIFY = "VERIFY each candidate before adding it";
+  if (!code("scripts/loop-settling-curve.sh").includes(VERIFY)) throw new Error("scripts/loop-settling-curve.sh no longer carries the source-verification step the row dates");
+  const verifyAt = git("log", "--format=%cI", `-S${VERIFY}`, "--", "scripts/loop-settling-curve.sh").pop();
+  if (!verifyAt) throw new Error("git has no commit that added the source-verification step to scripts/loop-settling-curve.sh");
+  const verifyUtc = new Date(verifyAt).toISOString();
+  const beforeVerify = await all(`SELECT ingestedBy, count(*) FROM claims WHERE curatedTrajectory AND createdAt < TIMESTAMP '${verifyUtc.replace("T", " ").replace("Z", "")}' GROUP BY 1 ORDER BY 2 DESC, 1`);
+  add("MTH-20", "Time the instruction to fetch and confirm a source URL before adding a trajectory entered the loop's prompt, and the curated trajectories written to the database before it", `${verifyUtc.slice(0, 16).replace("T", " ")} UTC · ${fmt(beforeVerify.reduce((n, r) => n + Number(r[1]), 0))} (${beforeVerify.map(([p, n]) => `${p} ${fmt(Number(n))}`).join(" · ")})`, "git", `git log --format=%cI -S"${VERIFY}" -- scripts/loop-settling-curve.sh; claims.createdAt where curatedTrajectory`, "Methods; Technical Validation");
+  add("MTH-21", "Curated trajectories by the month the claim was written to the database", (await all(`SELECT strftime(createdAt::TIMESTAMP, '%Y-%m'), count(*) FROM claims WHERE curatedTrajectory GROUP BY 1 ORDER BY 1`)).map(([m, n]) => `${m} ${fmt(Number(n))}`).join(" · "), "release", "claims.createdAt where curatedTrajectory", "Methods");
+  const seedSubjects = git("log", "--format=%cs|%s", "--", "scripts/seed-*.ts").map((l) => ({ day: l.slice(0, 10), subject: l.slice(11) }));
+  const byLoop = seedSubjects.filter((x) => /add \d+ (verified|new) (curves?|trajector)|fix quality issues flagged by/.test(x.subject));
+  const months = new Map<string, number>();
+  for (const x of byLoop) months.set(x.day.slice(0, 7), (months.get(x.day.slice(0, 7)) ?? 0) + 1);
+  add("MTH-22", "Commits to the seed scripts whose subject line is one a loop writes (add N verified … / add N new curves / fix quality issues flagged by …), by month", `${fmt(byLoop.length)} of ${fmt(seedSubjects.length)}: ${[...months].sort().map(([m, n]) => `${m} ${fmt(n)}`).join(" · ")}`, "git", "git log --format='%cs|%s' -- 'scripts/seed-*.ts'", "Methods");
+  add("MTH-23", "Curated trajectories whose reviewedBy names a person, by seed script", (await all(`SELECT ingestedBy, count(*) FROM claims WHERE curatedTrajectory AND reviewedBy = 'robert' GROUP BY 1 ORDER BY 2 DESC, 1`)).map(([p, n]) => `${p} ${fmt(Number(n))}`).join(" · "), "release", "claims.reviewedBy = 'robert' where curatedTrajectory", "Methods; Technical Validation");
+
+  // ── N. Identifiers, versions and addresses the text prints ───────────────────
+  const zenodoNow = JSON.parse(code("docs/paper/zenodo/record-23049992-2026-10-24.json"));
+  const zenodoNext = JSON.parse(code("docs/paper/zenodo/proposed-metadata.json"));
+  add("ID-1", "Zenodo concept DOI (all versions of the dataset)", String(zenodoNow.conceptdoi), "census", "docs/paper/zenodo/record-23049992-2026-10-24.json → conceptdoi (public record, read 2026-10-24 and again 2026-12-23)", "Data Records; Data Availability");
+  add("ID-2", "The version published before this release", `version ${zenodoNow.metadata.version} · DOI ${zenodoNow.doi} · published ${zenodoNow.metadata.publication_date} · licence ${zenodoNow.metadata.license.id} · ${zenodoNow.files.length} file (${zenodoNow.files.map((f: { key: string; size: number }) => `${f.key}, ${(f.size / 1e9).toFixed(2)} GB`).join("; ")})`, "census", "docs/paper/zenodo/record-23049992-2026-10-24.json", "Data Records");
+  add("ID-3", "The release this paper describes: version label, licence and record title as prepared (not published; the version DOI does not exist yet)", `version ${zenodoNext.version} · ${zenodoNext.license} · ${zenodoNext.title}`, "census", "docs/paper/zenodo/proposed-metadata.json", "Data Records; Data Availability");
+  add("ID-4", "NLM Dataset Catalog identifier of the dataset", quoted("docs/paper/external-facts.md", "NLM Dataset Catalog ID 0003343544").replace("NLM Dataset Catalog ID ", ""), "census", "docs/paper/external-facts.md", "Data Availability");
+  add("ID-5", "Code repository · address of the live explorer", `${inCode("app/license/page.tsx", /"(https:\/\/github\.com\/[\w.-]+\/[\w.-]+)\/blob\/main\/LICENSE"/)} · ${inCode("lib/site.ts", /"(https:\/\/[\w.-]+)"/)}`, "code", "app/license/page.tsx → CODE_LICENSE_URL; lib/site.ts → SITE_URL (default)", "Code Availability; Data Availability");
+  add("ID-6", "Licences: the data · the code", `${quoted("LICENSE", "MIT License") && "CC BY 4.0"} (docs/paper/zenodo/proposed-metadata.json → ${zenodoNext.license}) · MIT License, ${quoted("LICENSE", "Copyright (c) 2026 Robert Contofalsky")} (LICENSE)`, "code", "docs/paper/zenodo/proposed-metadata.json; LICENSE", "Data Availability; Code Availability");
+
+  // ── Example quoted in the text ───────────────────────────────────────────────
+  const EXAMPLE = "cmq5l0zit5oyfsal83wd26glu"; // the claim the README of the release queries
+  const example = await all(`SELECT text, ingestedBy, externalId FROM claims WHERE id = '${EXAMPLE}'`);
+  if (example.length !== 1) throw new Error(`the example claim ${EXAMPLE} is not in the release`);
+  add("EX-1", `Example claim (${example[0][1]}, id ${EXAMPLE})`, String(example[0][0]), "release", `claims.text where id = '${EXAMPLE}'`, "Methods; Usage Notes");
+  add("EX-2", "— its history rows (date, from → to, rowKind)", (await all(`SELECT strftime(occurredAt::TIMESTAMP, '%Y-%m-%d'), coalesce(fromAxis, '∅'), toAxis, rowKind FROM status_history WHERE claimId = '${EXAMPLE}' ORDER BY seq NULLS LAST, occurredAt, createdAt`)).map(([d, f, t, kind]) => `${d} ${f} → ${t} (${kind})`).join(" · "), "release", `status_history where claimId = '${EXAMPLE}'`, "Methods; Data Records");
+  // One claim for each of the other forms a claim's text takes (MTH-27).
+  const FORM_EXAMPLES: [string, string, string][] = [
+    ["EX-3", "cmph6rtkn00oppllaunmey9yu", "the record's title alone, in the language of the source"],
+    ["EX-4", "cmpq1rnnn3gmjsatarh6huupz", "the record's title followed by catalogue fields"],
+    ["EX-5", "cmpm7tcfz357fsafwcpuh6kkq", "the opening of the work's abstract"],
+  ];
+  for (const [id, claimId, form] of FORM_EXAMPLES) {
+    const got = await all(`SELECT text, ingestedBy, strftime(claimEmergedAt::TIMESTAMP, '%Y-%m-%d'), epistemicAxis, length(text), json_extract_string(metadata, '$.title') FROM claims WHERE id = '${claimId}'`);
+    if (got.length !== 1) throw new Error(`the example claim ${claimId} (${id}) is not in the release`);
+    const [text, importer, day, axis, len, title] = got[0];
+    const shown = String(text).length > 170 ? `${String(text).slice(0, String(text).indexOf(". ") + 1 || 170)} […]` : String(text);
+    add(id, `Example claim: ${form} (${importer}, id ${claimId})`, `${shown} · ${Number(len)} characters · dated ${day} · labelled ${axis}${id === "EX-5" ? ` · the work's title: ${title}` : ""}`, "release", `claims where id = '${claimId}'`, "Methods");
+  }
 
   // ── Output ───────────────────────────────────────────────────────────────────
   const cell = (v: string) => v.replace(/\|/g, "\\|");
@@ -409,6 +768,9 @@ async function main() {
     "## I. Source URL liveness", "", "Four categories, two samples, unweighted and weighted. A refusal is never counted as a dead link.", "", ...table("URL-"), "",
     "## J. LLM use recorded in the repository and the database", "", ...table("LLM-"), "",
     "## K. Journal limits", "", ...table("JNL-"), "",
+    "## M. Methods: procedures, rules of the code, dates", "", "Basis `code`: read from the repository's files when this table was written. Basis `git`: from the repository history. The run stops if a rule no longer has the shape a row was read from.", "", ...table("MTH-"), "",
+    "### M1. Example quoted in the text", "", ...table("EX-"), "",
+    "## N. Identifiers, versions and addresses", "", ...table("ID-"), "",
     "## L. Files of the release (FIL)", "",
     "| File | Rows | Size (MB) | sha256 (first 16) |", "|---|---:|---:|---|",
     ...files.map((f) => `| \`${f.path}\` | ${f.rows ? fmt(f.rows) : "—"} | ${(f.bytes / 1e6).toFixed(1)} | \`${f.sha256.slice(0, 16)}\` |`),
