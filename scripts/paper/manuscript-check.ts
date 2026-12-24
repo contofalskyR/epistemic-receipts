@@ -18,8 +18,8 @@
  * the figures table that the text does not cite.
  *
  * Not a number: text in `code spans`, URLs and DOIs, citation keys, the markers themselves, "T1" and "T2",
- * "CC BY 4.0", "ISO 8601", "SHA-256", "UTF-8", an ORCID, an affiliation mark, and a reference to a table or figure
- * ("Table 2").
+ * "CC BY 4.0", "ISO 8601", "SHA-256", "UTF-8", an ORCID, an affiliation mark, and a reference to a table, a figure
+ * or a supplementary note ("Table 2", "Supplementary Note 3").
  * A number written as a word ("seven") is not checked: its fig comment is the author's to keep right.
  */
 import * as fs from "fs";

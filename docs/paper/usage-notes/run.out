@@ -1,0 +1,20 @@
+# Output of the load snippets of Usage Notes, run in the folder of the release (snapshot 2026-12-24T01:56:34.264Z)
+# Python 3.14.7 · duckdb 2.0.1 · pandas 3.1.2 · pyarrow 27.0.0
+
+## load.sql
+claims | t2 | t1
+1690472 | 34488 | 15777
+
+origin | t1
+upstream record | 10279
+LLM-drafted curated trajectory | 5077
+LLM-drafted enrichment script | 421
+
+day | fromAxis | toAxis | rowKind | trajectoryChange | url
+1998-09-09 |  | RECORDED | first |  | 
+1998-09-09 | RECORDED | SETTLED | same_day_relabel |  | 
+
+## load.py
+1690472 34488 15777
+{'t2_only': 18711, 't1': 16514}
+10279

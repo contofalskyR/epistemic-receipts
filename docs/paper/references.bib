@@ -1,0 +1,461 @@
+% references.bib — the references of the Data Descriptor.
+%
+% No entry is written from memory. An entry with a DOI is the record of that DOI at Crossref or DataCite, as
+% `npx tsx scripts/paper/references-check.ts lookup <doi>` prints it. An entry cited by its address carries the
+% title the page gives itself and, where the page names one, the organisation it names; `urldate` is the day the
+% page was read. `npx tsx scripts/paper/references-check.ts check` asks again and writes references-check.csv.
+% An entry the check cannot confirm carries a note that opens "[UNVERIFIED — Robert to check]" and says why; what
+% such an entry says is a draft from the release's own table of sources, not something that was read.
+
+% ── The dataset ───────────────────────────────────────────────────────────────────────────────────────────────
+% Compared with docs/paper/zenodo/record-23049992-2026-10-24.json; Zenodo itself was not asked. The DOI is the
+% concept DOI, which resolves to the latest version. Title, version and year are those of version 1.0.0: bring
+% them up to date when the version that holds the files of this paper is published (before-submission.md).
+
+@misc{er_zenodo,
+  title = {Epistemic Receipts: a cross-referenced claim graph from 50+ primary sources},
+  author = {Contofalsky, Robert},
+  year = {2026},
+  version = {1.0.0},
+  publisher = {Zenodo},
+  doi = {10.5281/zenodo.23049991},
+  url = {https://doi.org/10.5281/zenodo.23049991}
+}
+
+% ── Sources of the data: a paper or a dataset record with a DOI ────────────────────────────────────────────────
+
+@misc{src_openalex,
+  title = {OpenAlex: A fully-open index of scholarly works, authors, venues, institutions, and concepts},
+  author = {Priem, Jason and Piwowar, Heather and Orr, Richard},
+  year = {2022},
+  publisher = {arXiv},
+  doi = {10.48550/arxiv.2205.01833},
+  url = {https://doi.org/10.48550/arxiv.2205.01833}
+}
+
+@article{src_chebi,
+  title = {ChEBI in 2016: Improved services and an expanding collection of metabolites},
+  author = {Hastings, Janna and Owen, Gareth and Dekker, Adriano and Ennis, Marcus and Kale, Namrata and Muthukrishnan, Venkatesh and Turner, Steve and Swainston, Neil and Mendes, Pedro and Steinbeck, Christoph},
+  year = {2016},
+  journal = {Nucleic Acids Research},
+  volume = {44},
+  number = {D1},
+  pages = {D1214--D1219},
+  publisher = {Oxford University Press (OUP)},
+  doi = {10.1093/nar/gkv1031},
+  url = {https://doi.org/10.1093/nar/gkv1031}
+}
+
+@article{src_openfda,
+  title = {OpenFDA: an innovative platform providing access to a wealth of FDA’s publicly available data},
+  author = {Kass-Hout, Taha A and Xu, Zhiheng and Mohebbi, Matthew and Nelsen, Hans and Baker, Adam and Levine, Jonathan and Johanson, Elaine and Bright, Roselie A},
+  year = {2016},
+  journal = {Journal of the American Medical Informatics Association},
+  volume = {23},
+  number = {3},
+  pages = {596--600},
+  publisher = {Oxford University Press (OUP)},
+  doi = {10.1093/jamia/ocv153},
+  url = {https://doi.org/10.1093/jamia/ocv153}
+}
+
+@article{src_crossref_retractions,
+  title = {Crossref: The sustainable source of community-owned scholarly metadata},
+  author = {Hendricks, Ginny and Tkaczyk, Dominika and Lin, Jennifer and Feeney, Patricia},
+  year = {2020},
+  journal = {Quantitative Science Studies},
+  volume = {1},
+  number = {1},
+  pages = {414--427},
+  publisher = {MIT Press},
+  doi = {10.1162/qss_a_00022},
+  url = {https://doi.org/10.1162/qss_a_00022}
+}
+
+@misc{src_vdem,
+  title = {V-Dem Dataset v16},
+  author = {Coppedge, Michael and Gerring, John and Knutsen, Carl Henrik and Lindberg, Staffan I. and Teorell, Jan and Altman, David and Angiolillo, Fabio and Bernhard, Michael and Cornell, Agnes and Fish, M. Steven and Fox, Linnea and Gastaldi, Lisa and Gjerløw, Haakon and Glynn, Adam and {Good God}, Ana and Hicken, Allen and Kinzelbach, Katrin and Krusell, Joshua and Marquardt, Kyle L. and McMann, Kelly and Mechkova, Valeriya and Medzihorsky, Juraj and Neundorf, Anja and Paxton, Pamela and Pemstein, Daniel and Pernes, Josefine and von Römer, Johannes and Seim, Brigitte and Sigman, Rachel and Skaaning, Svend-Erik and Staton, Jeffrey and Sundström, Aksel and Tannenberg, Marcus and Tzelgov, Eitan and Wang, Yi-ting and Wig, Tore and Wilson, Steven and Ziblatt, Daniel},
+  year = {2026},
+  publisher = {Varieties of Democracy (V-Dem) Project},
+  doi = {10.23696/vdemds26},
+  url = {https://doi.org/10.23696/vdemds26},
+  authorsfrom = {https://www.v-dem.net/data/the-v-dem-dataset/}
+}
+
+@article{src_rxnorm,
+  title = {Normalized names for clinical drugs: RxNorm at 6 years},
+  author = {Nelson, Stuart J and Zeng, Kelly and Kilbourne, John and Powell, Tammy and Moore, Robin},
+  year = {2011},
+  journal = {Journal of the American Medical Informatics Association},
+  volume = {18},
+  number = {4},
+  pages = {441--448},
+  publisher = {Oxford University Press (OUP)},
+  doi = {10.1136/amiajnl-2011-000116},
+  url = {https://doi.org/10.1136/amiajnl-2011-000116}
+}
+
+@article{src_clinicaltrials_gov,
+  title = {The ClinicalTrials.gov Results Database — Update and Key Issues},
+  author = {Zarin, Deborah A. and Tse, Tony and Williams, Rebecca J. and Califf, Robert M. and Ide, Nicholas C.},
+  year = {2011},
+  journal = {New England Journal of Medicine},
+  volume = {364},
+  number = {9},
+  pages = {852--860},
+  publisher = {Massachusetts Medical Society},
+  doi = {10.1056/nejmsa1012065},
+  url = {https://doi.org/10.1056/nejmsa1012065}
+}
+
+@article{src_nasa_exoplanet_archive,
+  title = {The NASA Exoplanet Archive: Data and Tools for Exoplanet Research},
+  author = {Akeson, R. L. and Chen, X. and Ciardi, D. and Crane, M. and Good, J. and Harbut, M. and Jackson, E. and Kane, S. R. and Laity, A. C. and Leifer, S. and Lynn, M. and McElroy, D. L. and Papin, M. and Plavchan, P. and Ramírez, S. V. and Rey, R. and von Braun, K. and Wittman, M. and Abajian, M. and Ali, B. and Beichman, C. and Beekley, A. and Berriman, G. B. and Berukoff, S. and Bryden, G. and Chan, B. and Groom, S. and Lau, C. and Payne, A. N. and Regelson, M. and Saucedo, M. and Schmitz, M. and Stauffer, J. and Wyatt, P. and Zhang, A.},
+  year = {2013},
+  journal = {Publications of the Astronomical Society of the Pacific},
+  volume = {125},
+  number = {930},
+  pages = {989--999},
+  publisher = {IOP Publishing},
+  doi = {10.1086/672273},
+  url = {https://doi.org/10.1086/672273}
+}
+
+% ── Sources of the data: cited by address, confirmed on the page ──────────────────────────────────────────────
+
+@misc{src_voteview,
+  title = {Voteview: Congressional Roll-Call Votes Database},
+  author = {Lewis, Jeffrey B. and Poole, Keith and Rosenthal, Howard and Boche, Adam and Rudkin, Aaron and Sonnet, Luke},
+  year = {2026},
+  url = {https://voteview.com/data},
+  urldate = {2026-12-24}
+}
+
+@misc{src_nara_catalog,
+  title = {National Archives Catalog},
+  year = {2026},
+  url = {https://catalog.archives.gov},
+  urldate = {2026-12-24}
+}
+
+@misc{src_drugsatfda,
+  title = {Drugs@FDA: FDA-Approved Drugs},
+  author = {{U.S. Food and Drug Administration}},
+  year = {2026},
+  url = {https://www.accessdata.fda.gov/scripts/cder/daf/},
+  urldate = {2026-12-24}
+}
+
+@misc{src_jacar,
+  title = {Japan Center for Asian Historical Records},
+  author = {{National Archives of Japan}},
+  year = {2026},
+  url = {https://www.jacar.go.jp/english/},
+  urldate = {2026-12-24}
+}
+
+@misc{src_infoleg,
+  title = {Infoleg: Información Legislativa y Documental},
+  author = {{Ministerio de Justicia de la Nación}},
+  year = {2026},
+  url = {https://www.infoleg.gob.ar/},
+  urldate = {2026-12-24}
+}
+
+@misc{src_czech_parliament,
+  title = {Parlament České republiky, Poslanecká sněmovna},
+  year = {2026},
+  url = {https://www.psp.cz/sqw/hp.sqw},
+  urldate = {2026-12-24}
+}
+
+@misc{src_ofac_sdn,
+  title = {OFAC -- Sanctions List Site},
+  year = {2026},
+  url = {https://sanctionslist.ofac.treas.gov},
+  urldate = {2026-12-24}
+}
+
+@misc{src_ofac_recent_actions,
+  title = {Recent Actions},
+  author = {{Office of Foreign Assets Control}},
+  year = {2026},
+  url = {https://ofac.treasury.gov/recent-actions},
+  urldate = {2026-12-24}
+}
+
+@misc{src_congress_gov,
+  title = {Congress.gov API},
+  author = {{Library of Congress}},
+  year = {2026},
+  url = {https://api.congress.gov},
+  urldate = {2026-12-24}
+}
+
+@misc{src_normattiva,
+  title = {Normattiva: Il portale della legge vigente},
+  author = {{Presidenza del Consiglio dei Ministri}},
+  year = {2026},
+  url = {https://www.normattiva.it},
+  urldate = {2026-12-24}
+}
+
+@misc{src_bcn_chile,
+  title = {Ley Chile},
+  author = {{Biblioteca del Congreso Nacional}},
+  year = {2026},
+  url = {https://www.bcn.cl/leychile/},
+  urldate = {2026-12-24}
+}
+
+@misc{src_legislation_gov_uk,
+  title = {Legislation.gov.uk},
+  year = {2026},
+  url = {https://www.legislation.gov.uk},
+  urldate = {2026-12-24}
+}
+
+@misc{src_nih_reporter,
+  title = {RePORTER},
+  year = {2026},
+  url = {https://reporter.nih.gov},
+  urldate = {2026-12-24}
+}
+
+@misc{src_legilux,
+  title = {Legilux},
+  year = {2026},
+  url = {https://legilux.public.lu},
+  urldate = {2026-12-24}
+}
+
+@misc{src_mesh,
+  title = {Medical Subject Headings},
+  author = {{National Library of Medicine}},
+  year = {2026},
+  url = {https://www.nlm.nih.gov/mesh/meshhome.html},
+  urldate = {2026-12-24}
+}
+
+% ── Sources of the data: the page could not be read by the check ─────────────────────────────────────────────
+
+@misc{src_hungary_assembly,
+  title = {Országgyűlés (Hungarian National Assembly)},
+  year = {2026},
+  url = {https://www.parlament.hu},
+  urldate = {2026-12-24},
+  note = {[UNVERIFIED — Robert to check] The address answered the check with a CAPTCHA page. The address the release names for this source, https://mkogy.hu, does not resolve.}
+}
+
+@misc{src_worldbank,
+  title = {World Bank Open Data},
+  author = {{World Bank}},
+  year = {2026},
+  url = {https://data.worldbank.org},
+  urldate = {2026-12-24},
+  note = {[UNVERIFIED — Robert to check] The address answered 403 to the check.}
+}
+
+@misc{src_romania_legislatie,
+  title = {Portal Legislativ},
+  author = {{Ministerul Justiției}},
+  year = {2026},
+  url = {https://legislatie.just.ro},
+  urldate = {2026-12-24},
+  note = {[UNVERIFIED — Robert to check] The address answered 520 to the check, twice.}
+}
+
+@misc{src_planalto,
+  title = {Portal da Legislação},
+  author = {{Presidência da República}},
+  year = {2026},
+  url = {https://www.planalto.gov.br},
+  urldate = {2026-12-24},
+  note = {[UNVERIFIED — Robert to check] The connection was reset, twice.}
+}
+
+@misc{src_pravo_gov_ru,
+  title = {Official Internet Portal of Legal Information},
+  year = {2026},
+  url = {http://pravo.gov.ru},
+  urldate = {2026-12-24},
+  note = {[UNVERIFIED — Robert to check] The address did not answer within the time limit, twice.}
+}
+
+@misc{src_officialgazette_ph,
+  title = {Official Gazette of the Republic of the Philippines},
+  year = {2026},
+  url = {https://www.officialgazette.gov.ph},
+  urldate = {2026-12-24},
+  note = {[UNVERIFIED — Robert to check] The address answered 403 to the check.}
+}
+
+@misc{src_europeana,
+  title = {Europeana},
+  author = {{Europeana Foundation}},
+  year = {2026},
+  url = {https://www.europeana.eu},
+  urldate = {2026-12-24},
+  note = {[UNVERIFIED — Robert to check] The address answered 403 to the check.}
+}
+
+@misc{src_federal_register,
+  title = {Federal Register},
+  author = {{Office of the Federal Register}},
+  year = {2026},
+  url = {https://www.federalregister.gov},
+  urldate = {2026-12-24},
+  note = {[UNVERIFIED — Robert to check] The site sent the check to a page that asks for a CAPTCHA and says that programmatic access to its pages is limited.}
+}
+
+@misc{src_constitution_annotated,
+  title = {Constitution Annotated: Analysis and Interpretation of the U.S. Constitution},
+  author = {{Congressional Research Service}},
+  year = {2026},
+  url = {https://constitution.congress.gov},
+  urldate = {2026-12-24},
+  note = {[UNVERIFIED — Robert to check] The address answered 403 to the check.}
+}
+
+% ── Related resources ─────────────────────────────────────────────────────────────────────────────────────────
+
+@misc{crossref2023retractionwatch,
+  title = {Crossref acquires Retraction Watch data and opens it for the scientific community},
+  author = {{Crossref} and Hendricks, Ginny and {Center for Scientific Integrity} and Lammey, Rachael},
+  year = {2023},
+  publisher = {Crossref},
+  doi = {10.13003/c23rw1d9},
+  url = {https://doi.org/10.13003/c23rw1d9}
+}
+
+@article{roeseler2024fred,
+  title = {The Replication Database: Documenting the Replicability of Psychological Science},
+  author = {Röseler, Lukas and Kaiser, Leonard and Doetsch, Christopher and Klett, Noah and Seida, Christian and Schütz, Astrid and Aczel, Balazs and Adelina, Nadia and Agostini, Valeria and Alarie, Samuel and Albayrak-Aydemir, Nihan and Aldoh, Alaa and Al-Hoorie, Ali H. and Azevedo, Flavio and Baker, Bradley J. and Barth, Charlotte Lilian and Beitner, Julia and Brick, Cameron and Brohmer, Hilmar and Chandrashekar, Subramanya Prasad and Chung, Kai Li and Cockcroft, Jamie P. and Cummins, Jamie and Diveica, Veronica and Dumbalska, Tsvetomira and Efendic, Emir and Elsherif, Mahmoud and Evans, Thomas and Feldman, Gilad and Fillon, Adrien and Förster, Nico and Frese, Joris and Genschow, Oliver and Giannouli, Vaitsa and Gjoneska, Biljana and Gnambs, Timo and Gourdon-Kanhukamwe, Amélie and Graham, Christopher J. and Hartmann, Helena and Haviva, Clove and Herderich, Alina and Hilbert, Leon P. and Holgado, Darías and Hussey, Ian and Ilchovska, Zlatomira G. and Kalandadze, Tamara and Karhulahti, Veli-Matti and Kasseckert, Leon and Klingelhöfer-Jens, Maren and Koppold, Alina and Korbmacher, Max and Kulke, Louisa and Kuper, Niclas and LaPlume, Annalise and Leech, Gavin and Lohkamp, Feline and Lou, Nigel Mantou and Lynott, Dermot and Maier, Maximilian and Meier, Maria and Montefinese, Maria and Moreau, David and Mrkva, Kellen and Nemcova, Monika and Oomen, Danna and Packheiser, Julian and Pandey, Shubham and Papenmeier, Frank and Paruzel-Czachura, Mariola and Pavlov, Yuri G. and Pavlović, Zoran and Pennington, Charlotte R. and Pittelkow, Merle-Marie and Plomp, Willemijn and Plonski, Paul E. and Pronizius, Ekaterina and Pua, Andrew Adrian and Pypno-Blajda, Katarzyna and Rausch, Manuel and Rebholz, Tobias R. and Richert, Elena and Röer, Jan Philipp and Ross, Robert and Schmidt, Kathleen and Skvortsova, Aleksandrina and Sperl, Matthias F. J. and Tan, Alvin W. M. and Thürmer, J. Lukas and Tołopiło, Aleksandra and Vanpaemel, Wolf and Vaughn, Leigh Ann and Verheyen, Steven and Wallrich, Lukas and Weber, Lucia and Wolska, Julia K. and Zaneva, Mirela and Zhang, Yikang},
+  year = {2024},
+  journal = {Journal of Open Psychology Data},
+  volume = {12},
+  pages = {8},
+  publisher = {Ubiquity Press, Ltd.},
+  doi = {10.5334/jopd.101},
+  url = {https://doi.org/10.5334/jopd.101}
+}
+
+@inproceedings{wadden2020scifact,
+  title = {Fact or Fiction: Verifying Scientific Claims},
+  author = {Wadden, David and Lin, Shanchuan and Lo, Kyle and Wang, Lucy Lu and van Zuylen, Madeleine and Cohan, Arman and Hajishirzi, Hannaneh},
+  year = {2020},
+  booktitle = {Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP)},
+  pages = {7534--7550},
+  publisher = {Association for Computational Linguistics},
+  doi = {10.18653/v1/2020.emnlp-main.609},
+  url = {https://doi.org/10.18653/v1/2020.emnlp-main.609}
+}
+
+@misc{diggelmann2020climatefever,
+  title = {CLIMATE-FEVER: A Dataset for Verification of Real-World Climate Claims},
+  author = {Diggelmann, Thomas and Boyd-Graber, Jordan and Bulian, Jannis and Ciaramita, Massimiliano and Leippold, Markus},
+  year = {2020},
+  publisher = {arXiv},
+  doi = {10.48550/arxiv.2012.00614},
+  url = {https://doi.org/10.48550/arxiv.2012.00614}
+}
+
+@inproceedings{wang2017liar,
+  title = {"Liar, Liar Pants on Fire": A New Benchmark Dataset for Fake News Detection},
+  author = {Wang, William Yang},
+  year = {2017},
+  booktitle = {Proceedings of the 55th Annual Meeting of the Association for Computational Linguistics (Volume 2: Short Papers)},
+  pages = {422--426},
+  publisher = {Association for Computational Linguistics},
+  doi = {10.18653/v1/p17-2067},
+  url = {https://doi.org/10.18653/v1/p17-2067}
+}
+
+@inproceedings{augenstein2019multifc,
+  title = {MultiFC: A Real-World Multi-Domain Dataset for Evidence-Based Fact Checking of Claims},
+  author = {Augenstein, Isabelle and Lioma, Christina and Wang, Dongsheng and Chaves Lima, Lucas and Hansen, Casper and Hansen, Christian and Simonsen, Jakob Grue},
+  year = {2019},
+  booktitle = {Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing and the 9th International Joint Conference on Natural Language Processing (EMNLP-IJCNLP)},
+  pages = {4684--4696},
+  publisher = {Association for Computational Linguistics},
+  doi = {10.18653/v1/d19-1475},
+  url = {https://doi.org/10.18653/v1/d19-1475}
+}
+
+@misc{gangopadhyay2023claimskg,
+  title = {ClaimsKG - A Knowledge Graph of Fact-Checked Claims (January, 2023)},
+  author = {Gangopadhyay, Susmita and Schellhammer, Sebastian and Boland, Katarina and Schüller, Sascha and Todorov, Konstantin and Tchechmedjiev, Andon and Zapilko, Benjamin and Fafalios, Pavlos and Jabeen, Hajira and Dietze, Stefan},
+  year = {2023},
+  publisher = {GESIS Data Archive},
+  doi = {10.7802/2620},
+  url = {https://doi.org/10.7802/2620}
+}
+
+@article{dhingra2022templama,
+  title = {Time-Aware Language Models as Temporal Knowledge Bases},
+  author = {Dhingra, Bhuwan and Cole, Jeremy R. and Eisenschlos, Julian Martin and Gillick, Daniel and Eisenstein, Jacob and Cohen, William W.},
+  year = {2022},
+  journal = {Transactions of the Association for Computational Linguistics},
+  volume = {10},
+  pages = {257--273},
+  publisher = {MIT Press - Journals},
+  doi = {10.1162/tacl_a_00459},
+  url = {https://doi.org/10.1162/tacl_a_00459}
+}
+
+@misc{chen2021timeqa,
+  title = {A Dataset for Answering Time-Sensitive Questions},
+  author = {Chen, Wenhu and Wang, Xinyi and Wang, William Yang},
+  year = {2021},
+  publisher = {arXiv},
+  doi = {10.48550/arxiv.2108.06314},
+  url = {https://doi.org/10.48550/arxiv.2108.06314}
+}
+
+@misc{wikidata_ranking,
+  title = {Help:Ranking},
+  author = {{Wikidata}},
+  year = {2026},
+  url = {https://www.wikidata.org/wiki/Help:Ranking},
+  urldate = {2026-12-24}
+}
+
+@misc{vanderbilt_citators,
+  title = {First Year Legal Research: Research Methods},
+  author = {{Alyne Queener Massey Law Library}},
+  year = {2026},
+  url = {https://researchguides.library.vanderbilt.edu/FirstYearLegalResearch},
+  urldate = {2026-12-24}
+}
+
+% ── Software and formats ──────────────────────────────────────────────────────────────────────────────────────
+
+@inproceedings{raasveldt2019duckdb,
+  title = {DuckDB: an Embeddable Analytical Database},
+  author = {Raasveldt, Mark and Mühleisen, Hannes},
+  year = {2019},
+  booktitle = {Proceedings of the 2019 International Conference on Management of Data},
+  pages = {1981--1984},
+  publisher = {ACM},
+  doi = {10.1145/3299869.3320212},
+  url = {https://doi.org/10.1145/3299869.3320212}
+}
+
+@inproceedings{mckinney2010pandas,
+  title = {Data Structures for Statistical Computing in Python},
+  author = {McKinney, Wes},
+  year = {2010},
+  booktitle = {Proceedings of the Python in Science Conference},
+  pages = {56--61},
+  publisher = {SciPy},
+  doi = {10.25080/majora-92bf1922-00a},
+  url = {https://doi.org/10.25080/majora-92bf1922-00a}
+}
+
+@misc{apache_parquet,
+  title = {Apache Parquet},
+  author = {{Apache Software Foundation}},
+  year = {2026},
+  url = {https://parquet.apache.org/},
+  urldate = {2026-12-24}
+}

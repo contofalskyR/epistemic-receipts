@@ -21,23 +21,26 @@ Conventions for all sections:
 - No "first", no "novel", no "hand-curated" or "human-curated". Judgements are Robert's (§5).
 - Length targets are the least a section needs, in words of running text without tables, captions and references.
 
-| Section | Target (words) | Drafted in Build 2 |
-|---|---:|---:|
-| Abstract | 150 to 170 | |
-| Background & Summary | 500 | |
-| Methods | 1,950 | 5,231 |
-| Data Records | 650 | 556 |
-| Data Overview | 150 | |
-| Technical Validation | 1,100 | |
-| Usage Notes | 400 | |
-| Data Availability | 90 | 97 |
-| Code Availability | 110 | 151 |
-| Funding, AI Declaration | 60 + 180 | 24 + 327 |
-| **Total** | **about 5,400** | |
+| Section | Target (words) | Drafted in Build 2 | After Build 3 |
+|---|---:|---:|---:|
+| Abstract | 150 to 170 | | 162 |
+| Background & Summary | 500 | | 629 |
+| Methods | 1,950; under 3,000 (owner, 2026-12-24) | 5,231 | 2,966 |
+| Data Records | 650 | 556 | 558 |
+| Data Overview | 150 | | 180 |
+| Technical Validation | 1,100 | | 2,163 |
+| Usage Notes | 400 | | 542 |
+| Data Availability | 90 | 97 | 97 |
+| Code Availability | 110 | 151 | 178 |
+| Funding, AI Declaration | 60 + 180 | 24 + 327 | 24 + 425 |
+| **Total** | **about 5,400** | | **7,924** |
+| Supplementary Information (`supplement.md`), eleven notes | | | about 5,550 |
 
-Methods came out at two and a half times its target. The journal sets no limit for it, and nothing was cut:
-see `decisions.md` 2.20 for what could move to Technical Validation. The counts are those of
-`scripts/paper/manuscript-check.ts`.
+Build 2 left Methods at 5,231 words. On the owner's decision of 2026-12-24 the detail moved to the Supplementary
+Information and Methods is 2,966 words; nothing was cut, and a test fails at 3,000 (`decisions.md` 1c item 5,
+2.27). Technical Validation is twice its target: the two checks the owner asked for in Build 3 are about 600 of
+its words (`decisions.md` 2.30). The counts are those of `scripts/paper/manuscript-check.ts`, which leaves out
+tables, headings, markers and comments.
 
 ## 1. Section skeletons
 
@@ -252,6 +255,10 @@ equal the census of the same day, checksums match the manifest, no email-like st
 a refusal of the automated client is not a dead link; the refusing hosts are named; the client name, date and
 request rule are stated. (URL-A0 to URL-A4, URL-A-202, URL-A-403, URL-A-429, URL-B0 to URL-B4, URL-B-202, URL-B-403)
 
+*As drafted in Build 3 the sub-sections stand in this order: V1 to V5, then V9 and V10 (the two checks of Build
+3, below), then V6 to V8. The design of the annotation sample is cited from rows ANN-1 to ANN-6, the validator's
+run from VAL-1 to VAL-5, the link check's client and outcomes from URL-UA and URL-CAT.*
+
 **V5. Do the labels hold, and do the sources support the claims? The annotation study** (220 words and T-validation).
 - Design: a stratified sample of the release, the two parts and their strata, the minimum per rare value; the
   instrument (`annotation/guidelines.md`); one annotator, the author, one pass, blind to the dataset's label, the
@@ -274,6 +281,17 @@ request rule are stated. (URL-A0 to URL-A4, URL-A-202, URL-A-403, URL-A-429, URL
 
 **V7. What the review flags do and do not show** (70 words). (REC-8, REC-10, REC-11, REC-12, TRJ-8, LLM-4)
 
+**V9. The enrichment rows drafted without web access** (added in Build 3 on the owner's decision; `decisions.md`
+1c item 1, 2.22). The rows checked, the four steps, who judged and what the code checks; the outcome by row and
+by claim; the recount of the pair T1 and T2 with the unsupported rows set aside; what the next export marks
+(`[PENDING: Build 4 re-export]`). (CHK-1 to CHK-12; detail in Supplementary Note 10)
+
+**V10. The lists held in scripts** (added in Build 3 on the owner's decision; `decisions.md` 1c item 2, 2.25).
+The claims and particulars compared with the pages they cite; the claims that have no page; a second comparison
+with pages the claims do not cite, reported apart and never added to the first; the statement that the two
+largest lists do not meet the project's own rule at the addresses they name; the owner's decision pending.
+(LST-1 to LST-15; detail in Supplementary Note 11)
+
 **V8. Limits a user should know, as facts** (120 words). (COV-8, REC-13, SRC-7, SRC-8, TRJ-3, TRJ-13, TRJ-16, REL-3)
 - Coverage follows what institutions publish as structured records; five importers hold half of the claims.
 - Most labels are the status assigned at ingest by rule.
@@ -281,20 +299,21 @@ request rule are stated. (URL-A0 to URL-A4, URL-A-202, URL-A-403, URL-A-429, URL
 - Outside the curated set, labels other than RECORDED, SETTLED and REVERSED are almost all on enriched claims.
 - What the rows of the trajectory layer rest on, by origin: an upstream record; a model's draft with or without
   web access and with or without a check of the address (MTH-25); a Wikipedia article on every counted change
-  of 2,390 T1 claims (TRJ-17 to TRJ-21). A check of the enrichment sources by state is proposed for this
-  section (`decisions.md` 2.13).
+  of 2,390 T1 claims (TRJ-17 to TRJ-21; the owner's decision of 2026-12-24 puts the count here). The check of
+  the enrichment rows is V9.
 - A retraction can be counted on two claims. (TRJ-23)
 - The text of a claim is a title or an abstract opening for most claims, in the source's language; texts seen
   that do not state their record are listed in `LATER.md` §6 and are not counted. The sorting of importers by
   text form was done by the assistant; one count from the data bears on it. (MTH-27, MTH-31)
-- The entries of the five lists held in scripts were not compared with their pages; a comparison is proposed
-  for this section (`decisions.md` 2.16b). (MTH-32)
+- The entries of the five lists held in scripts were compared with their pages in Build 3: V10. (MTH-32)
 - Licence status is unresolved for part of the release.
 - `[ROBERT WRITES: the closing sentence of the limitations paragraph]` (§5, sentence 4).
 
 ### 1.7 Usage Notes (Build 3; technical notes only, no conclusions, no selling points, no worked case study)
 
-- Loading: DuckDB, pandas and R snippets, each run against the export before it is printed.
+- Loading: DuckDB and pandas statements, each run against the export before it is printed (USE-1; the files
+  are in `usage-notes/`). No R statement in the draft: R is not installed here and is not among the tools the
+  handoff allows (`decisions.md` 2.29).
 - Selecting a layer: the filters of Data Records, item 5.
 - What not to do, each with the column that prevents it:
   - do not read a status label as a judgement that the claim is true;
@@ -342,7 +361,11 @@ DuckDB); seeds and parameters. The code is under the MIT License (`LICENSE`; own
 ## 2. Figures and tables
 
 Working ids; printed numbers follow first citation (Build 4). Four figures and five tables, inside the journal's
-recommended limits (JNL-3). Every figure is made by a committed script from the
+recommended limits (JNL-3). In the draft after Build 3 the tables are printed as Tables 1 to 5 in the order
+T-domains, T-status, T-files, T-columns, T-validation; T-domains names the sources of the importers with 10,000
+or more released claims, and the row for every importer is Supplementary Table 1. The Supplementary Information
+has five tables of its own (the importers; the form of the claim text by domain; the enrichment check by row;
+the two comparisons of the lists). Every figure is made by a committed script from the
 export, saved as SVG and PNG under `docs/paper/figures/`, with its data beside it as CSV. Sans-serif, white
 background, a colour-blind-safe palette, thousands separated by commas, legends under 350 words. Each legend of a
 code-made figure carries the AI disclosure line.
@@ -444,16 +467,48 @@ Found in Build 2 (`decisions.md` 2b):
    or the opening of an abstract (MTH-27). Methods defines a claim operationally and leaves one sentence to
    the owner. The title's wording is his and stays; a reviewer may ask in what sense a title is a claim.
 8. **189 enrichment scripts were drafted without web access**, and 154 T1 claims rest on them (MTH-25).
-   Disclosed in Methods. Recommended: a check of those sources in Technical Validation (Build 3). Leaving them
-   out of T1, or shipping the list of states with the record, is his decision (`decisions.md` 2.13).
-9. **"Independent dated source."** The data dictionary and the README of the release use the handoff's phrase
-   for T1. The manuscript says "a source of its own" and what that does not mean. Recommended: the same wording
-   in the two documents when they are rendered again (`decisions.md` 2.14).
-10. **Methods is 5,231 words.** No journal limit; what could move is in `decisions.md` 2.20.
+   *Settled by the owner on 2026-12-24:* each row's source was fetched in Build 3; the rows that fail are marked
+   in the Build 4 re-export and leave T1 and T2 (`decisions.md` 1c item 1, 2.22, 2.24).
+9. **"Independent dated source."** *Settled by the owner on 2026-12-24:* "a dated source of its own" everywhere;
+   the data dictionary and the README of the release change in the Build 4 re-export (`decisions.md` 1c item 3,
+   2.32).
+10. **Methods is 5,231 words.** *Settled by the owner on 2026-12-24:* under 3,000, the detail in a Supplementary
+    Information file (`decisions.md` 1c item 5, 2.27).
 11. **The table of text forms was sorted by the assistant** and has not been checked by the owner
     (`claim-text-forms.csv`; `before-submission.md`).
 12. **Five small importers hold their records as lists in the script** (325 claims), written with a coding
-    assistant; the entries have not been compared with their pages (MTH-32; `decisions.md` 2.16b).
+    assistant. *Settled by the owner on 2026-12-24:* compared with their pages in Build 3 (`decisions.md` 1c
+    item 2, 2.25); what it found is item 15.
 13. **Who worded the 23 claims of the earliest case studies** is not on record (MTH-24). If the owner wrote
     them, he says so in one sentence.
 14. **The AI Declaration does not yet name the orchestrating agent** of the working rule; a marker asks him.
+
+Found in Build 3 (`decisions.md` 2c):
+
+15. **The list of nuclear tests does not hold up against its own sources.** 113 of the 202 claims of
+    `nuclear_tests_v1` name no page that can be compared (106 an address that answers 404, 7 a disambiguation
+    page), and 70 of those 113 do not match Wikipedia's tables of the country's tests; of the 89 that have a
+    page, 10 differ from it (LST-3, LST-5, LST-8, LST-11). `AGENTS.md` describes the list as sourced entry by
+    entry to Wikipedia's test pages. The draft discloses the result and changes nothing. His decision before
+    the Build 4 re-export: disclose only; ship the results with the files; or deprecate the entries that fail,
+    or retire the importer, in the database (`decisions.md` 2.25).
+16. **The 88 constellations cite one address that answers 404** (LST-3, LST-13). Against Wikipedia's two tables
+    78 agree in every particular and 10 have a particular the tables do not give (LST-9). Same decision as 15,
+    with less at stake.
+17. **Supplementary Information is discouraged by the journal, and its guide sets no word limit for Methods**
+    (`journal-requirements.md`: "Supplementary information: discouraged"; main sections "have no word length
+    limits"). The detail moved out of Methods on his decision has to stand somewhere: as Supplementary
+    Information with a sentence in the covering letter, as a document of the Zenodo record cited from Methods,
+    or back in Methods (`decisions.md` 2.27). A column `textForm` in the `pipelines` file would carry the
+    per-importer form of the text in the data itself.
+18. **Rule 13 of the enrichment check** lets four rows pass on the day their DOI was registered, and was not
+    written blind (`decisions.md` 2.22, 2.23). Striking it moves four rows to `date_differs`.
+19. **31 enrichment rows fail because their document could not be read**, not because it says otherwise
+    (CHK-9). He can read the 27 documents and decide them before the re-export.
+20. **Nine references could not be confirmed** by the check, two of them cited in Background & Summary (REF-2;
+    `decisions.md` 2.26). Each is marked `[UNVERIFIED — Robert to check]`; he opens the nine pages in a browser.
+21. **No R statement in Usage Notes** (`decisions.md` 2.29). If he wants one, R has to be installed or allowed.
+22. **Technical Validation is 2,163 words**, twice its target, and Background & Summary 629 against 500. The
+    journal's guide says the main sections "have no word length limits" (`journal-requirements.md`), so the
+    targets are this outline's own. He may want V9 and V10 shortened once the re-export has turned their
+    pending markers into columns of the files.

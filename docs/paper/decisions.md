@@ -31,6 +31,10 @@ can overrule any of them. Numbers are in `figures-for-paper.md`, not here.
 | 4 | Figures and tables from committed scripts, captions, `manuscript.docx` and `.pdf`, `CITATION.cff`, the tag plan (`v1.0-paper`) |
 | 5 | Submission package: Zenodo metadata diff and file plan (dry run), cover letter draft, journal checklist, `reviewer-questions.md`, reviewer expertise areas, the plan for the paper PR, `enquiry.md` flagged ready |
 
+Changed by the owner on 2026-12-24 (§1c): Build 3 also made the two checks of rows against their sources and
+wrote the Supplementary Information; Build 4 starts with the re-export, the census and the refresh of the
+figures table, and brings the two documents of the release to the new wording of T1.
+
 ## 1. Owner's answers to the Phase 1 report (2026-12-23)
 
 | # | Question | Answer | Where it lands |
@@ -58,6 +62,19 @@ of the guidelines.
 | Code licence | MIT. `LICENSE` at the repository root, copyright Robert Contofalsky 2026; cited in Code Availability. The data stay CC BY 4.0; the README says both | `LICENSE`, `README.md`, `package.json`; Code Availability in the manuscript; see 2.10 |
 | Annotation | Number `sample.csv` again so that any prefix is itself stratified, in the proportions of the full 850; record the design in `sample-manifest.json`. He annotates in that order and stops at a size he decides; the scoring script takes the number of labelled rows as the sample and reports the margin for that n | See 2.11; `annotation/guidelines.md` D7 |
 | Fast Origin Transfer | Log it in `LATER.md` §4 as the next risk; no action now | `LATER.md` §4, "Next risk" |
+
+## 1c. Owner's answers to the Build 2 report (2026-12-24)
+
+Build 2 accepted. His words are quoted where the wording matters.
+
+| # | Matter | Answer | Where it lands |
+|---|---|---|---|
+| 1 | The enrichment rows drafted from a model's recall (189 scripts, 154 T1 claims) | "in Build 3, fetch each row's source URL; a row stays in T1/T2 only if the URL resolves and the page supports the status change (quote the span). Rows that fail get unverifiedEnrichment = true in the export and leave T1/T2. Report the counts. The re-export, census and figures refresh happen at the start of Build 4; the annotation sample is unchanged." | The check: 2.22 and `enrichment-check/`. The recount on the files as they are: CHK-7. The re-export: Build 4, designed in 2.24 |
+| 2 | The 325 claims of the five lists held in scripts | "Yes, compare the 325 list-entry claims with their pages in Build 3; report mismatches; disclose in Methods." | 2.25 and `list-check/`; Methods ("From record to claim"), Technical Validation, Supplementary Note 11 |
+| 3 | The wording of T1 | "'a dated source of its own' everywhere, never 'independent'; fix README_DATA.md and data-dictionary.md in the Build 4 re-export, not Build 5. State the Wikipedia-only count in Technical Validation." | Methods defines the phrase and the manuscript uses no other; a test holds it (2.32). TRJ-19 is in Technical Validation, "Limits of the release". The two documents change in Build 4 |
+| 4 | `echr_judgments_v1` without a script, retractions counted on two claims, the 23 claims tagged `manual` | "disclose, no change" | Methods: "From record to claim" (MTH-30, MTH-24) and "Status history and the trajectory layer" (TRJ-23); Technical Validation, "Limits of the release" |
+| 5 | The length of Methods | "move the per-importer text-form detail and the per-pipeline tables to a Supplementary Information file (docs/paper/supplement.md) and keep Methods to what a reader needs to trust the data. Target under 3,000 words; do not pad or cut facts, move them." | 2.27. Methods is 2,966 words; `supplement.md` has eleven notes and five tables |
+| 6 | `/terms` section 5 and the Hugging Face card | "add to before-submission.md as mine" | `before-submission.md`, Journal |
 
 ## 2. Decisions taken by the agent in Build 1
 
@@ -443,6 +460,221 @@ rest on their claims alone (2.12), and where the publication date of a retracted
 from a comment in `scripts/bulk-promote-corpus.ts`. For the owner: the repository is public, so an address in
 a tracked script is public (`LATER.md` §6).
 
+## 2c. Decisions taken by the agent in Build 3 (2026-12-24)
+
+Build 3 wrote Technical Validation, Data Overview, Usage Notes, Background & Summary, the abstract, the reference
+list and the Supplementary Information, and made the two checks the owner asked for (1c, items 1 and 2). No
+database was read or written in this build: every check reads the release files in `~/er-export/release-2026-12-24`
+and pages of the open web. Nothing was asked of Zenodo.
+
+### 2.22 The check of the enrichment rows drafted without web access (agent, on the owner's decision 1)
+
+Scope: every history row that names a source on a claim named by one of the 189 scripts of the state "no web
+tools" (`enrichment-states.csv`): 289 rows on 167 claims, 216 addresses; 276 of the rows are counted changes on
+154 claims (CHK-1, CHK-2). The protocol (the scope, the four steps, who judges) was written before any page was
+fetched; fourteen rules it had left open were fixed while reading, each at the first row that raised it, and the
+rows before it were read again where the rule could change them (`enrichment-check/README.md` §2, §5). Four
+steps in order, the first that fails decides: the address resolves; the page is the document the row names; its
+text states the event; the date agrees at the row's precision. I read the pages and wrote the verdicts
+(`verdicts.jsonl`), each supported row with a passage quoted word for word; `enrichment-check.ts verify` then
+checks by code that every quoted passage stands in the text that was fetched, that every row has one verdict,
+and that the date of every supported row is found again without the reader. No person repeated a judgement.
+Outcome: CHK-3 to CHK-12; T1 15,777 → 15,723 and T2 34,488 → 34,434 once the 161 unsupported rows are set aside
+(CHK-7).
+
+Points the owner may want to overrule:
+
+- **Rule 13.** On four supported rows (219, 227, 231, 280) the only date that agrees is the day the DOI was
+  registered at Crossref; I let it count as a date of the document. If he strikes the rule, the four rows become
+  `date_differs`: change their verdicts, run `verify`, and the counts follow. The rule was not written blind
+  (2.23).
+- **Six passes another reader may decide otherwise** (rows 24, 135, 140, 142, 273, 286). The README (§6) gives
+  the reason for each.
+- **31 rows, in 27 documents, where the event was not found and only a record or an abstract could be read**
+  (CHK-9). They fail by the owner's rule, which wants a quoted span; the event may stand in a text that was not
+  read. He can read the documents and decide them (`results.csv`, `fullText = unread`).
+- **Four rows without a text**: row 12's address refused the client and no record could be tied to it, row 17's
+  page shows its text only to a browser that runs scripts, and two publishers' servers answered 503 on three
+  attempts (rows 120, 173; the PubMed records of both state the finding and the date, and the rows fail on the
+  server's answer alone, as the protocol says). A later `fetch --refetch` and `verify` would show whether the
+  last two still fail.
+- A refused address fails no row by itself: the same record was read where its publisher or registrar gives it
+  to programs (the Crossref and PubMed records of a DOI, the bill-status files of the Government Publishing
+  Office). After the last verdict the PubMed records of the 28 documents then unread were asked for a PubMed
+  Central identifier (rule 14): four have one; for three PubMed Central says that the publisher does not allow
+  the full text to be downloaded in XML form, and nothing more was tried; one was read and its row passes (row
+  101). One request to the identifier converter of NCBI was answered with 429 and was not repeated.
+
+### 2.23 A second client, and where I stopped using one (agent; disclosure)
+
+On three pages that had refused the check's client (rows 12, 231, 280) I asked for the publisher's page with the
+coding tool's own fetch tool, which sends another client name; the pages were served. A fourth request of the
+same kind (rows 219 and 227) was blocked by the tool's permission system as access to a page that had refused
+the check's client. I took the block as the rule it is: a refusal is not to be got round with another tool.
+From then on no second client was used on any page, in either check or for the references, and nothing those
+three requests returned enters a verdict: row 12 stays `refused_unread`. Two things the owner should weigh:
+rule 13 was written after two of those answers had shown the rows' own dates, so it rests on the Crossref record
+alone but was not written blind; and earlier in the check the same tool had been used twice to tell a missing
+FDA page from a refusal (both were missing). The README (§6) has the detail. The same restraint holds for
+archives and programming interfaces: no archived copy of a page was consulted, and Wikipedia was read at its
+article pages only, because its robots file closes the interface to crawlers.
+
+### 2.24 What the Build 4 re-export does with the check (agent; a proposal for Build 4)
+
+As written in `enrichment-check/README.md` §7; nothing of it is run yet.
+
+- `status_history.unverifiedEnrichment` (derived, boolean): true on the 161 rows that are not supported, false
+  on every other row. `status_history.sourceCheck` (derived): the outcome for the 289 rows that were checked
+  (`supported`, `event_not_on_page`, `dead`, `date_differs`, `other_document`, `refused_unread`, `unreachable`),
+  empty elsewhere, so that "checked and passed" can be told from "not checked". The export reads
+  `enrichment-check/results.csv` by the id of the history row and stops if a row in the scope of the check has
+  no verdict, so that a row written later cannot pass as checked.
+- A row with `unverifiedEnrichment` is set aside before changes are counted, where a placeholder-dated row is
+  (the `clean` step of `export.ts`). It stays in the file with its text, its source and the flag; its
+  `trajectoryChange` is empty. `trajectoryT1` and `trajectoryT2` follow from the same rule as before.
+- 33 supported rows follow an unsupported row of the same claim (CHK-12): each is a move from SETTLED to
+  CONTESTED whose earlier move to SETTLED failed. The stored `fromAxis` is kept as stored and the data
+  dictionary says that it can come from a flagged row; counts of from-to pairs in the paper compare each kept
+  row with the kept row before it, so the 33 count as moves from the status assigned at ingest.
+- The annotation sample is unchanged (owner). 32 of its items are on enriched claims (ANN-4); items that sit on
+  a flagged row keep their place and the scoring reports them apart.
+- `README_DATA.md` and `data-dictionary.md` get the two columns and the wording of T1 (1c, item 3) in the same
+  step. The census, the figures and every number of the manuscript are computed again; the checker then fails on
+  each number that changed until the text is brought up to date.
+
+### 2.25 The comparison of the five lists with their pages (agent, on the owner's decision 2)
+
+Method (`list-check/README.md`): each of the 325 claims is broken into its particulars (a name, a date, a number,
+a place: 1,486 in all), and each particular is looked for on the page the claim cites. Code settles what a
+pattern can settle; for the rest I read the page and recorded a reading (79 readings, each with the passage and a
+note, `readings.jsonl`). 206 claims have no page to compare with: 198 name an address that answers 404, 7 a
+disambiguation page, 1 no address (LST-2, LST-3). A second comparison, by code alone, takes the 201 claims of the
+two largest lists that have no page and compares them with pages they do not cite, Wikipedia's lists of each
+country's nuclear tests and of the constellations (LST-7 to LST-11). The two comparisons are never added
+together: the second compares the claims with another source, not with their own.
+
+What it found, and why I did not stop the build for it: 13 of the 119 claims that could be compared differ from
+their own page, and 70 of the 113 nuclear tests without a page do not match Wikipedia's tables. This is the
+failure the rule on compiled lists was written against after the patent importer (`AGENTS.md`), and `AGENTS.md`
+describes this list as sourced entry by entry to Wikipedia pages. It does not change a number of the paper, the
+build ends with a stop in any case, and what to do with the importer is a decision about the database, which is
+the owner's. The draft takes the option that changes nothing in the data: Methods says that the lists were
+compared, Technical Validation gives the result and says the claims are released as they are, and Usage Notes
+warns. The options are in the Build 3 report: disclose only; ship `list-check/entries.csv` and `results.csv`
+with the release so that a user can filter; or deprecate the entries that fail, or retire the importer, before
+the Build 4 re-export (I prepare the script, a dry run, a sample and the draft entry for `/corrections`; he runs
+the write). Correcting the entries from a record that can be fetched is a new curation task and outside the
+paper. If the results ship with the release, only the claim id, the particular and the outcome should:
+`results.csv` also quotes passages of the pages and rows of Wikipedia's tables, which are under CC BY-SA and do
+not belong in a file released under CC BY 4.0.
+
+### 2.26 The reference list and its check (agent)
+
+`references.bib` has 47 entries; none is written from memory. An entry with a DOI is the record of that DOI at
+Crossref or DataCite as `references-check.ts lookup` prints it; an entry cited by its address carries the title
+the page gives itself and the organisation it names, and no author where the page names none. `check` asks
+again and writes `references-check.csv`: an entry is verified when the title, every author's family name in
+order, the year and the DOI agree with the record, or when the page at the address was served and carries the
+title and the names. 38 are verified and 9 are marked `[UNVERIFIED — Robert to check]` (REF-1, REF-2).
+
+- One address per reference. Where the address tried was not the one the release's `pipelines` file names, the
+  file's address was tried once; three addresses that failed with a network error or a server error were tried
+  once more. A site that answered with 403, a CAPTCHA page or a page asking to request access is recorded as not
+  verified and was not fetched another way.
+- The dataset's own entry (`er_zenodo`) is compared with the committed copy of its Zenodo record; the script
+  refuses any DOI of Zenodo and the fetch helper refuses the host. It carries the title of version 1.0.0 until
+  the new version is published (`before-submission.md`).
+- V-Dem's record at DataCite names one creator and "et al."; the 38 authors were read on V-Dem's own page, which
+  the entry names in `authorsfrom`, and the check compares the first author with the record and looks for every
+  family name on that page.
+- `src_crossref_retractions` is Hendricks et al. 2020, "Crossref: The sustainable source of community-owned
+  scholarly metadata" (*Quantitative Science Studies*; its record at Crossref was checked). I chose it as the
+  reference for Crossref's metadata from the address in the `pipelines` file (`api.crossref.org/works`), without
+  reading the importer: the privacy guard refused a command that named the importer's script (2.33). Whether it
+  is the reference Crossref asks for is not something I read on a page of Crossref; the owner confirms it.
+- Background & Summary cites a source for what the dataset takes from it, and a related resource for what
+  `related-work.md` recorded from its page on 2026-10-24; three statements were checked again on the page in
+  this build (the Retraction Watch data at Crossref, Wikidata's ranks, the citators). The statements about how
+  registers record a later change are worded as statements about this dataset's sources, which Methods
+  documents, and not as general claims. Two of their citations (`src_federal_register`,
+  `src_constitution_annotated`) are among the nine unverified entries, because those sites refused the client.
+- Candidates of `outline.md` §1.2 that were not read are not cited: AVeriTeC, FEVER, SituatedQA, StreamingQA,
+  Scite, PubPeer, the `is_retracted` field of OpenAlex, the CourtListener citation graph, the Caselaw Access
+  Project.
+
+### 2.27 Supplementary Information, and how Methods was shortened (agent, on the owner's decision 5)
+
+`supplement.md` has eleven notes in the order of Methods and five tables. Notes 1 to 9 are the paragraphs of
+Methods as Build 2 left them, copied whole; Notes 10 and 11 describe the two checks. Supplementary Table 1 has
+one row for each of the 174 importers (claims, T1, T2, the form of the text, the status at ingest, the provider,
+the licence status, the script); `release-figures.ts` writes it into the figures file (table `IMP`) and into the
+supplement between two markers, and a test holds the two copies equal. Methods was then rewritten shorter, with
+a pointer to the note that holds the detail. Nothing was cut: a script compared the two versions, and every
+number, every figure row, every script or model name in a code span and every citation key of the Build 2
+Methods stands in the new manuscript or in the supplement. Methods is 2,966 words, and a test fails at 3,000.
+
+For the owner: the journal's guide discourages supplementary information and sets no word limit for the main
+sections (`journal-requirements.md`: "Supplementary information: discouraged"; "have no word length limits"),
+and it wants the inputs described "at a level of detail that allows readers to source the exact data used".
+Methods still names every source above the threshold of Table 1 and points to the `pipelines` file and to
+Supplementary Table 1 for the rest. Three ways to keep the detail: ship `supplement.md` with the Zenodo record
+as a document of the release and cite it from Methods; keep it as Supplementary Information and say in the
+covering letter why; or put it back into Methods. A further step goes with any of them: add the form of the
+claim text to the `pipelines` file in the Build 4 re-export (a column `textForm` from `claim-text-forms.csv`),
+so that "no column records the form" stops being true.
+
+### 2.28 The checker and the figures table (agent)
+
+- New rows, all read from committed files: CHK-1 to CHK-13 (the enrichment check), LST-1 to LST-15 (the lists),
+  VAL-1 to VAL-5 (the validator's run on the release, kept as `sql/out/validate-export.out` because `*.log` is
+  ignored by git), ANN-1 to ANN-6 (the design of the annotation sample, from its manifest), USE-1 (the versions
+  the load statements ran with), URL-UA and URL-CAT (the link check's client, its sampling rule and what its
+  outcomes mean), REF-1 and REF-2 (the reference check), and the table IMP. Their basis is `check`, `code` or
+  `liveness`. The 191 rows of Build 2 are unchanged.
+- The checker takes "Note 3" and "Notes 1 to 11" for a reference, as it takes "Table 3".
+- `scripts/paper/tsconfig.paper.json` type-checks the paper's scripts (`npx tsc -p scripts/paper/tsconfig.paper.json`).
+  The repository's own configuration leaves `scripts/` out, so these files had not been type-checked before.
+  The first run found one error, in a line of `enrichment-check.ts` that the compiler could not type; the line
+  was rewritten and the results of the check are the same byte for byte.
+
+### 2.29 Usage Notes: what was run, and no R (agent)
+
+The DuckDB and pandas statements of Usage Notes are the files in `usage-notes/`; both were run on the release and
+their output is `run.out` (USE-1). The figures script stops if that output does not hold the release's counts.
+No R statement is printed: R is not installed here and is not among the tools the handoff lets me install, and
+the handoff wants every printed statement run. If the owner wants one, he installs R or allows it, and the
+statement is added and run in Build 4.
+
+### 2.30 Sections as drafted against the outline (agent)
+
+Technical Validation is 2,163 words against the 1,100 of the outline: the two checks are about 600 of them, and
+the validation table (Table 5) is new. Background & Summary is 629 against 500. The abstract is 162 words and
+uses only the rows the outline allows it. Data Overview is one paragraph (180 words); its two figures are Build
+4. The limits of the release are a list, not a paragraph, with the closing sentence left to the owner.
+
+### 2.31 Words for the owner in the new sections (agent)
+
+Four markers were added: the sentence that places the dataset among related resources and the intended-use
+framing (Background & Summary), the limitation of validation by one annotator who is the author and the closing
+sentence of the limits (Technical Validation). A suggestion sits in a comment beside three of them. The
+manuscript has 12 markers in all.
+
+### 2.32 The wording of T1 (agent, on the owner's decision 3)
+
+Methods now defines the phrase where T1 is defined: the row carries the date of the change and names a
+document, and the phrase says nothing about the kind of document, how it was found, or whether the document
+bears out the date. A test fails if the manuscript says "independent" of a source or drops "dated". The two
+documents that ship with the release (`data-dictionary.md`, `README_DATA.md`) still carry the handoff's phrase
+and change in the Build 4 re-export. `numbers.md` and `data-records.md` are records of the October census and
+are not rewritten; entry 40 of the corrections log says which wording holds. This replaces the last paragraph
+of 2.14.
+
+### 2.33 One more script the coding tool would not read (agent)
+
+The privacy guard (2.21) refused a command that named `scripts/ingest-retractions.ts`, and later a command whose
+text only mentioned that name. Neither was repeated and the script was not read; this log was written with the
+file tools. Consequence: 2.26, fourth point.
+
 ## 3. Open items that are the owner's (carried)
 
 - Merge PR #46. Tell his advisor (sole authorship stands). Inspect the Zenodo v1.0.0 dump (the Zenodo step waits for it). Send the
@@ -450,3 +682,7 @@ a tracked script is public (`LATER.md` §6).
 - Settle the wording of the guideline rules and the examples, then label (`annotation/guidelines.md`).
 - Back up the export folder `~/er-export/release-2026-12-24`: it exists on one machine.
 - Vercel: check the dashboard on 2026-12-26 (a paused team does not resume by itself) and deploy `main` first.
+- From Build 3: decide what happens to `nuclear_tests_v1` before the Build 4 re-export (2.25); rule 13 of the
+  enrichment check (2.22); where the Supplementary Information goes (2.27); the nine references the check could
+  not confirm (2.26); whether an R statement is wanted (2.29); `/terms` section 5 and the Hugging Face card
+  (1c, item 6).

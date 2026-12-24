@@ -1,0 +1,48 @@
+key,titleInRecord,compared,reason,fetchedOn,kind,identifier,askedOf,answer,verified
+er_zenodo,Epistemic Receipts: a cross-referenced claim graph from 50+ primary sources,"title, creators, concept DOI",,2026-10-24,the dataset itself,10.5281/zenodo.23049991,docs/paper/zenodo/record-23049992-2026-10-24.json (a copy of the public record; Zenodo was not asked),read from the repository,yes
+src_openalex,"OpenAlex: A fully-open index of scholarly works, authors, venues, institutions, and concepts","title, 3 authors, year",,2026-12-24,doi,10.48550/arxiv.2205.01833,DataCite,crossref 404 · datacite 200,yes
+src_chebi,ChEBI in 2016: Improved services and an expanding collection of metabolites,"title, 10 authors, year",,2026-12-24,doi,10.1093/nar/gkv1031,Crossref,crossref 200,yes
+src_openfda,OpenFDA: an innovative platform providing access to a wealth of FDA’s publicly available data,"title, 8 authors, year",,2026-12-24,doi,10.1093/jamia/ocv153,Crossref,crossref 200,yes
+src_crossref_retractions,Crossref: The sustainable source of community-owned scholarly metadata,"title, 4 authors, year",,2026-12-24,doi,10.1162/qss_a_00022,Crossref,crossref 200,yes
+src_vdem,V-Dem Dataset v16,"title, first author, year; the 38 authors on https://www.v-dem.net/data/the-v-dem-dataset/",,2026-12-24,doi,10.23696/vdemds26,DataCite,crossref 404 · datacite 200,yes
+src_rxnorm,Normalized names for clinical drugs: RxNorm at 6 years,"title, 5 authors, year",,2026-12-24,doi,10.1136/amiajnl-2011-000116,Crossref,crossref 200,yes
+src_clinicaltrials_gov,The ClinicalTrials.gov Results Database — Update and Key Issues,"title, 5 authors, year",,2026-12-24,doi,10.1056/nejmsa1012065,Crossref,crossref 200,yes
+src_nasa_exoplanet_archive,The NASA Exoplanet Archive: Data and Tools for Exoplanet Research,"title, 35 authors, year",,2026-12-24,doi,10.1086/672273,Crossref,crossref 200,yes
+src_voteview,Voteview | Data,the entry's title stands in the page's text; it names the 6 authors,,2026-12-24,address,https://voteview.com/data,the address,200,yes
+src_nara_catalog,,the entry's title stands in the page's source; the page names no publisher and the entry no author,,2026-12-24,address,https://catalog.archives.gov,the address,200,yes
+src_drugsatfda,Drugs@FDA: FDA-Approved Drugs,the entry's title stands in the page's title; it names the author,,2026-12-24,address,https://www.accessdata.fda.gov/scripts/cder/daf/,the address,200,yes
+src_jacar,Japan Center for Asian Historical Records,the entry's title stands in the page's title; it names the author,,2026-12-24,address,https://www.jacar.go.jp/english/,the address,200,yes
+src_infoleg,Infoleg – Información Legislativa y Documental | Ministerio de Justicia de la Nación,the entry's title stands in the page's title; it names the author,,2026-12-24,address,https://www.infoleg.gob.ar/,the address,200,yes
+src_czech_parliament,"Parlament České republiky, Poslanecká sněmovna",the entry's title stands in the page's title; the page names no publisher and the entry no author,,2026-12-24,address,https://www.psp.cz/sqw/hp.sqw,the address,200,yes
+src_ofac_sdn,OFAC - Sanctions List Site,the entry's title stands in the page's title; the page names no publisher and the entry no author,,2026-12-24,address,https://sanctionslist.ofac.treas.gov,the address,200 at https://sanctionslist.ofac.treas.gov/Home/index.html,yes
+src_ofac_recent_actions,Recent Actions | Office of Foreign Assets Control,the entry's title stands in the page's title; it names the author,,2026-12-24,address,https://ofac.treasury.gov/recent-actions,the address,200,yes
+src_congress_gov,Congress.gov API,the entry's title stands in the page's title; it names the author,,2026-12-24,address,https://api.congress.gov,the address,200,yes
+src_normattiva,Normattiva,the entry's title stands in the page's text; it names the author,,2026-12-24,address,https://www.normattiva.it,the address,200,yes
+src_bcn_chile,Ley Chile - Biblioteca del Congreso Nacional,the entry's title stands in the page's title; it names the author,,2026-12-24,address,https://www.bcn.cl/leychile/,the address,200,yes
+src_legislation_gov_uk,Legislation.gov.uk,the entry's title stands in the page's title; the page names no publisher and the entry no author,,2026-12-24,address,https://www.legislation.gov.uk,the address,200,yes
+src_nih_reporter,RePORT ⟩ RePORTER,the entry's title stands in the page's title; the page names no publisher and the entry no author,,2026-12-24,address,https://reporter.nih.gov,the address,200,yes
+src_legilux,Legilux,the entry's title stands in the page's title; the page names no publisher and the entry no author,,2026-12-24,address,https://legilux.public.lu,the address,200,yes
+src_mesh,Medical Subject Headings - Home Page,the entry's title stands in the page's title; it names the author,,2026-12-24,address,https://www.nlm.nih.gov/mesh/meshhome.html,the address,200,yes
+src_hungary_assembly,CAPTCHA Ellen,,"the page does not carry the entry's title; its own: ""CAPTCHA Ellen""",2026-12-24,address,https://www.parlament.hu,the address,200,no
+src_worldbank,,,the address answered 403,2026-12-24,address,https://data.worldbank.org,the address,403,no
+src_romania_legislatie,,,the address answered 520,2026-12-24,address,https://legislatie.just.ro,the address,520,no
+src_planalto,,,the address answered ECONNRESET,2026-12-24,address,https://www.planalto.gov.br,the address,ECONNRESET,no
+src_pravo_gov_ru,,,the address answered UND_ERR_CONNECT_TIMEOUT,2026-12-24,address,http://pravo.gov.ru,the address,UND_ERR_CONNECT_TIMEOUT,no
+src_officialgazette_ph,,,the address answered 403,2026-12-24,address,https://www.officialgazette.gov.ph,the address,403,no
+src_europeana,,,the address answered 403,2026-12-24,address,https://www.europeana.eu,the address,403,no
+src_federal_register,Federal Register :: Request Access,the entry's title stands in the page's title; it names the author,the page does not name Office of the Federal Register,2026-12-24,address,https://www.federalregister.gov,the address,200 at https://unblock.federalregister.gov/,no
+src_constitution_annotated,,,the address answered 403,2026-12-24,address,https://constitution.congress.gov,the address,403,no
+crossref2023retractionwatch,Crossref acquires Retraction Watch data and opens it for the scientific community,"title, 4 authors, year",,2026-12-24,doi,10.13003/c23rw1d9,Crossref,crossref 200,yes
+roeseler2024fred,The Replication Database: Documenting the Replicability of Psychological Science,"title, 97 authors, year",,2026-12-24,doi,10.5334/jopd.101,Crossref,crossref 200,yes
+wadden2020scifact,Fact or Fiction: Verifying Scientific Claims,"title, 7 authors, year",,2026-12-24,doi,10.18653/v1/2020.emnlp-main.609,Crossref,crossref 200,yes
+diggelmann2020climatefever,CLIMATE-FEVER: A Dataset for Verification of Real-World Climate Claims,"title, 5 authors, year",,2026-12-24,doi,10.48550/arxiv.2012.00614,DataCite,crossref 404 · datacite 200,yes
+wang2017liar,"""Liar, Liar Pants on Fire"": A New Benchmark Dataset for Fake News Detection","title, 1 authors, year",,2026-12-24,doi,10.18653/v1/p17-2067,Crossref,crossref 200,yes
+augenstein2019multifc,MultiFC: A Real-World Multi-Domain Dataset for Evidence-Based Fact Checking of Claims,"title, 7 authors, year",,2026-12-24,doi,10.18653/v1/d19-1475,Crossref,crossref 200,yes
+gangopadhyay2023claimskg,"ClaimsKG - A Knowledge Graph of Fact-Checked Claims (January, 2023)","title, 10 authors, year",,2026-12-24,doi,10.7802/2620,DataCite,crossref 404 · datacite 200,yes
+dhingra2022templama,Time-Aware Language Models as Temporal Knowledge Bases,"title, 6 authors, year",,2026-12-24,doi,10.1162/tacl_a_00459,Crossref,crossref 200,yes
+chen2021timeqa,A Dataset for Answering Time-Sensitive Questions,"title, 3 authors, year",,2026-12-24,doi,10.48550/arxiv.2108.06314,DataCite,crossref 404 · datacite 200,yes
+wikidata_ranking,Help:Ranking - Wikidata,the entry's title stands in the page's title; it names the author,,2026-12-24,address,https://www.wikidata.org/wiki/Help:Ranking,the address,200,yes
+vanderbilt_citators,Research Methods - First Year Legal Research - Research Guides at Vanderbilt University,the entry's title stands in the page's title; it names the author,,2026-12-24,address,https://researchguides.library.vanderbilt.edu/FirstYearLegalResearch,the address,200,yes
+raasveldt2019duckdb,DuckDB: an Embeddable Analytical Database,"title, 2 authors, year",,2026-12-24,doi,10.1145/3299869.3320212,Crossref,crossref 200,yes
+mckinney2010pandas,Data Structures for Statistical Computing in Python,"title, 1 authors, year",,2026-12-24,doi,10.25080/majora-92bf1922-00a,Crossref,crossref 200,yes
+apache_parquet,Parquet,the entry's title stands in the page's text; it names the author,,2026-12-24,address,https://parquet.apache.org/,the address,200,yes

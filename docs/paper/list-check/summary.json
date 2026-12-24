@@ -1,0 +1,301 @@
+{
+  "complete": true,
+  "fetchedFrom": "2026-12-24",
+  "fetchedTo": "2026-12-24",
+  "userAgent": "link-check/1.0 (research link-rot audit; one request per host at a time)",
+  "entries": 325,
+  "particulars": 1486,
+  "entriesByImporter": {
+    "nuclear_tests_v1": 202,
+    "iau_constellations_v1": 88,
+    "solar_system_v1": 28,
+    "iau_v1": 5,
+    "stasi_v1": 2
+  },
+  "addresses": 86,
+  "addressStatus": {
+    "200": 60,
+    "404": 14,
+    "200, at another address": 10,
+    "200, a disambiguation page": 2
+  },
+  "entriesByAddressStatus": {
+    "200": 109,
+    "404": 198,
+    "200, at another address": 10,
+    "200, a disambiguation page": 7,
+    "no address": 1
+  },
+  "entriesByAddressStatusAndImporter": {
+    "nuclear_tests_v1": {
+      "200": 89,
+      "404": 106,
+      "200, a disambiguation page": 7
+    },
+    "iau_constellations_v1": {
+      "404": 88
+    },
+    "solar_system_v1": {
+      "200": 19,
+      "200, at another address": 9
+    },
+    "iau_v1": {
+      "200": 1,
+      "404": 4
+    },
+    "stasi_v1": {
+      "200, at another address": 1,
+      "no address": 1
+    }
+  },
+  "nuclearSourceRowsWithoutAddress": 106,
+  "comparedWithOwnPage": {
+    "entries": 119,
+    "particulars": 524,
+    "particularsSettledByReading": 102
+  },
+  "particularsByOutcome": {
+    "no page": 959,
+    "agrees": 454,
+    "not given": 46,
+    "differs": 16,
+    "agrees when rounded": 8,
+    "no address": 3
+  },
+  "particularsByOutcomeAndImporter": {
+    "nuclear_tests_v1": {
+      "no page": 504,
+      "agrees": 407,
+      "not given": 20,
+      "differs": 13,
+      "agrees when rounded": 4
+    },
+    "iau_constellations_v1": {
+      "no page": 440
+    },
+    "solar_system_v1": {
+      "agrees": 47,
+      "not given": 21,
+      "agrees when rounded": 4,
+      "differs": 3
+    },
+    "iau_v1": {
+      "no page": 15,
+      "not given": 2
+    },
+    "stasi_v1": {
+      "no address": 3,
+      "not given": 3
+    }
+  },
+  "particularsByFactAndOutcome": {
+    "name": {
+      "no page": 201,
+      "agrees": 84,
+      "differs": 3,
+      "not given": 2
+    },
+    "abbreviation": {
+      "no page": 88
+    },
+    "genitive": {
+      "no page": 88
+    },
+    "area": {
+      "no page": 88
+    },
+    "hemisphere": {
+      "no page": 88
+    },
+    "date": {
+      "no page": 116,
+      "agrees": 86,
+      "not given": 4
+    },
+    "yield": {
+      "agrees": 69,
+      "no page": 52,
+      "differs": 8,
+      "not given": 7,
+      "agrees when rounded": 4
+    },
+    "location": {
+      "no page": 113,
+      "agrees": 84,
+      "not given": 4,
+      "differs": 1
+    },
+    "type": {
+      "no page": 113,
+      "agrees": 84,
+      "not given": 4,
+      "differs": 1
+    }
+  },
+  "entriesByResult": {
+    "no page": 205,
+    "every particular agrees": 80,
+    "a particular is not given": 18,
+    "a particular differs": 13,
+    "every particular agrees, one or more when rounded": 8,
+    "no address": 1
+  },
+  "entriesByResultAndImporter": {
+    "nuclear_tests_v1": {
+      "no page": 113,
+      "every particular agrees": 67,
+      "a particular differs": 10,
+      "a particular is not given": 8,
+      "every particular agrees, one or more when rounded": 4
+    },
+    "iau_constellations_v1": {
+      "no page": 88
+    },
+    "solar_system_v1": {
+      "every particular agrees": 13,
+      "a particular is not given": 8,
+      "every particular agrees, one or more when rounded": 4,
+      "a particular differs": 3
+    },
+    "iau_v1": {
+      "no page": 4,
+      "a particular is not given": 1
+    },
+    "stasi_v1": {
+      "a particular is not given": 1,
+      "no address": 1
+    }
+  },
+  "readings": 79,
+  "readingsByOutcome": {
+    "same": 32,
+    "absent": 23,
+    "other_value": 16,
+    "rounded": 8
+  },
+  "otherPages": {
+    "entriesCompared": 201,
+    "entriesByResult": {
+      "every particular agrees": 110,
+      "a particular differs": 46,
+      "no row": 24,
+      "a particular was not found in the row": 14,
+      "every particular agrees, one or more when rounded": 7
+    },
+    "particularsByOutcome": {
+      "agrees": 726,
+      "no row": 97,
+      "differs": 51,
+      "own label": 46,
+      "not found in the row": 17,
+      "agrees when rounded": 7
+    },
+    "byImporter": {
+      "nuclear_tests_v1": {
+        "a particular differs": 46,
+        "every particular agrees": 32,
+        "no row": 24,
+        "every particular agrees, one or more when rounded": 7,
+        "a particular was not found in the row": 4
+      },
+      "iau_constellations_v1": {
+        "every particular agrees": 78,
+        "a particular was not found in the row": 10
+      }
+    },
+    "particularsByFactAndOutcome": {
+      "name": {
+        "agrees": 127,
+        "own label": 46,
+        "no row": 24,
+        "differs": 4
+      },
+      "date": {
+        "agrees": 68,
+        "no row": 24,
+        "differs": 21
+      },
+      "yield": {
+        "differs": 23,
+        "agrees": 19,
+        "agrees when rounded": 7,
+        "not found in the row": 2,
+        "no row": 1
+      },
+      "location": {
+        "agrees": 86,
+        "no row": 24,
+        "not found in the row": 3
+      },
+      "type": {
+        "agrees": 84,
+        "no row": 24,
+        "differs": 3,
+        "not found in the row": 2
+      },
+      "abbreviation": {
+        "agrees": 88
+      },
+      "genitive": {
+        "agrees": 88
+      },
+      "area": {
+        "agrees": 88
+      },
+      "hemisphere": {
+        "agrees": 78,
+        "not found in the row": 10
+      }
+    },
+    "pagesRead": {
+      "constellations": 2,
+      "United States": 70,
+      "Soviet Union": 37,
+      "France": 14,
+      "United Kingdom": 8,
+      "China": 6,
+      "North Korea": 7
+    },
+    "byGroup": {
+      "constellations": {
+        "every particular agrees": 78,
+        "a particular was not found in the row": 10
+      },
+      "United States": {
+        "a particular differs": 4,
+        "every particular agrees": 2,
+        "every particular agrees, one or more when rounded": 1
+      },
+      "Soviet Union": {
+        "no row": 20,
+        "every particular agrees": 6,
+        "a particular differs": 5,
+        "every particular agrees, one or more when rounded": 2,
+        "a particular was not found in the row": 1
+      },
+      "France": {
+        "a particular differs": 20,
+        "every particular agrees": 2,
+        "no row": 2,
+        "every particular agrees, one or more when rounded": 1
+      },
+      "United Kingdom": {
+        "a particular differs": 5,
+        "every particular agrees": 5,
+        "every particular agrees, one or more when rounded": 1,
+        "no row": 1
+      },
+      "China": {
+        "every particular agrees": 17,
+        "a particular differs": 11,
+        "a particular was not found in the row": 2,
+        "every particular agrees, one or more when rounded": 2,
+        "no row": 1
+      },
+      "North Korea": {
+        "a particular differs": 1,
+        "a particular was not found in the row": 1
+      }
+    }
+  }
+}

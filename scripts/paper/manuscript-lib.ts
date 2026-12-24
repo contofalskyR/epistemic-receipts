@@ -86,7 +86,7 @@ const NOT_NUMBERS: RegExp[] = [
   /\bISO 8601\b/g,
   /\bSHA-256\b/g,
   /\bUTF-8\b/g,
-  /\b(?:Tables?|Figs?\.|Figures?) \d+(?:(?:, | and |–|-)\d+)*/g,
+  /\b(?:Tables?|Figs?\.|Figures?|Notes?) \d+(?:(?:, | and | to |–|-)\d+)*/g, // a reference to a table, a figure or a supplementary note
 ];
 /** Words that the handoff bans in the text (§1.2, §1.7). */
 const BANNED: [RegExp, string][] = [

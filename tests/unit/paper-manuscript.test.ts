@@ -146,6 +146,10 @@ describe("checkManuscript: numbers", () => {
   it("does not take code spans, URLs, DOIs, citation keys, T1 and T2, or table numbers for numbers", () => {
     expect(kinds(p("See `rowKind = 'x1'`, https://example.org/2024, 10.5281/zenodo.123, [@src_2020], T1 with T2, Table 3, Fig. 2, CC BY 4.0, ISO 8601 and SHA-256."))).toEqual([]);
   });
+  it("does not take the number of a supplementary note or table, or a range of them, for a number", () => {
+    expect(kinds(p("See Supplementary Note 3, Supplementary Notes 1 to 11, Supplementary Table 2 and Tables 3–5."))).toEqual([]);
+    expect(kinds(p("Note that 12 rows differ, and Notes on 12 rows follow."))).toEqual(["number", "number"]);
+  });
   it("does not take an ORCID or an affiliation mark for a number", () => {
     expect(kinds("<!-- DRAFT: agent -->\nA. Author^1^, ORCID 0009-0005-4907-4144.\n")).toEqual([]);
   });
@@ -210,5 +214,17 @@ describe("the manuscript as committed", () => {
     const r = checkManuscript(fs.readFileSync(manuscript, "utf8"), readFigures(fs.readFileSync(figs, "utf8")));
     expect(r.errors).toEqual([]);
     expect(r.title?.length).toBeLessThanOrEqual(110);
+  });
+  it.runIf(fs.existsSync(manuscript) && fs.existsSync(figs))("keeps Methods under 3,000 words (the owner's decision of 2026-12-24; the detail is in the supplement)", () => {
+    const r = checkManuscript(fs.readFileSync(manuscript, "utf8"), readFigures(fs.readFileSync(figs, "utf8")));
+    const methods = r.sections.find((s) => s.name === "Methods");
+    expect(methods?.words).toBeGreaterThan(0);
+    expect(methods!.words).toBeLessThan(3000);
+  });
+  it.runIf(fs.existsSync(manuscript))("writes of T1 as a claim whose change names a dated source of its own, never an independent one", () => {
+    const md = fs.readFileSync(manuscript, "utf8").replace(/<!--[\s\S]*?-->/g, " ");
+    expect(md).toContain("a dated source of its own");
+    expect(md).not.toMatch(/\bindependent(?:ly)? (?:dated )?source/i);
+    expect(md).not.toMatch(/names a source of its own/);
   });
 });

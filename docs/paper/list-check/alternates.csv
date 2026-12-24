@@ -1,0 +1,4 @@
+claimId,label,url,why
+cmot743c60047xn02iumj4t6w,sbdb-api,https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=2%20pallas&discovery=true,"The address on the claim is JPL's Small-Body Database Lookup, a page that draws the record in the browser from this interface of the same database; fetched without a browser the page is an empty frame."
+cmot743ll004dxn02sp47m097,sbdb-api,https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=3%20juno&discovery=true,"The address on the claim is JPL's Small-Body Database Lookup, a page that draws the record in the browser from this interface of the same database; fetched without a browser the page is an empty frame."
+cmot743sh004jxn02azsjqm37,sbdb-api,https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=10%20hygiea&discovery=true,"The address on the claim is JPL's Small-Body Database Lookup, a page that draws the record in the browser from this interface of the same database; fetched without a browser the page is an empty frame."
