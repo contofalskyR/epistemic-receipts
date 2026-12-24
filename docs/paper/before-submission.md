@@ -46,4 +46,4 @@ Five pipelines above 10,000 claims stay in with a per-row status until resolved:
 
 ## Hosting (not the paper; `LATER.md` §4)
 - [ ] The hosting account is paused until 2026-12-26 and does not resume by itself: owner checks the dashboard that day and deploys `main` first (it has no SCOTUS cron).
-- [ ] Changes to stay inside the Hobby limits: prepared on the local branch `vercel/hobby-limits` (from `main`; not pushed, no PR, nothing deployed; `decisions.md` 2.9). Owner reviews and decides when the account is back.
+- [ ] Changes to stay inside the Hobby limits: prepared on the local branch `vercel/hobby-limits` (`0abc900`, from `main`; not pushed, no PR, nothing deployed; `decisions.md` 2.9; two of the seven changes differ from the list, see `LATER.md` §4). Owner reviews and decides when the account is back.

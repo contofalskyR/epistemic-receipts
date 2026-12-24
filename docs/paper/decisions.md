@@ -169,10 +169,20 @@ wording; see answer 2 above.
 
 ### 2.9 The branch `vercel/hobby-limits` (agent)
 
-Made from `origin/main`, committed locally, **not pushed, no PR, nothing deployed**. Reason for not pushing: the
-owner's standing note for site work says pushing site branches is his, and his answer said "for my review, no
-deployment". The report asks whether to push it. What is on the branch and what was checked is in the branch's
-own file `docs/VERCEL-HOBBY-LIMITS.md`.
+Made from `origin/main`, committed locally as `0abc900`, **not pushed, no PR, nothing deployed**. Reason for not
+pushing: the owner's standing note for site work says pushing site branches is his, and his answer said "for my
+review, no deployment". The report asks whether to push it. What is on the branch and what was checked is in
+the branch's own file `docs/VERCEL-HOBBY-LIMITS.md`; `LATER.md` §4 has the summary.
+
+Two of the seven changes are not as `LATER.md` §4 listed them, both decided by the agent on what was measured:
+
+| Change | As listed | On the branch | Why |
+|---|---|---|---|
+| 2 | `/settling-curve` as a cached page | The page stays rendered per request; a `?t=` request no longer loads or ships the curated list | Built as a cached page it had the phase 6 navigation bug (the nav link went back to the deep link), lost the share card of `?t=` URLs and had no grid in its HTML |
+| 5 | 30 days on claim and receipt pages | The 30 days are declared, and the pages live one day | The root layout's corpus count caps every route; lifting the cap changes how stale the public count may be, which is the owner's choice |
+
+Changes 3, 4, 6 and 7 are as listed. Change 1 is a dashboard checklist. Nothing outside the seven was changed;
+what else stays expensive is listed in the branch's file for the owner to decide.
 
 ## 3. Open items that are the owner's (carried)
 

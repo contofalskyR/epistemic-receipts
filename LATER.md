@@ -194,6 +194,24 @@ every request, 1,000,000 invocations a month is the ceiling whatever is cached, 
 the public claim and receipt pages out of the middleware matcher (they need no gate while `SITE_PASSWORD` is
 unset; in private mode they would bypass it) or to serve those pages from another host.
 
+**What preparing the changes showed (2026-12-23).** Changes 2 to 7 are on the local branch `vercel/hobby-limits`
+(`0abc900`, from `main`; not pushed, no PR, nothing deployed); its file `docs/VERCEL-HOBBY-LIMITS.md` has the
+measurements. Three points correct the table above:
+
+- **Change 2 as written brings back the phase 6 navigation bug.** Built as a cached page, `/settling-curve`
+  sent the nav link back to the deep link's `?t=` (measured in a headless browser), lost the share card of
+  `?t=` URLs and had no grid in its HTML. The branch keeps the page per request and stops a `?t=` request from
+  loading and shipping the curated list instead: about 3.7 MB a response before, 27,529 bytes now.
+- **Change 5 does not give claim pages 30 days.** The root layout's corpus count is on every route and the
+  shortest lifetime wins, so a claim page lives one day (measured: `s-maxage=86400`), where it lived one hour.
+  The two ways to a real 30 days are in the branch's file; neither is applied.
+- **The allowance above leaves out Fast Origin Transfer: 10 GB a month** of data between the CDN and
+  functions, the bodies of function responses included. That is about 2,700 responses of 3.7 MB.
+
+Still expensive after the branch, not changed: a vote page with its member rows is 436 kB, and there are about
+113,000; member pages (206 kB) are rendered per request because they read `?page=`; one view of a claim page in
+a browser sends 28 requests besides static files, 24 of them prefetches of navigation links.
+
 ## 5. Review findings, 2026-10-01 (not yet scheduled)
 
 Found by the read-only review of front door phases 4–5 (2026-09-30/10-01) and not fixed by phase 6. Pre-existing
