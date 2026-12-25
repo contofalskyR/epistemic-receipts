@@ -447,3 +447,50 @@ this file as it reads now. Kept here as the record of what he read:
 
 The last detail line states something that the agent did not inspect (the file at Zenodo was not
 opened, and no request was made to Zenodo). It stays on the owner's word ("keep", 2026-12-25).
+
+### The entry reworded (2026-12-25, after pull request #48 was merged)
+
+The draft above is the entry as pull request #48 put it on `main`. Two of its sentences were
+reworded the same day, on the owner's word (item 7 of the page of decisions of Build 6b; his
+answer: push the reworded entry "to the paper branch", because #48 was merged by then). `main`
+carries the first wording until the paper pull request is merged.
+
+- **In the description.** It said: "The former texts were not kept: not in the record's metadata,
+  not in a backup." The batch kept no copy of them, and that is what the sentence was meant to
+  say; but copies made before the batch exist, backups among them, so "not in a backup" read as
+  more than is true. It now says: "The correction kept no copy of the former texts: not in the
+  record's metadata and not in a table of its own."
+- **The last detail line** named version 1.0.0 at Zenodo only. It now also names the backups of
+  the database server made before the correction, and the working files of this repository, which
+  "quote passages of at least 290 of them".
+- **The backups** were not looked at: the agent has no access to the server's files. `STATUS.md`
+  records one dump of the whole database on the server as of 2026-10-01, taken before the claims
+  were corrected; which backups exist today is the owner's knowledge. Like the line on Zenodo,
+  this part of the line stands on his word.
+- **The 290** are counted by `scan-former-texts.py` in this folder. It reads the texts of an
+  export made before the batch and of one made after it, takes from each former text the first
+  passage of 80 plain characters that the new text does not hold (209,750 of the 218,771 claims
+  have one), and looks for these passages in every version of every file that the branches and
+  tags of the public repository reach. It prints paths and counts, and no text. A text that is
+  quoted with a shorter passage, or in another spelling, is not found: hence "at least".
+
+  ```sh
+  python scripts/paper/corrections/scan-former-texts.py ~/er-export/release-2026-12-24 ~/er-export/release-2026-12-25b
+  ```
+
+  Run on 2026-12-25 (19:42 to 19:53 UTC; 6,831 files and versions of files, 5.06 GB): 214 of them
+  hold a passage, of 290 distinct claims. In the files of `main` as they are now: 211 claims in 9
+  files, all older than the paper: `scripts/citation-mismatches-signal.csv` (75),
+  `findings/b15-error-audit/worksheet-openalex-baseline.md` (66) and
+  `worksheet-openalex-enrichment.md` (1), `docs/archive/fable-cover-prompt.md` (38),
+  `tests/search-eval/bootstrap-review.json` (28), three scripts of `scripts/enrichments/` and
+  `scripts/seed-medicine-trajectories.ts` (1 each). In the files of the paper branch as they are
+  now, 245 claims in 13 files: those nine, the outputs of the two earlier dry runs in `out/`
+  (`2026-12-axis-restamp` 33, `2026-12-undated-axis` 1) and two files of
+  `docs/paper/enrichment-check/` (1 each). In earlier versions only: the annotation sample before
+  its texts were brought to the release (45), and one example in earlier versions of four other
+  files. The dry run of this batch prints no former text and is not among them.
+- Nothing was taken out of the repository for this: removing a passage from a file leaves it in
+  the file's earlier versions, and rewriting those would break the links of the corrections page
+  to the commits it names (`LATER.md` §6). Leaving the repository as it is was the agent's
+  recommendation in item 8 of the same page; the owner has not answered that part yet.
