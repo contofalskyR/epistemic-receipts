@@ -20,17 +20,20 @@ cites it through the dataset's reference. The working documents below are not up
 
 ## Since the review packet (Build 6b): the manuscript is a LaTeX text
 
-On 2026-12-25 the owner made LaTeX the source of truth. The prose is his in `docs/paper/latex/manuscript.tex`
-(Springer Nature's class `sn-jnl`), every number of it is a macro of `numbers.tex`, and the agent edits
-`numbers.tex`, `references.bib` and the figure files only. The two copies `manuscript.pdf` and `manuscript.docx`
-of this folder are renderings of `docs/paper/manuscript.md` as it stood at the handover. Once he has edited the
-LaTeX text they are no longer the manuscript: what is uploaded then is the PDF compiled from the LaTeX files in
-the first round, and the LaTeX files at revision (the journal takes Word or TeX).
+On 2026-12-25 the owner made LaTeX the source of truth, and the same evening his own Overleaf project
+(`../decisions.md` §1g, §1h). The prose is his there, in the standard `article` class with a preamble he
+gave; he writes Background & Summary himself and pastes the other sections in from
+`docs/paper/latex/manuscript.tex`, which holds them as the agent drafted them. Every number is a macro of
+`numbers.tex`, and the agent edits `numbers.tex`, `references.bib` and the figure files only, when he sends
+them back. The two copies `manuscript.pdf` and `manuscript.docx`
+of this folder are renderings of `docs/paper/manuscript.md` as it stood at the handover. They are no longer the
+manuscript: what is uploaded is the PDF compiled from his project in the first round, and its LaTeX files at
+revision (the journal takes Word or TeX).
 
 Not done yet, and to be done before anything is uploaded (`../before-submission.md`, The review packet):
 `scripts/paper/submission-package.ts` does not copy the LaTeX files or a PDF compiled from them; the consistency
-pass reads `manuscript.md` and not the `.tex`; the journal's class is not in the repository, and the files were
-compiled with a stand-in class only (`../decisions.md` 2.94).
+pass reads `manuscript.md` and not his text, which the agent sees only when he sends it back; and the files
+were compiled here with another engine than pdfLaTeX (`../decisions.md` 2.105, 2.106).
 
 The packet the owner reviews is in `../review/`, with a copy on his Desktop: `scripts/paper/review-packet.sh`
 writes it.

@@ -308,7 +308,7 @@ describe("docs/paper/review as committed", () => {
     expect(sheet).toContain("<formula1>\"" + SUPPORT.join(",") + "\"</formula1>");
     expect(readWorkbook(book).map((s) => s.name)).toEqual(["Items", "Guidelines"]);
   });
-  it("manuscript-latex.zip holds docs/paper/latex and the figures its text includes, and says whether the class is among them", () => {
+  it("manuscript-latex.zip holds docs/paper/latex and the figures its text includes, and no file of a class", () => {
     const z = unzip(fs.readFileSync(dir + "/manuscript-latex.zip"));
     for (const f of ["manuscript.tex", "numbers.tex", "references.bib"]) expect(z.get(f)?.equals(fs.readFileSync("docs/paper/latex/" + f)), f).toBe(true);
     const readme = z.get("README.txt")!.toString("utf8");
@@ -316,7 +316,10 @@ describe("docs/paper/review as committed", () => {
     const figures = [...z.keys()].filter((n) => n.startsWith("figures/"));
     expect(figures.length).toBe(4);
     for (const f of figures) expect(z.get(f)!.equals(fs.readFileSync("docs/paper/" + f)), f).toBe(true);
-    expect(readme.includes("The class is NOT among them")).toBe(!z.has("sn-jnl.cls"));
+    // The standard article class needs no file beside the text: the zip is these eight files and nothing else.
+    expect([...z.keys()].sort()).toEqual(["README.txt", ...figures, "manuscript.tex", "numbers.tex", "references.bib"].sort());
+    expect(readme).toContain("\nFiles of this folder: manuscript.tex, numbers.tex, references.bib, README.txt, " + [...figures].sort().join(", ") + ".\n");
+    expect(readme).not.toMatch(/sn-jnl|\.bst/);
   });
   it("the page of decisions is a numbered list in which every choice has a recommendation or says how to answer", () => {
     const items = read(dir + "/choices.md").split("\n").filter((l) => /^\d+\. /.test(l));

@@ -12,12 +12,12 @@
  *   npx tsx scripts/paper/review-packet.ts latex <dir> [--rewrite-prose]
  *       The LaTeX folder: numbers.tex, references.bib (as BibTeX reads it) and README.txt are written each time.
  *       manuscript.tex and conversion.json are written only if the folder has no manuscript.tex, or with
- *       --rewrite-prose. Once the owner has the file its prose is his (docs/paper/decisions.md §1g): the flag is
- *       not to be used after the review packet of Build 6b, and without it this command only checks that every
- *       key the file uses is one that numbers.tex defines. Needs pandoc.
- *   npx tsx scripts/paper/review-packet.ts zip <latex dir> <out.zip> [--class <dir>]
- *       The folder as a zip for Overleaf, with the figures the text includes (from docs/paper/figures). With
- *       --class, sn-jnl.cls and the .bst files of that folder go in too.
+ *       --rewrite-prose. The owner's Overleaf project is the source of truth for the prose (docs/paper/decisions.md
+ *       §1h); manuscript.tex here is the file he took the sections from, written for the last time on 2026-12-25
+ *       at his word, for the article class. Without the flag this command only checks that every key the file
+ *       uses is one that numbers.tex defines. Needs pandoc.
+ *   npx tsx scripts/paper/review-packet.ts zip <latex dir> <out.zip>
+ *       The folder as a zip for Overleaf, with the figures the text includes (from docs/paper/figures).
  *   npx tsx scripts/paper/review-packet.ts record <out.json> <file>...   name, size and checksum of each file
  *
  * No network, no database.
@@ -27,7 +27,7 @@ import { createHash } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 import { readCsv } from "./annotation-lib";
-import { authorOf, backMatter, bibForLatex, captionTables, crossReferences, definitionsOf, figureGroups, figuresForLatex, keysUsed, latexDocument, markNumbers, numbersTex, placeMacros, referencesForLatex, splitFront, tidyLatex, todoMarkers, summaryOfUses, type Tie } from "./latex-lib";
+import { asciiLatex, authorOf, bibForLatex, captionTables, commandsOutside, crossReferences, definitionsOf, figureGroups, figuresForLatex, keysUsed, latexDocument, markNumbers, numbersTex, placeMacros, referencesForLatex, splitFront, tidyLatex, todoMarkers, summaryOfUses, unnumberedSections, type Tie } from "./latex-lib";
 import { parseBib } from "./references-lib";
 import { BIB, boldMarkers, holdSuggestions, layTables, picture, stripComments } from "./render-lib";
 import { ITEM_COLUMNS, annotationSheets, figure2ForReview, referencesToCheck, type CheckRow } from "./review-lib";
@@ -61,35 +61,47 @@ function comments(docx: string, prepared: string) {
 }
 
 function pandoc(markdown: string): string {
-  return execFileSync("pandoc", ["--from", "markdown+autolink_bare_uris", "--to", "latex", "--natbib", "--shift-heading-level-by=-1", "--wrap=none", "--syntax-highlighting=idiomatic", "--lua-filter", "scripts/paper/render-filter.lua"], { input: markdown, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  return execFileSync("pandoc", ["--from", "markdown+autolink_bare_uris", "--to", "latex", "--natbib", "--shift-heading-level-by=-1", "--wrap=none", "--syntax-highlighting=none", "--lua-filter", "scripts/paper/render-filter.lua"], { input: markdown, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 }
 
 const README = [
-  "The manuscript as LaTeX for the Springer Nature class (sn-jnl, option sn-nature).",
+  "The manuscript as LaTeX for the standard article class.",
   "",
-  "manuscript.tex   the text. Its prose is the author's from the day of the review packet on.",
+  "manuscript.tex   the text, section by section. Its preamble is the author's, line for line, with one line added:",
+  "                 \\input{numbers}. Nothing in the body needs a package that this preamble does not load, so a",
+  "                 section can be copied into a project that has the preamble and reads numbers.tex.",
   "numbers.tex      every number of the text: the text says \\fignum{key}, this file says what the key prints.",
   "                 Written by a script from the table of figures. Do not edit it by hand.",
   "references.bib   the reference list.",
   "figures/         the four figures, as drawn by their scripts (PNG, 600 dots per inch).",
   "",
-  "The class is not in this folder unless the list of files below names it: sn-jnl.cls and the .bst files",
-  "(sn-nature.bst among them) come with the Springer Nature LaTeX template. Two ways to get them beside these files:",
-  "  1. On Overleaf: open the template \"Springer Nature LaTeX Template\" as a new project, upload the files of this",
-  "     folder into it (figures as a folder), and set manuscript.tex as the main document (Menu, Main document).",
-  "  2. Download the template from Springer Nature, and copy sn-jnl.cls and its .bst files into this folder.",
-  "Compile with pdfLaTeX.",
+  "On Overleaf: upload numbers.tex, references.bib and the folder figures/ to the project, add the line",
+  "\\input{numbers} to its preamble, and copy the sections out of manuscript.tex. A comment line of equal signs",
+  "stands above each section. Compile with pdfLaTeX. manuscript.tex also compiles as it is.",
   "",
-  "What a script writes again, and what it never touches: numbers.tex, references.bib and the figure files are",
-  "written again whenever a figure of the release or a reference changes; manuscript.tex is not.",
-  "A figure is printed no higher than \\erfigheight (set in the first lines of manuscript.tex), so that it and its",
-  "legend stand on one page; lower it if a legend runs off the page under the journal's class.",
-  "The kinds of entry in references.bib are article, inproceedings, unpublished, dataset, report and online. A",
-  "style that does not know one of the last three prints the entry as it prints the kind misc, and BibTeX says so",
-  "in a warning: read those entries in the compiled list.",
+  "The author's Overleaf project is the source of truth for the prose. The scripts of the repository write",
+  "numbers.tex, references.bib and the figure files again when a figure of the release or a reference changes, and",
+  "they do not write manuscript.tex again.",
   "",
-  "Notes in the margin: [ROBERT WRITES] yellow, [PENDING] blue, [UNVERIFIED] orange. Delete a \\todo when it is done.",
-  "A line \"% DRAFT: agent\" above a paragraph says that the paragraph was drafted by the assistant.",
+  "Tables are table floats with a tabular: each cell starts with \\raggedright or \\raggedleft and each row ends",
+  "with \\tabularnewline, because the preamble loads no package for other columns. A table too long for a page is",
+  "set in parts, the later ones under a line such as \"Table 4 (continued)\". The two examples of code are verbatim",
+  "blocks; a straight quotation mark in them prints as a curly one unless the preamble loads the package upquote.",
+  "A figure is printed no higher than half the height of the text, so that it and its legend stand on one page.",
+  "",
+  "The reference list as the style unsrtnat prints it:",
+  "- The kinds of entry in references.bib are article, inproceedings, unpublished, dataset, report and online. The",
+  "  style does not know the last three and prints such an entry as it prints the kind misc: authors, title, year,",
+  "  address and note, without the publisher, the version or the day the address was read. BibTeX warns of each.",
+  "- An article or a paper of a conference prints its DOI and then the same DOI once more as an address.",
+  "- A preprint (kind unpublished) prints without the name of its archive, and BibTeX warns that it has no note.",
+  "- A reference that the check could not confirm prints its note, \"[UNVERIFIED --- Robert to check] ...\", in the",
+  "  list until the note is taken out of references.bib.",
+  "",
+  "Notes: [ROBERT WRITES] yellow, [PENDING] blue, [UNVERIFIED] orange. A note of a few words stands in the margin; a",
+  "longer one stands under its paragraph, because margins of one inch leave a note 18 mm, and todonotes warns of",
+  "that width when it is loaded. Delete a \\todo when it is done. A line \"% DRAFT: agent\" above a paragraph says",
+  "that the paragraph was drafted by the assistant.",
   "Dates written in words and years standing alone are plain text; every other number is a \\fignum, the version",
   "numbers of the dataset and the dates written as 2026-12-25 among them.",
   "",
@@ -123,8 +135,13 @@ function convert(md: string, groups: ReturnType<typeof figureGroups>, made: stri
   if (notes !== markers || notes !== refs.notes + figs.notes + todo.notes) throw new Error(String(markers) + " markers in the manuscript, " + String(notes) + " notes in the LaTeX (" + String(todo.notes) + " in the text and the tables, " + String(figs.notes) + " in legends, " + String(refs.notes) + " in the reference list)");
   const tabled = captionTables(pieces.body);
   const figures = [...pieces.body.matchAll(/\\includegraphics\[[^\]]*\]\{(figures\/[^}]+)\}/g)].map((m) => m[1]);
-  const body = backMatter(crossReferences(tabled.text, tabled.tables, figures.length));
-  const tex = latexDocument({ ...pieces, body, author, made });
+  const body = unnumberedSections(crossReferences(tabled.text, tabled.tables, figures.length));
+  const tex = asciiLatex(latexDocument({ ...pieces, body, author, made }));
+  // Nothing in the text may need a line that the author's preamble does not have.
+  const foreign = commandsOutside(tex.slice(tex.indexOf("\\begin{document}")));
+  if (foreign.length) throw new Error("manuscript.tex would use command(s) that neither LaTeX nor the author's preamble defines: " + foreign.map((c) => "\\" + c).join(", "));
+  const environments = [...new Set([...tex.matchAll(/\\begin\{([^}]+)\}/g)].map((m) => m[1]))].filter((e) => !["document", "abstract", "table", "tabular", "figure", "itemize", "enumerate", "verbatim", "quote"].includes(e));
+  if (environments.length) throw new Error("manuscript.tex would use environment(s) that the author's preamble does not have: " + environments.join(", "));
   if (/[\x01-\x08]/.test(tex) || /<!--|-->/.test(tex)) throw new Error("manuscript.tex would carry a mark of the conversion or an HTML comment");
   if (count(/^% (?:DRAFT: agent|OK: RC)$/gm, tex) !== status - count(/^\x60\x60\x60\{=latex\}\n% /gm, front.abstract) - front.authorLines.filter((l) => /^% /.test(l)).length) console.log("note: not every DRAFT marker of the manuscript stands in manuscript.tex as a comment; look at both");
   return { tex, marked, notes, tables: tabled.tables, figures, status };
@@ -178,10 +195,10 @@ function latex(dir: string, rewrite: boolean) {
   }, null, 1) + "\n");
   console.log(target + ": written");
   for (const l of summaryOfUses(uses, c.marked.left)) console.log("  " + l);
-  console.log("  " + String(c.notes) + " \\todo notes, " + String(c.tables) + " tables with a caption, " + String(c.figures.length) + " figures, " + String(count(/\\cite\{/g, c.tex)) + " \\cite commands, " + String(c.status) + " DRAFT or OK comments; numbers.tex defines " + String(defined) + " keys");
+  console.log("  " + String(c.notes) + " \\todo notes, " + String(c.tables) + " tables with a caption, " + String(c.figures.length) + " figures, " + String(count(/\\citep\{/g, c.tex)) + " \\citep commands, " + String(c.status) + " DRAFT or OK comments; numbers.tex defines " + String(defined) + " keys");
 }
 
-function pack(dir: string, out: string, classDir: string | null) {
+function pack(dir: string, out: string) {
   const entries: ZipEntry[] = [];
   const add = (name: string, file: string) => entries.push({ name, data: fs.readFileSync(file) });
   const tex = read(dir + "/manuscript.tex");
@@ -190,15 +207,10 @@ function pack(dir: string, out: string, classDir: string | null) {
   const figures = [...new Set([...tex.matchAll(/\\includegraphics(?:\[[^\]]*\])?\{(figures\/[^}]+)\}/g)].map((m) => m[1]))].sort();
   if (!figures.length) throw new Error(dir + "/manuscript.tex includes no figure");
   for (const f of figures) add(f, P + "/" + f);
-  const classFiles = classDir && fs.existsSync(classDir + "/sn-jnl.cls") ? fs.readdirSync(classDir).filter((x) => x === "sn-jnl.cls" || /\.bst$/.test(x)).sort() : [];
-  for (const f of classFiles) {
-    if (/stand-?in/i.test(read(classDir + "/" + f).slice(0, 800))) throw new Error(classDir + "/" + f + " is the stand-in of the compile test, not the class: it does not go into the zip");
-    add(f, classDir + "/" + f);
-  }
-  const list = "\nFiles of this folder: " + entries.map((e) => e.name).join(", ") + ".\n" + (classFiles.length ? "" : "The class is NOT among them: add sn-jnl.cls and the .bst files as said above.\n");
+  const list = "\nFiles of this folder: " + entries.map((e) => e.name).join(", ") + ".\n";
   entries[3] = { name: "README.txt", data: Buffer.from(read(dir + "/README.txt") + list, "utf8") };
   fs.writeFileSync(out, zip(entries));
-  console.log(out + ": " + String(entries.length) + " files" + (classFiles.length ? ", the class among them (" + classFiles.join(", ") + ")" : "; the class is not among them (README.txt says how to add it)"));
+  console.log(out + ": " + String(entries.length) + " files");
 }
 
 function record(out: string, files: string[]) {
@@ -210,7 +222,7 @@ function record(out: string, files: string[]) {
 
 function main() {
   const [cmd, ...rest] = process.argv.slice(2);
-  const flag = (name: string) => rest.includes(name), args = rest.filter((a, i) => !a.startsWith("--") && rest[i - 1] !== "--class");
+  const flag = (name: string) => rest.includes(name), args = rest.filter((a) => !a.startsWith("--"));
   if (cmd === "annotation" && args[0]) annotation(args[0]);
   else if (cmd === "comments" && args[0] && args[1]) comments(args[0], args[1]);
   else if (cmd === "figure2" && args[0]) fs.writeFileSync(args[0], figure2ForReview(read(P + "/figure2-candidates.md")));
@@ -218,9 +230,9 @@ function main() {
     const check = readCsv(P + "/references-check.csv", ["key", "reason", "fetchedOn", "identifier", "answer", "verified"]) as unknown as CheckRow[];
     fs.writeFileSync(args[0], referencesToCheck(parseBib(read(BIB)), check, read(P + "/manuscript.md")));
   } else if (cmd === "latex" && args[0]) latex(args[0], flag("--rewrite-prose"));
-  else if (cmd === "zip" && args[0] && args[1]) pack(args[0], args[1], flag("--class") ? rest[rest.indexOf("--class") + 1] : null);
+  else if (cmd === "zip" && args[0] && args[1] && !flag("--class")) pack(args[0], args[1]);
   else if (cmd === "record" && args.length > 1) record(args[0], args.slice(1));
-  else throw new Error("usage: review-packet.ts annotation <out.xlsx> | comments <docx> <prepared text> | figure2 <out.md> | references <out.md> | latex <dir> [--rewrite-prose] | zip <latex dir> <out.zip> [--class <dir>] | record <out.json> <file>...");
+  else throw new Error("usage: review-packet.ts annotation <out.xlsx> | comments <docx> <prepared text> | figure2 <out.md> | references <out.md> | latex <dir> [--rewrite-prose] | zip <latex dir> <out.zip> | record <out.json> <file>...");
 }
 
 try {

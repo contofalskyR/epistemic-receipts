@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# review-packet.sh — the packet the owner reviews (docs/paper/decisions.md §1f and §1g).
+# review-packet.sh — the packet the owner reviews (docs/paper/decisions.md §1f, §1g and §1h).
 #
 #   scripts/paper/review-packet.sh [--to <folder>]
 #
@@ -22,10 +22,11 @@
 # Run scripts/paper/build-manuscript.sh first: this script takes the supplement and the citation style from it,
 # and stops if a rendered file is older than its sources.
 #
-# docs/paper/latex/manuscript.tex is not written by this script. "review-packet.ts latex docs/paper/latex" wrote it
-# once from manuscript.md; from the day of the packet its prose is the author's. This script calls the same
-# command, which then writes numbers.tex and references.bib again and checks that every key the text uses is
-# defined.
+# docs/paper/latex/manuscript.tex is not written by this script. "review-packet.ts latex docs/paper/latex
+# --rewrite-prose" wrote it from manuscript.md, for the last time on 2026-12-25 and for the article class; the
+# prose is the author's, in his Overleaf project (docs/paper/decisions.md §1h). This script calls the same command
+# without the flag, which then writes numbers.tex and references.bib again and checks that every key the text
+# uses is defined.
 #
 # Needs pandoc, tectonic and node. No database, no Zenodo. No network, unless Tectonic lacks a TeX file in its
 # cache: then it fetches that file from its own bundle, as in build-manuscript.sh.

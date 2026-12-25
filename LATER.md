@@ -585,7 +585,12 @@ of its own, with its own yes. The owner's answers of 2026-12-25 are marked.
 - **Copies elsewhere.** Version 1.0.0 at Zenodo is a dump of the whole database published on 2026-09-30, after
   these claims were imported; it was not inspected. The export folders `~/er-export/release-2026-12-24` and
   `-25` hold the former texts (the export made after the write is in a folder of its own and does not). So do
-  the server's backups. In the table's files, autovacuum ran 4 minutes after the write; a vacuum frees the space
+  the server's backups. **Later on 2026-12-25** (`docs/paper/decisions.md` 2.101, 2.102): `release-2026-12-25`
+  was deleted on the owner's word; `release-2026-12-24` is kept; and a third folder holds all 218,771 former
+  texts, the rehearsal export `~/er-export/rehearsal-2026-10-24`, which the lines above did not name. The cache
+  of the enrichment check, `~/er-export/enrichment-check/`, holds passages of 35 of the claims in 54 files (the
+  items of the check, and records fetched from Crossref, PubMed and publishers' pages). All of these are on his
+  machine only. In the table's files, autovacuum ran 4 minutes after the write; a vacuum frees the space
   of superseded row versions for reuse and does not overwrite it, so pieces can remain until that space is used
   again. The sample folder of Build 6a (`~/er-export/corrections-2026-12-openalex-title/`: a PDF with 50 present
   texts and 140 answers of OpenAlex) was deleted on the owner's word on 2026-12-25. In the
@@ -608,5 +613,11 @@ of its own, with its own yes. The owner's answers of 2026-12-25 are marked.
   and this file. In all, 80 claims in the history of the paper branch. The branch is pushed and the repository
   is public; taking a text out of the history means rewriting it, which the links of the corrections page to two
   of its commits do not survive (`docs/paper/tag-plan.md`). The owner's call.
+  **Counted a third time on 2026-12-25, over everything the public repository serves**
+  (`scripts/paper/corrections/scan-former-texts.py`; `docs/paper/decisions.md` 2.100): every file and every
+  version of a file that the remote branches and the tags reach, 6,831 in all. 214 of them hold a passage, of
+  290 distinct claims: 211 claims in the nine files of `main` named above as they are now, 245 in 13 files of
+  the paper branch as it is now. The corrections entry of the batch says "at least 290" since that day
+  (`docs/paper/decisions.md` 2.99). Still nothing was taken out.
 - **One claim text with an email address is left** after the write: `mesh_v1`, `cmph7j4640ak9pl1xzpq4c5xq`. The
   other 133 of the 134 go with the batch.

@@ -3,7 +3,9 @@
  * of numbers.tex, the row a number of the text is tied to, the notes for the author's markers, figures, tables,
  * cross-references, and the reference list as BibTeX reads it. The last group reads docs/paper/latex as committed:
  * every key the text uses is defined, numbers.tex and references.bib are what the scripts write from their sources
- * today, and every figure and reference the text names exists. Those hold whatever the author changes in the prose.
+ * today, and every figure and reference the text names exists; and, since the owner's Overleaf project became the
+ * source of truth for the prose (2026-12-25), that manuscript.tex is the file the script wrote for the article class:
+ * his preamble line for line, ASCII, and nothing in the body that his preamble does not define.
  *
  * The small figures table and the texts are made up for the tests. No test calls pandoc or a TeX engine. To drop
  * this file together with the LaTeX output, delete it with scripts/paper/latex-lib.ts, the commands latex and zip of
@@ -12,8 +14,8 @@
 import * as fs from "fs";
 import { describe, expect, it } from "vitest";
 import {
-  authorOf, backMatter, bibForLatex, captionTables, crossReferences, definitionsOf, expandMacros, figureGroups, figuresForLatex, keyPart, keysUsed,
-  latexDocument, markNumbers, numbersTex, placeMacros, referencesForLatex, splitFront, tex, tidyLatex, todoMarkers, summaryOfUses, wordsOf, type Tie,
+  MARGIN_NOTE_MAX, PREAMBLE, asciiLatex, authorOf, bibForLatex, captionTables, commandsOutside, crossReferences, definitionsOf, expandMacros, figureGroups, figuresForLatex, keyPart, keysUsed,
+  latexDocument, markNumbers, numbersTex, placeMacros, referencesForLatex, splitFront, tex, tidyLatex, todoMarkers, summaryOfUses, unnumberedSections, wordsOf, type Tie,
 } from "../../scripts/paper/latex-lib";
 import { maskNotNumbers, numbers, stripNotNumbers, visible } from "../../scripts/paper/manuscript-lib";
 import { parseBib } from "../../scripts/paper/references-lib";
@@ -207,13 +209,25 @@ describe("tex, todoMarkers", () => {
     expect(tex("50 % of R&D_x #1")).toBe("50 \\% of R\\&D\\_x \\#1");
     expect(tex("see " + TICK + "docs/paper/a_b.csv" + TICK)).toBe("see \\texttt{docs/\\allowbreak{}paper/\\allowbreak{}a\\_\\allowbreak{}b.\\allowbreak{}csv}");
   });
-  it("turns a marker in running text into a short tag and a note in the margin, with the wording suggested", () => {
-    const t = todoMarkers("A sentence. **[ROBERT WRITES: the closing sentence]**\x02One that says what is left.\x02 More text, and **[PENDING: version DOI]**.\n");
+  it("turns a marker in running text into a short tag and a note: in the margin if the note is short, under its paragraph if it is long", () => {
+    const t = todoMarkers("A sentence. **[ROBERT WRITES: the closing sentence of the paragraph on what the release leaves out]**\x02One that says what is left.\x02 More text, and **[PENDING: version DOI]**.\n");
     expect(t.notes).toBe(2);
-    expect(t.text).toContain(TICK + "\\textbf{{[}ROBERT WRITES{]}}" + TICK + "{=latex}" + TICK + "\\todo[color=yellow!45]{\\textbf{ROBERT WRITES:} the closing sentence \\emph{Suggested:} One that says what is left.}" + TICK + "{=latex}");
-    expect(t.text).toContain(TICK + "\\todo[color=cyan!25]{\\textbf{PENDING:} version DOI}" + TICK + "{=latex}");
+    // Short: in the margin, in small type, the kind not bold.
+    expect(t.text).toContain("and " + TICK + "\\textbf{{[}PENDING{]}}" + TICK + "{=latex}" + TICK + "\\todo[color=cyan!25,size=\\scriptsize]{PENDING: version DOI}" + TICK + "{=latex}.");
+    // Long: the tag stays in the sentence, the note follows the paragraph with the wording suggested.
+    expect(t.text).toContain("A sentence. " + TICK + "\\textbf{{[}ROBERT WRITES{]}}" + TICK + "{=latex} More text");
+    expect(t.text).toContain("\\medskip\n\\todo[inline,color=yellow!45]{\\textbf{ROBERT WRITES:} the closing sentence of the paragraph on what the release leaves out \\emph{Suggested:} One that says what is left. (in the paragraph above)}");
+    expect(t.text.indexOf("\\todo[inline")).toBeGreaterThan(t.text.indexOf("version DOI"));
     expect(t.text).not.toContain("\x02");
     expect(t.text).not.toContain("**[");
+  });
+  it("takes the limit as the longest note that stands in the margin, and says of a long note in a list that it belongs to the list", () => {
+    const marker = (n: number) => "Text **[PENDING: " + "x".repeat(n - 2) + "]**\n";
+    expect(todoMarkers(marker(MARGIN_NOTE_MAX)).text).toContain("\\todo[color=cyan!25,size=\\scriptsize]{PENDING: x");
+    expect(todoMarkers(marker(MARGIN_NOTE_MAX + 1)).text).toContain("\\todo[inline,color=cyan!25]{\\textbf{PENDING:} x");
+    const list = todoMarkers("- one item **[ROBERT WRITES: " + "y".repeat(80) + "]**\n- another item\n");
+    expect(list.text).toContain("- another item\n\n");
+    expect(list.text).toContain(" (in the list above)}");
   });
   it("sets the note of a marker in a table, or in the caption of one, under it as an inline note", () => {
     const table = todoMarkers("| a | b |\n|---|---|\n| 1 | **[PENDING: annotation]** |\n");
@@ -242,7 +256,11 @@ describe("figuresForLatex, referencesForLatex", () => {
     const out = figuresForLatex(legends("**Figure 2. Examples.** Three claims. Drawn by " + TICK + "scripts/paper/figures/fig2_examples.py" + TICK + "."), pic);
     expect(out.notes).toBe(0);
     expect(out.text).not.toContain("## Figure legends");
-    expect(out.text).toContain("\\begin{figure}[p]\n\\centering\n\\figwidth{88.0mm}\\includegraphics[width=\\erfigwidth,height=\\erfigheight,keepaspectratio]{figures/fig1-structure.png}\n\\caption{%");
+    expect(out.text).toContain("\\begin{figure}[p]\n\\centering\n\\includegraphics[width=88.0mm,height=0.5\\textheight,keepaspectratio]{figures/fig1-structure.png}\n\\caption{%");
+    // A picture drawn wider than the text is set at the width of the line.
+    const wide = figuresForLatex(legends("**Figure 2. Examples.** Three claims. Drawn by " + TICK + "scripts/paper/figures/fig2_examples.py" + TICK + "."), (stem) => ({ file: "figures/" + stem + ".png", widthMm: 183 }));
+    expect(wide.text).toContain("\\includegraphics[width=\\linewidth,height=0.5\\textheight,keepaspectratio]{figures/fig2-examples.png}");
+    expect(wide.text).not.toMatch(/figwidth|erfigheight/);
     expect(out.text).toContain("**The files.** Boxes and arrows.");
     expect(out.text).toContain("}\\label{fig:1}\n\\end{figure}");
     expect(out.text).toContain("{figures/fig2-examples.png}");
@@ -284,57 +302,107 @@ describe("the front of the document", () => {
     expect(() => authorOf(["Ada Lovelace^1^", "^1^ Somewhere. x", "a third line"])).toThrow(/write the author block of manuscript.tex by hand/);
     expect(() => splitFront("## Abstract\n\nx\n")).toThrow(/does not start with a title/);
   });
-  it("writes the template's document, with the numbers read in and no address for correspondence of its own", () => {
+  it("writes the author's preamble line for line, then the input of the numbers, the title block of the article class and the abstract", () => {
     const f = splitFront(md);
-    const doc = latexDocument({ title: f.title, author: authorOf(f.authorLines), correspondence: "Corresponding author: [ROBERT WRITES]", abstract: f.abstract, body: "\\section{Methods}\n\nText.", made: "From a test." });
-    expect(doc).toContain("\\documentclass[pdflatex,sn-nature]{sn-jnl}");
-    expect(doc).toContain("\\input{numbers}");
-    expect(doc).toContain("\\title[A corpus of 1.7 million claims]{A corpus of 1.7 million claims}");
-    expect(doc).toContain("\\author*[1]{\\fnm{Ada} \\sur{Lovelace}}");
-    expect(doc).toContain("\\affil*[1]{\\orgdiv{Department of Numbers}, \\orgname{Analytical University}, \\orgaddress{\\city{London}, \\state{LDN}, \\country{UK}}}");
-    expect(doc).toContain("\\newcommand{\\erfigheight}{0.4\\textheight}");
-    expect(doc).toContain("\\usepackage[textsize=scriptsize,textwidth=24mm]{todonotes}");
-    expect(doc).toContain("\\noindent ORCID 0000-0002-1825-0097. Corresponding author: [ROBERT WRITES]");
-    expect(doc).not.toMatch(/\\email\{/);
-    expect(doc.indexOf("\\abstract{An abstract.}")).toBeLessThan(doc.indexOf("\\maketitle"));
-    expect(doc.indexOf("\\input{numbers}")).toBeLessThan(doc.indexOf("\\begin{document}"));
+    const doc = latexDocument({ title: f.title, author: authorOf(f.authorLines), correspondence: "Corresponding author: [ROBERT WRITES]", abstract: f.abstract, body: "\\section*{Methods}\n\nText.", made: "From a test." });
+    // The preamble as the owner gave it on 2026-12-25, in his order (docs/paper/decisions.md §1h).
+    expect([...PREAMBLE]).toEqual([
+      "\\documentclass[11pt,a4paper]{article}", "\\usepackage[utf8]{inputenc}", "\\usepackage[T1]{fontenc}", "\\usepackage{lmodern}", "\\usepackage[margin=1in]{geometry}",
+      "\\usepackage{setspace}", "\\onehalfspacing", "\\usepackage{graphicx}", "\\usepackage{booktabs}", "\\usepackage{siunitx}", "\\sisetup{group-separator={,}, group-minimum-digits=4}",
+      "\\usepackage[numbers,sort&compress]{natbib}", "\\bibliographystyle{unsrtnat}", "\\usepackage{lineno}", "\\linenumbers", "\\usepackage[colorlinks]{hyperref}", "\\usepackage{orcidlink}", "\\usepackage{todonotes}",
+    ]);
+    const lines = doc.split("\n"), at = lines.indexOf(PREAMBLE[0]), begin = lines.indexOf("\\begin{document}");
+    expect(lines.slice(0, at).every((l) => l.startsWith("% "))).toBe(true);
+    expect(lines.slice(at, at + PREAMBLE.length + 1)).toEqual([...PREAMBLE, "\\input{numbers}"]);
+    // Between the preamble and the document stands the title block and nothing else: no package, no definition.
+    expect(lines.slice(at + PREAMBLE.length + 1, begin).filter((l) => l !== "")).toEqual([
+      "\\title{A corpus of 1.7 million claims}", "\\author{Ada Lovelace\\,\\orcidlink{0000-0002-1825-0097}\\\\", "  {\\normalsize Department of Numbers, Analytical University, London, LDN, UK}}", "\\date{}",
+    ]);
+    expect(doc).toContain("\\maketitle\n\n\\noindent ORCID 0000-0002-1825-0097. Corresponding author: [ROBERT WRITES]\n\n\\begin{abstract}\nAn abstract.\n\\end{abstract}\n\n\\section*{Methods}");
+    expect(doc).not.toMatch(/\\email\{|sn-jnl|backmatter/);
     expect(doc.trimEnd().endsWith("\\end{document}")).toBe(true);
+    expect(/^[\x00-\x7F]*$/.test(doc)).toBe(true);
   });
 });
 
-describe("what pandoc wrote, as the class wants it", () => {
+describe("what pandoc wrote, as the article class and the author's preamble want it", () => {
   const table = (n: number, between = "") => [
     "{\\def\\LTcaptype{none} % do not increment counter", "\\begin{longtable}[]{@{}lr@{}}", "\\toprule\\noalign{}", "Domain & Claims \\\\", "\\midrule\\noalign{}", "\\endhead",
     "\\bottomrule\\noalign{}", "\\endlastfoot", "courts & 15,438 \\\\", "\\end{longtable}", "}", "", between + "\\textbf{Table " + String(n) + ".} Claims by domain.", "",
   ].join("\n");
-  it("moves the caption into the table, with a label, and repeats the head for the pages after the first", () => {
+  /** A table as pandoc writes it when the columns have widths: paragraph columns, the head in minipages. */
+  const wide = (rows: string[]) => [
+    "{\\def\\LTcaptype{none} % do not increment counter", "\\begin{longtable}[]{@{}", "  >{\\raggedright\\arraybackslash}p{(\\linewidth - 2\\tabcolsep) * \\real{0.7000}}", "  >{\\raggedleft\\arraybackslash}p{(\\linewidth - 2\\tabcolsep) * \\real{0.3000}}@{}}",
+    "\\toprule\\noalign{}", "\\begin{minipage}[b]{\\linewidth}\\raggedright", "What a row is", "\\end{minipage} & \\begin{minipage}[b]{\\linewidth}\\raggedleft", "Rows", "\\end{minipage} \\\\", "\\midrule\\noalign{}", "\\endhead",
+    "\\bottomrule\\noalign{}", "\\endlastfoot", ...rows, "\\end{longtable}", "}", "", "\\textbf{Table 1.} Files.", "",
+  ].join("\n");
+  it("makes a float of each table: the caption above it with a label, the rules of booktabs, the columns as pandoc wrote them", () => {
     const out = captionTables("Before.\n\n" + table(1) + "\nBetween.\n\n" + table(2, "% DRAFT: agent\n\n") + "\nAfter.\n");
     expect(out.tables).toBe(2);
-    expect(out.text).toContain("\\begin{longtable}[]{@{}lr@{}}\n\\caption{Claims by domain.}\\label{tab:1}\\\\\n\\toprule\\noalign{}\nDomain & Claims \\\\\n\\midrule\\noalign{}\n\\endfirsthead\n\\toprule\\noalign{}\nDomain & Claims \\\\\n\\midrule\\noalign{}\n\\endhead\n");
-    expect(out.text).toContain("\\begin{longtable}[]{@{}lr@{}}\n% DRAFT: agent\n\\caption{Claims by domain.}\\label{tab:2}\\\\");
-    expect(out.text).not.toContain("LTcaptype");
-    expect(out.text).not.toContain("\\textbf{Table");
+    expect(out.text).toContain("\\begin{table}[tbp]\n\\caption{Claims by domain.}\\label{tab:1}\n\\medskip\\footnotesize\\renewcommand{\\arraystretch}{1.2}\n\\begin{tabular}{@{}lr@{}}\n\\toprule\nDomain & Claims \\\\\n\\midrule\ncourts & 15,438 \\\\\n\\bottomrule\n\\end{tabular}\n\\end{table}\n");
+    expect(out.text).toContain("\\begin{table}[tbp]\n% DRAFT: agent\n\\caption{Claims by domain.}\\label{tab:2}\n");
+    expect(out.text).not.toMatch(/LTcaptype|longtable|\\noalign|\\endhead|\\textbf\{Table/);
   });
-  it("keeps an inline note between a table and its caption, after the table", () => {
-    const out = captionTables(table(1, "\\todo[inline,color=cyan!25]{\\textbf{PENDING:} annotation (in the table above)}\n\n"));
-    expect(out.text.indexOf("\\todo[inline")).toBeGreaterThan(out.text.indexOf("\\end{longtable}"));
+  it("writes pandoc's paragraph columns without a package: the widths with dimexpr, each cell ragged by itself, each row ended by tabularnewline", () => {
+    const out = captionTables(wide(["a claim, R\\&D & 1,690,270 \\\\", "a source &  \\\\"]));
+    expect(out.text).toContain([
+      "\\begin{tabular}{@{}p{\\dimexpr(\\linewidth-2\\tabcolsep)*7000/10000\\relax}p{\\dimexpr(\\linewidth-2\\tabcolsep)*3000/10000\\relax}@{}}", "\\toprule",
+      "\\raggedright What a row is & \\raggedleft Rows \\tabularnewline", "\\midrule",
+      "\\raggedright a claim, R\\&D & \\raggedleft 1,690,270 \\tabularnewline", "\\raggedright a source & \\raggedleft \\tabularnewline", "\\bottomrule", "\\end{tabular}",
+    ].join("\n"));
+    expect(out.text).not.toMatch(/minipage|\\real\{|arraybackslash/);
+    expect(() => captionTables(wide(["one cell only \\\\"]))).toThrow(/Table 1: a row has 1 cells for 2 columns/);
+    expect(() => captionTables(wide(["a & b \\\\"]).replace("@{}}\n\\toprule", "|@{}}\n\\toprule"))).toThrow(/columns are not in a form this script knows/);
+  });
+  it("sets a table that is too long for a page in parts, each with the head, the later ones under a line that says so", () => {
+    const rows = Array.from({ length: 40 }, (_, i) => "row " + String(i + 1) + " " + "words ".repeat(30) + "& " + String(i) + " \\\\");
+    const out = captionTables(wide(rows));
+    const floats = (out.text.match(/\\begin\{table\}\[p\]/g) ?? []).length;
+    expect(out.tables).toBe(1);
+    expect(floats).toBeGreaterThan(1);
+    expect((out.text.match(/\\caption\{Files\.\}\\label\{tab:1\}/g) ?? []).length).toBe(1);
+    expect((out.text.match(/\\noindent Table~\\ref\{tab:1\} \(continued\)\\par/g) ?? []).length).toBe(floats - 1);
+    expect((out.text.match(/\\raggedright What a row is & \\raggedleft Rows \\tabularnewline/g) ?? []).length).toBe(floats);
+    // Every row once and in its order; a short table stays in one float that may also stand in the text.
+    expect([...out.text.matchAll(/\\raggedright row (\d+) /g)].map((m) => Number(m[1]))).toEqual(rows.map((_, i) => i + 1));
+    expect(captionTables(wide(rows.slice(0, 3))).text).toContain("\\begin{table}[tbp]");
+  });
+  it("keeps the inline notes of a table and of its caption inside the float, under the table", () => {
+    const out = captionTables(table(1, "\\todo[inline,color=cyan!25]{\\textbf{PENDING:} annotation (in the table above)}\n\n") + "\n\\todo[inline,color=cyan!25]{\\textbf{PENDING:} sizes (in the caption of Table 1)}\n");
+    expect(out.text).toContain("\\end{tabular}\n\\par\\medskip\\normalsize\n\\todo[inline,color=cyan!25]{\\textbf{PENDING:} annotation (in the table above)}\n\\todo[inline,color=cyan!25]{\\textbf{PENDING:} sizes (in the caption of Table 1)}\n\\end{table}");
     expect(out.text).toContain("\\caption{Claims by domain.}\\label{tab:1}");
   });
   it("stops at a table without a caption and at tables out of order", () => {
     expect(() => captionTables(table(1).replace("\\textbf{Table 1.} Claims by domain.", "A paragraph."))).toThrow(/1 tables, and a caption .* was found for 0/);
     expect(() => captionTables(table(2))).toThrow(/Table 2 is the 1\. table/);
   });
-  it("turns Table 3 and Figure 2 into references to the labels, and leaves the tables of the supplement and numbers it does not have", () => {
+  it("turns Table 3 and Figure 2 into references to the labels, and leaves the tables of the supplement, numbers it does not have and an example of code", () => {
     expect(crossReferences("Table 1 and Figure 2 (Fig. 3); Supplementary Table 1; Table 9; Table 2.5.", 5, 4))
       .toBe("Table~\\ref{tab:1} and Figure~\\ref{fig:2} (Fig.~\\ref{fig:3}); Supplementary Table 1; Table 9; Table 2.5.");
+    expect(crossReferences("See Table 1.\n\\begin{verbatim}\n-- Table 1 of the query\n\\end{verbatim}\n", 5, 4)).toBe("See Table~\\ref{tab:1}.\n\\begin{verbatim}\n-- Table 1 of the query\n\\end{verbatim}\n");
   });
-  it("sets the sections after the reference list without a number, after the class's command for the back matter", () => {
-    const out = backMatter("\\section{Methods}\\label{methods}\n\nText.\n\n\\bibliography{references}\n\n\\section{Funding}\\label{funding}\n\nNone.\n");
-    expect(out).toBe("\\section{Methods}\\label{methods}\n\nText.\n\n\\backmatter\n\n\\bibliography{references}\n\n\\section*{Funding}\n\nNone.\n");
-    expect(() => backMatter("\\section{Methods}\n")).toThrow(/no \\bibliography/);
+  it("sets every heading without a number and without pandoc's label, with a comment line above each section", () => {
+    const out = unnumberedSections("\\section{Background \\& Summary}\\label{background-summary}\n\nText.\n\n\\subsection{From record to claim}\\label{from-record-to-claim}\n\nText.\n");
+    expect(out).toBe("% " + "=".repeat(24) + " Background & Summary " + "=".repeat(24) + "\n\\section*{Background \\& Summary}\n\nText.\n\n\\subsection*{From record to claim}\n\nText.\n");
+    expect(() => unnumberedSections("\\section{Methods}\n")).toThrow(/kept its number/);
+    expect(() => unnumberedSections("See \\hyperref[methods]{Methods}.\n")).toThrow(/refers to a heading by its label/);
   });
-  it("writes cite for citep and closes up the caption of a figure", () => {
-    expect(tidyLatex("As shown \\citep{a_b}.\n\\caption{%\n\n\\textbf{The files.} Boxes.\n\n}\\label{fig:1}\n")).toBe("As shown \\cite{a_b}.\n\\caption{\\textbf{The files.} Boxes.}\\label{fig:1}\n");
+  it("keeps citep, closes up the caption of a figure, drops the list command of pandoc's template, and sets an example of code smaller", () => {
+    expect(tidyLatex("As shown \\citep{a_b}.\n\\caption{%\n\n\\textbf{The files.} Boxes.\n\n}\\label{fig:1}\n")).toBe("As shown \\citep{a_b}.\n\\caption{\\textbf{The files.} Boxes.}\\label{fig:1}\n");
+    expect(tidyLatex("\\begin{itemize}\n\\tightlist\n\\item\n  one\n\\end{itemize}\n")).toBe("\\begin{itemize}\n\\item\n  one\n\\end{itemize}\n");
+    expect(tidyLatex("\\begin{verbatim}\nSELECT 1;\n\\end{verbatim}\n")).toBe("\\begingroup\\footnotesize\n\\begin{verbatim}\nSELECT 1;\n\\end{verbatim}\n\\endgroup\n");
+    expect(() => tidyLatex("\\begin{lstlisting}[language=SQL]\nSELECT 1;\n\\end{lstlisting}\n")).toThrow(/needs a package of its own template/);
+  });
+  it("writes the text in ASCII: a letter with an accent as LaTeX writes it, a sign as its command, and in an example of code its plain spelling", () => {
+    expect(asciiLatex("Nemzeti Jogszab\u{E1}lyt\u{E1}r, \\texttt{trajectory:\u{2026}}, 5 \u{D7} 3 \u{2265} 2, na\u{EF}ve"))
+      .toBe("Nemzeti Jogszab\\'{a}lyt\\'{a}r, \\texttt{trajectory:\\ldots{}}, 5 $\\times$ 3 $\\geq$ 2, na\\\"{\\i}ve");
+    expect(asciiLatex("\\begin{verbatim}\n# a \u{2192} b \u{2026}\n\\end{verbatim}\n")).toBe("\\begin{verbatim}\n# a -> b ...\n\\end{verbatim}\n");
+    expect(() => asciiLatex("\u{6F22}")).toThrow(/does not know how to write/);
+    expect(() => asciiLatex("\\begin{verbatim}\n\u{D7}\n\\end{verbatim}")).toThrow(/in an example of code/);
+  });
+  it("names the commands that neither LaTeX nor the author's preamble defines, and reads none in a comment or in an example of code", () => {
+    expect(commandsOutside("\\section*{A} \\fignum{A-1:1} \\todo[inline]{x} \\citep{a} \\url{b}\n% \\figwidth in a comment\n\\begin{verbatim}\n\\lstset{}\n\\end{verbatim}\n")).toEqual([]);
+    expect(commandsOutside("\\tightlist \\multirow{2}{*}{x} \\tablefontsize \\real{0.5}")).toEqual(["multirow", "real", "tablefontsize", "tightlist"]);
   });
 });
 
@@ -392,6 +460,20 @@ describe("docs/paper/latex as committed", () => {
     for (const f of figures) expect(fs.existsSync("docs/paper/" + f), f).toBe(true);
     expect(text).toContain("\\input{numbers}");
     expect(text).toContain("\\bibliography{references}");
+  });
+  it("is the file for the article class: the author's preamble line for line, ASCII, the sections in their order without numbers, and nothing his preamble does not define", () => {
+    const lines = text.split("\n"), at = lines.indexOf(PREAMBLE[0]);
+    expect(lines.slice(at, at + PREAMBLE.length + 1)).toEqual([...PREAMBLE, "\\input{numbers}"]);
+    expect(/^[\x00-\x7F]*$/.test(text)).toBe(true);
+    const body = text.slice(text.indexOf("\\begin{document}"));
+    expect(commandsOutside(body)).toEqual([]);
+    expect([...new Set([...body.matchAll(/\\begin\{([^}]+)\}/g)].map((m) => m[1]))].sort()).toEqual(["abstract", "document", "figure", "itemize", "table", "tabular", "verbatim"]);
+    expect(body).not.toMatch(/^\\(?:sub)*section\{/m);
+    expect([...body.matchAll(/^\\section\*\{(.*)\}$/gm)].map((m) => m[1])).toEqual(["Background \\& Summary", "Methods", "Data Records", "Data Overview", "Technical Validation", "Usage Notes", "Data Availability", "Code Availability", "Funding", "AI Declaration"]);
+    // The reference list stands between Code Availability and Funding, as in the manuscript.
+    expect(body.indexOf("\\bibliography{references}")).toBeGreaterThan(body.indexOf("\\section*{Code Availability}"));
+    expect(body.indexOf("\\bibliography{references}")).toBeLessThan(body.indexOf("\\section*{Funding}"));
+    expect(text).not.toMatch(/sn-jnl|longtable|lstlisting|\\tightlist|\\cite\{/);
   });
   it("records how the numbers were tied when the text was converted: none from another cell of a row, none from the digits of an id", () => {
     const record = JSON.parse(read(dir + "/conversion.json")) as { numbers: { macros: number; keys: number }; uses: unknown[]; fromOtherCells: unknown[]; fromTheDigitsOfAnId: unknown[]; chosenByHand: unknown[]; spelledOtherwiseInTheTable: unknown[] };

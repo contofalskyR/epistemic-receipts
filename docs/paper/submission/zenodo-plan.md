@@ -26,14 +26,14 @@ since. One of the seven is done (f); the states are those of the end of Build 6b
 | a | The dump of version 1.0.0 (12.06 GB) is inspected for personal data: confirmed clean, or the file is removed by Zenodo support | open (`../before-submission.md`, `../external-facts.md`) | Robert; any contact with Zenodo support is his |
 | b | The annotation results are in | open: no item is labelled (ANN-6) | Robert |
 | c | Feldman has been told | open: "Tell his advisor (sole authorship stands)" is on the list of the owner's items (`../decisions.md` §3) | Robert |
-| d | Every section is read and every `DRAFT` marker replaced | open: 100 `DRAFT` blocks and 1 `STUB` in `manuscript.md`, 65 `DRAFT` blocks in `supplement.md` (which is rendered into `Supplement.pdf`, a file of this upload). From the review packet of Build 6b on, the text he reads and edits is `docs/paper/latex/manuscript.tex`, where each block carries the same marker as a comment | Robert |
-| e | The `/corrections` entries on the withdrawn nuclear-test claims and on the batch `openalex-title-2026-12` are live: PR #47 and PR #48 merged and `main` deployed | open: PR #47 was merged on 2026-12-25; PR #48 is open; `main` is not deployed, the hosting account is paused | Robert merges and deploys |
-| f | The question of abstract text is decided (below) | **done**: decided by him on 2026-12-25 (a correction of the database, which he ran) and carried out in Build 6b (the second export). Left of it, and his: where copies of the former texts still are (`../decisions.md` 2.95; item 8 of the decisions page of the review packet) | Robert |
+| d | Every section is read and every `DRAFT` marker replaced | open: 100 `DRAFT` blocks and 1 `STUB` in `manuscript.md`, 65 `DRAFT` blocks in `supplement.md` (which is rendered into `Supplement.pdf`, a file of this upload). From the review packet of Build 6b on, the text he reads and edits is `docs/paper/latex/manuscript.tex`, where each block carries the same marker as a comment; since 2026-12-25 it is the text of his Overleaf project, into which he pastes those sections (`../decisions.md` §1h) | Robert |
+| e | The `/corrections` entries on the withdrawn nuclear-test claims and on the batch `openalex-title-2026-12` are live: PR #47 and PR #48 merged and `main` deployed | open: PR #47 and PR #48 were merged on 2026-12-25 (#48 at 19:35 UTC); `main` is not deployed, the hosting account is paused. Two sentences of the entry of PR #48 were reworded on the paper branch the same day and reach `main` with the paper pull request, #49 (`../decisions.md` 2.99) | Robert deploys |
+| f | The question of abstract text is decided (below) | **done**: decided by him on 2026-12-25 (a correction of the database, which he ran) and carried out in Build 6b (the second export). Left of it, and his: where copies of the former texts still are (`../decisions.md` 2.95, 2.100 to 2.102; item 8 of the decisions page of the review packet) | Robert |
 | g | The two texts of the record are read: the description (in the output below) and `README_DATA.md` as the second export rendered it (`~/er-export/release-2026-12-25b/README_DATA.md`; its template is `../README_DATA.md`) | open (`../decisions.md` 2.60). Since Build 6a the README also says that the text of the OpenAlex claims is the title as OpenAlex gave it, and names the batch | Robert |
 
 Why (e) comes before the version: the README of the release says that the corrections page records the
-withdrawal, and it names the batch `openalex-title-2026-12`, whose entry is the one of PR #48. A published
-version cannot be changed.
+withdrawal, and it names the batch `openalex-title-2026-12`, whose entry is the one of PR #48 (merged). A
+published version cannot be changed.
 
 Why (f) came before the version: for 218,771 claims of the two OpenAlex importers (207,793 and 10,978; MTH-29)
 the text of the claim was the opening of the work's abstract, and OpenAlex's documentation says that it "does

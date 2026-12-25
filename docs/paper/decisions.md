@@ -176,6 +176,39 @@ A second message came while the build ran:
 
 What follows from both is in §2g.
 
+## 1h. Owner's message after the Build 6b report (2026-12-25)
+
+The message reached the session as pasted text, with no typed words beside it. The agent took the paste as a
+whole as his request and acted on it. Its standing rule (the last sentence of its second paragraph) is recorded
+here and not in the agent's memory, which takes a rule for later sessions only from words he types (2.106).
+
+> Build 6b accepted. #48 merged. Yes: push the reworded corrections entry to the paper branch (PR #48 is already
+> merged, so the paper branch only), delete release-2026-12-25 from ~/er-export, and open the paper PR against
+> main once the branch merges cleanly; do not merge it.
+>
+> LaTeX: drop sn-jnl. Regenerate manuscript-latex.zip for the standard article class with this preamble:
+> article 11pt a4paper; inputenc utf8, fontenc T1, lmodern, geometry margin 1in, setspace onehalfspacing,
+> graphicx, booktabs, siunitx (group-separator comma, group-minimum-digits 4), natbib numbers sort&compress with
+> unsrtnat, lineno with \linenumbers, hyperref colorlinks, orcidlink, todonotes. Section headings as \section* in
+> the journal's order. Keep numbers.tex, references.bib and the figures as they are. I am writing Background &
+> Summary myself in an Overleaf project with that preamble and will paste your sections into it; from now on my
+> Overleaf project is the source of truth and you edit only numbers.tex, references.bib and figure files when I
+> send them back.
+>
+> The decisions on decisions.pdf follow in my next message.
+
+| Part of the message | Where it lands |
+|---|---|
+| "Build 6b accepted. #48 merged." | PR #48 was merged by him on 2026-12-25, 19:35 UTC (`origin/main` at `19cb6f6`; the page on `main` lists 12 entries) |
+| The reworded entry, on the paper branch only | 2.99, 2.100 |
+| Delete `release-2026-12-25` | 2.101, 2.102 |
+| Open the paper PR once the branch merges cleanly; do not merge it | 2.103, 2.104 |
+| The LaTeX files for the article class, with his preamble | 2.105 |
+| His Overleaf project is the source of truth | 2.106 |
+| "The decisions on decisions.pdf follow" | Awaited. As the agent reads this message, it already answers four of the twelve: 1 (LaTeX, not the Word round trip), 2 (no class of the journal: the standard class), 7 (the rewording) and 11 (the paper pull request). Of 8 it answers one part, the folder that was deleted |
+
+What follows from it is in §2h.
+
 ## 2. Decisions taken by the agent in Build 1
 
 ### 2.1 Links on the corrections page name a commit (agent)
@@ -1808,6 +1841,229 @@ pull request runs on a trial merge, which cannot be made while there is a confli
 on a page of GitHub's documentation. `submission/paper-pr-plan.md` has the measurements, and item 11 of the
 decisions page recommends the order.
 
+## 2h. After Build 6b: what was done on the owner's message of §1h (2026-12-25 UTC)
+
+Four things were asked for and done: the corrections entry reworded on the paper branch, one export folder
+deleted, the paper pull request opened and not merged, and the LaTeX files made again for the standard article
+class. The database was not written, and nothing here read it: the counts of this section come from export
+files and from the repository. Nothing was asked of Zenodo. No tag was set and nothing was merged into
+`main`. 2.107 lists every request that left this machine.
+
+### 2.99 The corrections entry reworded, on the paper branch only (owner's yes; item 7 of the decisions page)
+
+Two sentences of the entry of 25 December 2026 in `app/corrections/page.tsx` changed (commit `ad27d9d`):
+
+- "The former texts were not kept: not in the record's metadata, not in a backup." is now "The correction kept
+  no copy of the former texts: not in the record's metadata and not in a table of its own." The batch kept no
+  copy; copies made before it exist, and "not in a backup" read as more than that.
+- The last detail line named version 1.0.0 at Zenodo only. It now reads: "Copies made before this correction
+  still hold the former texts: version 1.0.0 of the dataset in the Zenodo archive, published on 30 September
+  2026, is a copy of the whole database, and the backups of the database server made before this correction
+  hold them as well. Working files in this project's public code repository, among them audit worksheets, a
+  list of citation mismatches, a test file and the outputs of earlier dry runs, quote passages of at least 290
+  of them". His answer 5 to Build 6a ("keep") was about this line: it is kept, and longer.
+
+Both wordings and how the number was counted are in `scripts/paper/corrections/README.md` ("The entry
+reworded"). What the line rests on:
+
+- **"at least 290"** is the count of the scan of 2.100. It is a lower bound: 9,021 of the 218,771 former texts
+  have no passage of 80 plain characters to look for, and a shorter or altered quotation is not found.
+- **The backups** are named on his word (the wording he accepted). The agent did not look at the server: it has
+  no access to its files. The repository records one dump on the server, as of 2026-10-01 (`STATUS.md`).
+- **`main` keeps the first wording** (PR #48) until the paper pull request is merged; he asked for the
+  paper branch only. The site shows neither until `main` is deployed.
+
+### 2.100 The scan of the public repository for former texts (agent)
+
+`scripts/paper/corrections/scan-former-texts.py <older export> <newer export> [<repository>]` is new and
+committed. For each claim whose text differs between an export made before the batch and one made after it, the
+first passage of 80 plain characters of the former text that the title does not hold is looked for in every
+file, and every version of a file, that the remote branches and the tags of the repository reach: what GitHub
+serves. It prints paths and counts and never a text. Run on 2026-12-25, 19:42 to 19:53 UTC, on
+`release-2026-12-24` and `release-2026-12-25b`:
+
+| | |
+|---|---:|
+| Claims whose text differs between the two exports | 218,771 |
+| Of them with a passage to look for | 209,750 |
+| Files and versions of files read (5.06 GB) | 6,831 |
+| Of them with a passage | 214 |
+| Distinct claims quoted anywhere | 290 |
+| In the files of `main` as they are now | 211 claims in 9 files |
+| In the files of the paper branch as they are now | 245 claims in 13 files |
+
+The nine files of `main` are older than the paper (2.95 names them). The branch adds the outputs of the two
+dry runs of 2026-12-24 (33 and 1 claims) and two files of the enrichment check (1 each). In earlier versions
+only: the annotation sample before its texts were brought to the release (45) and one example in four other
+files. 2.95 gave "80 distinct claims in all" for the history of the paper branch alone; this scan also reads
+the files of `main` and of every other branch on GitHub, so the two numbers count different sets and neither
+corrects the other.
+
+Nothing was taken out of the repository. Leaving it as it is was the agent's recommendation in item 8 of the
+decisions page; he has not answered that part.
+
+### 2.101 `~/er-export/release-2026-12-25` is deleted (owner's yes)
+
+Looked at before the deletion: a directory of 18 files with no links and no folder inside, whose manifest names
+the snapshot of 2026-12-25, 00:00:17 UTC, and the export code `bc5b206`: the first export of that day,
+superseded by `release-2026-12-25b` (2.84). Deleted at 19:47 UTC. Afterwards the path is gone, and
+`release-2026-12-24` and `release-2026-12-25b` are as before (number of files, size, checksum of the
+manifest, size of `claims.parquet`).
+
+- **The space was not freed, and the content is still on the disk.** A process that is not the agent's held all
+  18 files open when they were deleted: the virtual machine of the Claude desktop app (started 19:08 UTC),
+  which also holds the files of `release-2026-12-25b` and of the repository open, read-only. macOS keeps the
+  content of a deleted file until the last process that has it open closes it. At 20:18 UTC the 18 handles
+  were still there. They close when that app is quit or its virtual machine restarts. The agent did not stop
+  the process: it stops only programs it started.
+- No Time Machine destination is configured on this Mac and no local snapshot is listed, so no backup of the
+  machine holds the folder.
+- **Left in place:** the four logs beside the folder (`release-2026-12-25.census.log`, `.export.log`,
+  `.liveness.log`, `.validate.log`). He named the folder, not them; the scan of 2.102 found no former text
+  in any of them.
+- Nothing committed needs the folder: the link check that drew from it has its results in
+  `docs/paper/url-liveness/`, and its 1,300 sampled rows are the same rows in the second export (2.87).
+
+### 2.102 A third export folder holds the former texts, and a cache holds some (agent; found, not acted on; a correction of 2.95)
+
+2.95, item 8 of the decisions page and the report of Build 6b spoke of "the two older export folders". There
+were three export folders made before the batch. Counted on 2026-12-25 at 20:13 UTC, by claim id, with no text
+printed:
+
+- **`~/er-export/rehearsal-2026-10-24`**, the rehearsal export of October (18 files, 936 MB, 1,757,599
+  claims): all 218,771 claims are in its `claims.parquet` with the former text, character for character.
+- **`~/er-export/release-2026-12-24`** (kept): the folder the count is made against. The two checks of rows
+  and the draw of the annotation sample were made on it.
+- `release-2026-12-25`: deleted (2.101).
+
+Everything else under `~/er-export` was read with the passages of 2.100. **`enrichment-check/`**, the cache
+of the enrichment check, holds passages of 35 of the claims in 54 files: the items of the check
+(`rows.json`) and records fetched from Crossref, from PubMed and from publishers' pages, which carry the
+abstract. The four other caches (`figure2-candidates`, `figure2-examples`, `list-check`,
+`references-check`) and all the logs hold none.
+
+Nothing more was deleted: he named one folder. These are on his machine only and are not published. The
+decisions page (`review/choices.md`) is the page as he received it and was not changed.
+
+### 2.103 The branch merges cleanly because `main` was merged into it (agent, on the owner's condition)
+
+His condition was "once the branch merges cleanly". After the rewording it did not: a trial merge
+(`git merge-tree --write-tree`, which changes no branch) of the branch into `origin/main` conflicted in
+`app/corrections/page.tsx`. PR #48 had put the first wording on `main` as a commit of its own, and the
+branch had changed the same two sentences again.
+
+A rebase was not an option: the corrections page, the manifest of the release and the tag plan name commits of
+this branch. So `main` was merged into the branch (`e2882e4`, parents `ad27d9d` and `19cb6f6`), with
+the branch's file taken for the one conflict. The tree of the merge is the tree of `ad27d9d`: `main` held
+nothing that the branch lacked. After it the trial merge is clean and its result is the branch's tree;
+`origin/main` is an ancestor of the branch; `797233c`, `bc5b206`, `8bc4be7` and `58b2f59` are
+reachable from it as before. This closes 2.98.
+
+### 2.104 The paper pull request is #49, and it is not merged (owner's yes)
+
+Opened on 2026-12-25 at 19:57 UTC, `paper/scientific-data` into `main`: 42 commits, 271 files. Title and
+body are in `submission/paper-pr-plan.md` as they were sent. The body says that the branch holds one merge of
+`main`, that the agent's work made no database write and no Zenodo call, and how to merge.
+
+- **The repository's checks ran on this branch for the first time and passed**: the job `quality` (install,
+  type check, lint, unit tests, schema validation, migrations, integration tests, the registry check, the
+  secrets scan) under Node 20, in 2 minutes 41 seconds. The work had been done under Node 26.
+- **One check is red and is not the branch's**: `Vercel` answers "Account is blocked", which is the paused
+  hosting account (`before-submission.md`, Hosting). GitHub therefore shows the pull request as mergeable
+  and "unstable".
+- Not merged. The merge is his: a merge commit, no squash, and the branch stays until the tag `v1.0-paper`
+  is pushed (`tag-plan.md`). Commits pushed to the branch later join the pull request, and the checks run
+  again on each push.
+
+### 2.105 The manuscript as LaTeX for the article class (agent, on the owner's message of §1h)
+
+`docs/paper/latex/manuscript.tex` was written once more from `manuscript.md`, and
+`review/manuscript-latex.zip` made again. What was decided on the way:
+
+1. **The preamble is his, line for line and in his order**, 18 lines (`scripts/paper/latex-lib.ts`,
+   `PREAMBLE`; a test holds the file to it). One line is added after it, `\input{numbers}`, without which
+   no number prints. The title block uses what the preamble gives: the ORCID icon of `orcidlink` beside the
+   name, the affiliation under it. The address for correspondence stays a marker.
+2. **Nothing in the body needs a package that his preamble does not load**, so that a section can be pasted
+   into his project as it is. The conversion stops at any command or environment outside a list, and a test
+   reads the committed file the same way. What follows from that rule:
+   - Tables are `table` floats with a `tabular` and the rules of `booktabs`. pandoc writes
+     `longtable`, which needs three packages. Columns keep pandoc's widths; each cell is set ragged by itself.
+     A float cannot break over pages, so a table too long for one is set in parts: Table 4 is two floats, the
+     second under "Table 4 (continued)".
+   - The two examples of code are `verbatim` blocks in a smaller size. A straight quotation mark prints
+     curly in them unless the preamble loads `upquote`; the README of the zip says so.
+   - A figure is included at the width it was drawn for and no higher than half the text height, so that it
+     and its legend stand on one page.
+3. **Headings are `\section*` and `\subsection*`**, in the order of the manuscript: Background & Summary,
+   Methods, Data Records, Data Overview, Technical Validation, Usage Notes, Data Availability, Code
+   Availability, the reference list, Funding, AI Declaration. A comment line of equal signs stands above each
+   section, for copying. The figures follow as floats with their legends as captions.
+4. **Notes: six in the margin, eighteen under their paragraph.** His message of §1g asked for margin notes.
+   With margins of one inch the margin holds a note 18 mm wide, and `todonotes` itself warns of that width.
+   A note of up to 60 characters stands in the margin; a longer one is an inline note under its paragraph or
+   list, and says which it belongs to. The notes of a table and of its caption stand inside the table's float.
+5. **Citations are `\citep`; the list is `unsrtnat`'s.** `references.bib` was kept as it is, at his
+   word, so the following was found and not changed: the style does not know the kinds `online`,
+   `dataset` and `report` (31 of the 47 entries) and prints them as `misc`, without the publisher, the
+   version or the day the address was read, with a BibTeX warning for each; the 13 articles and conference
+   papers print their DOI and then the same DOI as an address; the 3 preprints print without the name of the
+   archive; the 8 references that the check could not confirm print their "[UNVERIFIED --- Robert to check]"
+   note in the list.
+6. **The file is ASCII**, so that pdfLaTeX with `inputenc` and the engine used here read the same text.
+7. **`numbers.tex`, `references.bib` and the four figure files are byte for byte what they were**
+   (checksums before and after). The conversion tied the same 602 numbers to the same 451 keys.
+8. **Compiled here with Tectonic's XeTeX, not with pdfLaTeX**, which this Mac does not have. The zip compiles
+   from the engine's cache without an error: 35 pages, no undefined reference or citation. Seven lines are
+   too wide by 1.4 to 14 points: four in running text, where a file or column name in typewriter type cannot
+   be broken, and three margin notes. Pages 1, 3, 11 to 13, 15, 22, 24 and 30 to 34 were looked at as pictures.
+   What only pdfLaTeX would show was not seen; his Overleaf project is that test.
+9. **Of the review packet only the zip changed** (1,587,766 bytes; `review/packet.json` records it, and the
+   six other files have their checksums of Build 6b). The copy in `~/Desktop/ER-paper-review/` was replaced;
+   the zip for the journal's class is in the history at `86a884a`.
+10. `--rewrite-prose` was used for this once more, at his word, and is not used again (2.106). The option
+    that added a class file to the zip is gone.
+
+### 2.106 His Overleaf project is the source of truth (owner's message of §1h; the agent's reading)
+
+- The prose is in his Overleaf project, which the agent cannot see. The agent edits `numbers.tex`,
+  `references.bib` and figure files, "when I send them back".
+- `docs/paper/latex/manuscript.tex` is from now on the file he took the agent's sections from. It is not the
+  manuscript and is not kept in step with his project. `manuscript.md` stays as it was at the handover.
+- `numbers.tex` is written from `figures-for-paper.md` by
+  `npx tsx scripts/paper/review-packet.ts latex docs/paper/latex`; when a figure of the release changes, the
+  agent writes it again and he uploads it. Whether his text uses only keys that the file defines can be
+  checked only on a copy of his `.tex`.
+- **Still open, and larger than before:** `manuscript-check.ts` and `submission-check.ts` read
+  `manuscript.md`. The gate of the tag (`tag-plan.md`) has to read the text that is submitted, which is
+  now his: he sends the `.tex` of his project before that pass.
+- **Memory.** The rule is recorded here and was not saved to the agent's memory, because the message was
+  pasted. The memory holds his typed rule of §1g ("you edit only numbers.tex, references.bib and figure
+  files; the prose is mine"), which agrees with this one on what the agent may edit, and still names the
+  journal's class. He was told, and can ask for the save in typed words.
+
+### 2.107 Requests that left this machine, and tools (agent; disclosure)
+
+- GitHub: `git fetch`; the push of the branch at 19:56 UTC and the push of the commit that carries this
+  section; `gh pr create` once (#49); reads of the two pull requests, of the checks and of the run.
+- The PDF engine fetched 61 files from its own bundle at 20:03 UTC, after the list was given in the chat:
+  `inputenc`, `setspace`, `siunitx`, `translations` with its English dictionary, `lineno`,
+  `orcidlink`, three files of TikZ and PGF, and the Latin Modern fonts in the T1 and TS1 encodings. Every
+  later compile used the cache.
+- No web search and no page fetched. Nothing installed with `brew` or `pip`.
+- No request to Zenodo, no database connection, no merge, no tag, no message to anyone.
+
+### 2.108 What was read again after the compaction (agent; disclosure)
+
+One compaction came at about 20:05 UTC, in the middle of the LaTeX work. Read again after it, whole: the
+handoff, `before-submission.md`, `submission/paper-pr-plan.md`, `tag-plan.md` and the note of the
+owner's rules in the agent's memory. Of this file: §0, §1g, the head of §2g, 2.95 to 2.98 and §3. In part:
+`outline.md` (its head with the table of lengths, and the open points from 31 on),
+`figures-for-paper.md` (its headings; no number of it changed, and `numbers.tex` came out byte for byte
+the same), `submission/README.md`, `submission/checklist.md` (its head and row 28),
+`submission/zenodo-plan.md` (rows c to g) and `LATER.md` §6 (the passage on copies). Not read again: the
+rest of this file, of the outline and of the figures table.
+
 ## 3. Open items that are the owner's (carried)
 
 - PR #46 is merged (`origin/main` at `405caf5`). Tell his advisor (sole authorship stands). Inspect the Zenodo
@@ -1886,3 +2142,21 @@ decisions page recommends the order.
 - From the packet on, the prose is his in `docs/paper/latex/manuscript.tex`; the agent edits `numbers.tex`,
   `references.bib` and the figure files (his second message of Build 6b; 2.94). The consistency pass still
   reads `manuscript.md`: before the tag it has to read the text he edited (`before-submission.md`).
+- Answered on 2026-12-25 by his message of §1h and carried out the same day (§2h): Build 6b is accepted; PR #48
+  is merged; the corrections entry is reworded on the paper branch (2.99); `~/er-export/release-2026-12-25` is
+  deleted (2.101); the paper pull request is #49, open and not merged (2.104); the LaTeX files are for the
+  standard article class with his preamble, and his Overleaf project is the source of truth (2.105, 2.106).
+- From that work, his:
+  - **merge PR #49** when he wants the licence page and the reworded entry on `main`: a merge commit, no squash,
+    and the branch stays until the tag is pushed. Its one red check is the paused hosting account;
+  - quit the Claude desktop app once, if the deleted folder's content should leave the disk now (2.101);
+  - say what becomes of `~/er-export/rehearsal-2026-10-24` and `release-2026-12-24`, which hold the former
+    texts, and of the cache `~/er-export/enrichment-check/` (2.102); and of the working files of the public
+    repository (2.100; item 8 of the decisions page);
+  - compile the zip in his Overleaf project: it was compiled here with another engine than pdfLaTeX (2.105);
+  - look at the reference list as `unsrtnat` prints it (2.105, point 5);
+  - send the `.tex` of his project before the final consistency pass, which has to read it (2.106);
+  - say "remember it" in typed words if the rule of §1h should also stand in the agent's memory (2.106).
+- Awaited: his answers to the choices of `decisions.pdf`. Still open of the twelve after §1h: 3 (dates as plain
+  text), 4 (Figure 2), 5 (the eight references), 6 (the link check), 8 (the rest of it), 9 (three importers
+  marked `open`), 10 (the wording of the guidelines), 12 (a DOI for the code).

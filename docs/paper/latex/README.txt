@@ -1,27 +1,39 @@
-The manuscript as LaTeX for the Springer Nature class (sn-jnl, option sn-nature).
+The manuscript as LaTeX for the standard article class.
 
-manuscript.tex   the text. Its prose is the author's from the day of the review packet on.
+manuscript.tex   the text, section by section. Its preamble is the author's, line for line, with one line added:
+                 \input{numbers}. Nothing in the body needs a package that this preamble does not load, so a
+                 section can be copied into a project that has the preamble and reads numbers.tex.
 numbers.tex      every number of the text: the text says \fignum{key}, this file says what the key prints.
                  Written by a script from the table of figures. Do not edit it by hand.
 references.bib   the reference list.
 figures/         the four figures, as drawn by their scripts (PNG, 600 dots per inch).
 
-The class is not in this folder unless the list of files below names it: sn-jnl.cls and the .bst files
-(sn-nature.bst among them) come with the Springer Nature LaTeX template. Two ways to get them beside these files:
-  1. On Overleaf: open the template "Springer Nature LaTeX Template" as a new project, upload the files of this
-     folder into it (figures as a folder), and set manuscript.tex as the main document (Menu, Main document).
-  2. Download the template from Springer Nature, and copy sn-jnl.cls and its .bst files into this folder.
-Compile with pdfLaTeX.
+On Overleaf: upload numbers.tex, references.bib and the folder figures/ to the project, add the line
+\input{numbers} to its preamble, and copy the sections out of manuscript.tex. A comment line of equal signs
+stands above each section. Compile with pdfLaTeX. manuscript.tex also compiles as it is.
 
-What a script writes again, and what it never touches: numbers.tex, references.bib and the figure files are
-written again whenever a figure of the release or a reference changes; manuscript.tex is not.
-A figure is printed no higher than \erfigheight (set in the first lines of manuscript.tex), so that it and its
-legend stand on one page; lower it if a legend runs off the page under the journal's class.
-The kinds of entry in references.bib are article, inproceedings, unpublished, dataset, report and online. A
-style that does not know one of the last three prints the entry as it prints the kind misc, and BibTeX says so
-in a warning: read those entries in the compiled list.
+The author's Overleaf project is the source of truth for the prose. The scripts of the repository write
+numbers.tex, references.bib and the figure files again when a figure of the release or a reference changes, and
+they do not write manuscript.tex again.
 
-Notes in the margin: [ROBERT WRITES] yellow, [PENDING] blue, [UNVERIFIED] orange. Delete a \todo when it is done.
-A line "% DRAFT: agent" above a paragraph says that the paragraph was drafted by the assistant.
+Tables are table floats with a tabular: each cell starts with \raggedright or \raggedleft and each row ends
+with \tabularnewline, because the preamble loads no package for other columns. A table too long for a page is
+set in parts, the later ones under a line such as "Table 4 (continued)". The two examples of code are verbatim
+blocks; a straight quotation mark in them prints as a curly one unless the preamble loads the package upquote.
+A figure is printed no higher than half the height of the text, so that it and its legend stand on one page.
+
+The reference list as the style unsrtnat prints it:
+- The kinds of entry in references.bib are article, inproceedings, unpublished, dataset, report and online. The
+  style does not know the last three and prints such an entry as it prints the kind misc: authors, title, year,
+  address and note, without the publisher, the version or the day the address was read. BibTeX warns of each.
+- An article or a paper of a conference prints its DOI and then the same DOI once more as an address.
+- A preprint (kind unpublished) prints without the name of its archive, and BibTeX warns that it has no note.
+- A reference that the check could not confirm prints its note, "[UNVERIFIED --- Robert to check] ...", in the
+  list until the note is taken out of references.bib.
+
+Notes: [ROBERT WRITES] yellow, [PENDING] blue, [UNVERIFIED] orange. A note of a few words stands in the margin; a
+longer one stands under its paragraph, because margins of one inch leave a note 18 mm, and todonotes warns of
+that width when it is loaded. Delete a \todo when it is done. A line "% DRAFT: agent" above a paragraph says
+that the paragraph was drafted by the assistant.
 Dates written in words and years standing alone are plain text; every other number is a \fignum, the version
 numbers of the dataset and the dates written as 2026-12-25 among them.

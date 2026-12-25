@@ -615,13 +615,26 @@ recommendation):
     `numbers.tex`, and the markers are notes in the margin. The skeletons of §1 and the lengths above describe
     `manuscript.md`, which stays as it was at the handover. The checks of the text (numbers, lengths, the words
     kept out, the markers) still read `manuscript.md` and have to read the `.tex` before they gate anything
-    (`decisions.md` 2.94; `before-submission.md`, The review packet).
+    (`decisions.md` 2.94; `before-submission.md`, The review packet). *Changed on 2026-12-25
+    (`decisions.md` §1h, 2.105, 2.106):* his Overleaf project is the source of truth. `manuscript.tex` was
+    written a second time, for the standard article class with his preamble; six short notes stand in the
+    margin and eighteen under their paragraph. The checks have to read the `.tex` he sends back.
 35. **The journal's LaTeX class is not in the zip, and the files were compiled with a stand-in class only**
     (`decisions.md` 2.94). How the journal's reference style prints the entries of kind online, dataset and
-    report is not known until the files are compiled with it.
+    report is not known until the files are compiled with it. *Superseded on 2026-12-25:* he dropped the
+    journal's class. In its place: the files were compiled here with XeTeX and not with pdfLaTeX; and the
+    style he named, `unsrtnat`, prints those 31 entries as `misc`, without publisher, version or day of
+    access, prints a DOI twice on 13 entries, and prints the note of the eight unconfirmed references
+    (`decisions.md` 2.105).
 36. **Former abstract openings outside the database**: version 1.0.0 at Zenodo, the server's backups, the two
     older export folders, and working files of the public repository (`decisions.md` 2.95). The corrections
-    entry says "not in a backup", which is true of the batch and not of copies made before it.
+    entry says "not in a backup", which is true of the batch and not of copies made before it. *After Build 6b
+    (`decisions.md` 2.99 to 2.102):* the entry is reworded on the paper branch and names the copies; one of
+    the older export folders is deleted; a third folder, the rehearsal export of October, holds all the former
+    texts, and the cache of the enrichment check passages of 35; a scan of what the public repository serves
+    finds passages of 290 claims. What becomes of the repository's files is still his.
 37. **The link check was not run again on the second export**: its 1,300 sampled source rows are the same rows
     in the new files (`decisions.md` 2.87).
-38. **The paper branch conflicts with `main` until PR #48 is merged** (`decisions.md` 2.98).
+38. **The paper branch conflicts with `main` until PR #48 is merged** (`decisions.md` 2.98). *Closed on
+    2026-12-25:* PR #48 is merged, `main` was merged into the branch, and the paper pull request is #49:
+    open, its checks passed, not merged (`decisions.md` 2.103, 2.104).

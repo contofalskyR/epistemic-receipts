@@ -1,10 +1,14 @@
 /**
- * latex-lib.ts — the manuscript as LaTeX for the Springer Nature class (sn-jnl), with every number a macro.
+ * latex-lib.ts — the manuscript as LaTeX for the standard article class, with every number a macro.
  *
- * The owner, 2026-12-25 (docs/paper/decisions.md §1g): "also produce manuscript.tex using the Springer Nature
- * sn-jnl class, with every number as a macro from a generated numbers.tex, [ROBERT WRITES] and [PENDING] as \todo
- * margin notes, references via the .bib, figures included". From the review packet on, the prose of manuscript.tex
- * is his: the scripts write numbers.tex again and never the prose.
+ * The owner, 2026-12-25 (docs/paper/decisions.md §1g): "also produce manuscript.tex [...], with every number as a
+ * macro from a generated numbers.tex, [ROBERT WRITES] and [PENDING] as \todo margin notes, references via the .bib,
+ * figures included". Later that day, in a pasted message (§1h): "LaTeX: drop sn-jnl. Regenerate
+ * manuscript-latex.zip for the standard article class with this preamble: [...]. Section headings as \section* in
+ * the journal's order. Keep numbers.tex, references.bib and the figures as they are. [...] from now on my Overleaf
+ * project is the source of truth and you edit only numbers.tex, references.bib and figure files when I send them
+ * back." So manuscript.tex is the file he takes the sections from: its preamble is his (PREAMBLE), and nothing in
+ * its body may need a package that this preamble does not load. The scripts write numbers.tex again, never the prose.
  *
  * Functions on text only. scripts/paper/review-packet.ts calls pandoc on what they prepare. No network, no database.
  * Tested in tests/unit/paper-latex.test.ts.
@@ -293,10 +297,11 @@ const tag = (kind: string) => raw("\\textbf{{[}" + kind + "{]}}");
 const rawBlock = (lines: string[]) => [FENCE + "{=latex}", ...lines, FENCE].join("\n");
 
 /** The note of a marker: what it says, and the wording the source suggests. No number mark is kept inside it. */
-function note(kind: string, body: string, suggested: string | undefined): string {
+function note(kind: string, body: string, suggested: string | undefined, margin = false): string {
   const clean = (t: string) => t.replace(new RegExp(OPEN + "[0-9a-z]+" + CLOSE, "g"), "").replace(/\s+/g, " ").trim();
   const what = clean(body).replace(/^[:\u{2014}-]\s*/u, "");
-  return "\\textbf{" + kind + (what ? ":} " + tex(what) : "}") + (suggested ? " \\emph{Suggested:} " + tex(clean(suggested)) : "");
+  // In the margin the kind is not set bold: at the width a margin of one inch leaves, "PENDING:" in bold is wider than the note.
+  return (margin ? kind + (what ? ": " + tex(what) : "") : "\\textbf{" + kind + (what ? ":} " + tex(what) : "}")) + (suggested ? " \\emph{Suggested:} " + tex(clean(suggested)) : "");
 }
 
 /** A function on the text outside fenced blocks (code, raw LaTeX), which pass as they are. */
@@ -313,24 +318,34 @@ function outsideFences(md: string, f: (chunk: string) => string): string {
 }
 
 /**
+ * How long a note may be and still stand in the margin. The author's preamble sets margins of one inch, which leaves
+ * a note about 18 mm: at that width a long note is a column that runs off the page.
+ */
+export const MARGIN_NOTE_MAX = 60;
+
+/**
  * Bold markers (render-lib.ts, boldMarkers; a suggested wording held behind one by holdSuggestions) as todonotes.
- * In running text the marker gives way to a short bold tag and a note in the margin. In a table or the caption of
- * one, where a margin note cannot stand, the tag stays and the notes follow as inline notes. A marker in the legend
- * of a figure is taken out of the legend by figuresForLatex before this runs.
+ * In running text the marker gives way to a short bold tag and a note: in the margin if the note is short
+ * (MARGIN_NOTE_MAX), under its paragraph as an inline note if it is long. In a table or the caption of one, where a
+ * margin note cannot stand, the tag stays and the notes follow as inline notes. A marker in the legend of a figure
+ * is taken out of the legend by figuresForLatex before this runs.
  */
 export function todoMarkers(md: string): { text: string; notes: number } {
   let notes = 0;
+  const length = (body: string, suggested: string | undefined) => (body + " " + (suggested ?? "")).replace(new RegExp(OPEN + "[0-9a-z]+" + CLOSE, "g"), "").replace(/\s+/g, " ").trim().length;
   const text = outsideFences(md, (chunk) => chunk.split(/\n{2,}/).map((block) => {
     const table = block.split("\n").some((l) => l.trim().startsWith("|")), caption = block.trimStart().match(/^\*\*Table (\d+)\.\*\*/);
+    const list = /^\s*(?:[-*+]|\d+\.)\s/.test(block);
     const after: string[] = [];
     const changed = block.replace(MARKED, (_, kind: string, body: string, suggested?: string) => {
       notes += 1;
       const n = note(kind, body, suggested);
-      if (!table && !caption) return tag(kind) + raw("\\todo[color=" + COLOUR[kind] + "]{" + n + "}");
-      after.push("\\todo[inline,color=" + COLOUR[kind] + "]{" + n + (caption ? " (in the caption of Table " + caption[1] + ")" : " (in the table above)") + "}");
+      if (!table && !caption && length(body, suggested) <= MARGIN_NOTE_MAX) return tag(kind) + raw("\\todo[color=" + COLOUR[kind] + ",size=\\scriptsize]{" + note(kind, body, suggested, true) + "}");
+      after.push("\\todo[inline,color=" + COLOUR[kind] + "]{" + n + (caption ? " (in the caption of Table " + caption[1] + ")" : table ? " (in the table above)" : list ? " (in the list above)" : " (in the paragraph above)") + "}");
       return tag(kind);
     });
-    return after.length ? changed.replace(/\n+$/, "") + "\n\n" + rawBlock(after) + "\n" : changed;
+    // Under a paragraph or a list the notes get some space above them; under a table or its caption captionTables sets them into the float.
+    return after.length ? changed.replace(/\n+$/, "") + "\n\n" + rawBlock(table || caption ? after : ["\\medskip", ...after]) + "\n" : changed;
   }).join("\n\n"));
   if (/\x02/.test(text.replace(/\x02[^\x02]*\x02/g, ""))) throw new Error("a held suggestion is not closed");
   return { text: text.replace(/\x02[^\x02]*\x02/g, ""), notes };
@@ -340,10 +355,16 @@ export function todoMarkers(md: string): { text: string; notes: number } {
 
 export type Picture = { file: string; widthMm: number };
 
+/** The width of the text under the author's preamble: A4 less two margins of one inch. */
+export const TEXT_WIDTH_MM = 159.2;
+/** No figure is printed higher than this, so that a figure and its legend stand on one page. */
+export const FIGURE_HEIGHT = "0.5\\textheight";
+
 /**
  * Under "## Figure legends": each legend ("**Figure 1. Title.** text", one line) becomes a figure with its picture
- * and the legend as caption. The heading goes: the class numbers the figures. A marker in a legend is set after
- * the figure as an inline note, because a note cannot stand in a caption.
+ * and the legend as caption. The heading goes: LaTeX numbers the figures. The picture is set at the width it was
+ * drawn at, or at the width of the line if it was drawn wider than the text. A marker in a legend is set after the
+ * legend as an inline note, because a note cannot stand in a caption.
  */
 export function figuresForLatex(md: string, picture: (stem: string) => Picture): { text: string; notes: number } {
   const lines = md.split("\n");
@@ -369,7 +390,7 @@ export function figuresForLatex(md: string, picture: (stem: string) => Picture):
       return tag(kind);
     });
     // The note of a marker stands inside the float, under the legend: text after the float would take a page of its own.
-    out.push(rawBlock(["\\begin{figure}[p]", "\\centering", "\\figwidth{" + p.widthMm.toFixed(1) + "mm}\\includegraphics[width=\\erfigwidth,height=\\erfigheight,keepaspectratio]{" + p.file + "}", "\\caption{%"]), "",
+    out.push(rawBlock(["\\begin{figure}[p]", "\\centering", "\\includegraphics[width=" + (p.widthMm >= TEXT_WIDTH_MM ? "\\linewidth" : p.widthMm.toFixed(1) + "mm") + ",height=" + FIGURE_HEIGHT + ",keepaspectratio]{" + p.file + "}", "\\caption{%"]), "",
       "**" + m[2].trim() + "** " + legend, "", rawBlock(["}\\label{fig:" + String(n) + "}", ...after, "\\end{figure}"]), "");
   }
   if (!n) throw new Error("\"## Figure legends\" holds no legend");
@@ -416,48 +437,151 @@ export function authorOf(authorLines: readonly string[]): Author {
   return { given: name[1], family: name[2], division: parts[0], organisation: parts[1], city: parts[2], state: parts[3], country: parts[4], orcid: orcid?.[1] ?? null, rest: affil[2].replace(orcid?.[0] ?? "", "").trim() };
 }
 
-// ── What pandoc wrote, as the class wants it ──────────────────────────────────────────────────────────────────
+// ── What pandoc wrote, as the article class and the author's preamble want it ──────────────────────────────────
 
-/** \cite for \citep, a caption without the empty lines around its text, and the DRAFT comments as comments. */
-export function tidyLatex(latex: string): string {
-  return latex.replace(/\\citep\{/g, "\\cite{").replace(/\\caption\{%\n+([\s\S]*?)\n+\}\\label\{fig:/g, (_, caption: string) => "\\caption{" + caption.trim() + "}\\label{fig:");
+/** A function on the text outside the verbatim blocks (the examples of code), which pass as they are. */
+function outsideVerbatim(latex: string, f: (chunk: string) => string): string {
+  return latex.split(/(\\begin\{verbatim\}[\s\S]*?\\end\{verbatim\})/).map((part, i) => (i % 2 ? part : f(part))).join("");
 }
 
 /**
- * Each table with its caption. pandoc writes a longtable without one, and the manuscript has the caption as the
- * paragraph under the table ("Table 3. …"). Here the caption goes into the table, which the class then numbers,
- * with a label; the head of the table stands twice, once under the caption and once for the pages after it.
+ * A caption without the empty lines around its text; a list without \tightlist, a command of pandoc's own template;
+ * and an example of code as a verbatim block in a smaller size (the preamble loads no package for listings, so
+ * pandoc is called without highlighting).
+ */
+export function tidyLatex(latex: string): string {
+  if (/\\begin\{(?:lstlisting|Shaded|Highlighting)\}|\\passthrough\b|\\pandocbounded\b/.test(latex)) throw new Error("pandoc wrote something that needs a package of its own template (listings, highlighting or an image of its own)");
+  return latex
+    .replace(/\\caption\{%\n+([\s\S]*?)\n+\}\\label\{fig:/g, (_, caption: string) => "\\caption{" + caption.trim() + "}\\label{fig:")
+    .replace(/^\\tightlist\n/gm, "")
+    .replace(/^\\begin\{verbatim\}$/gm, "\\begingroup\\footnotesize\n\\begin{verbatim}")
+    .replace(/^\\end\{verbatim\}$/gm, "\\end{verbatim}\n\\endgroup");
+}
+
+const COLUMN = />\{\\(raggedright|raggedleft|centering)\\arraybackslash\}p\{\(\\linewidth - (\d+)\\tabcolsep\) \* \\real\{(\d)\.(\d{4})\}\}/g;
+const HEAD_CELL = /^\\begin\{minipage\}\[b\]\{\\linewidth\}\\(?:raggedright|raggedleft|centering)\n([\s\S]*?)\n?\\end\{minipage\}$/;
+
+/** The rows that pandoc wrote between two rules: a row ends with \\ at the end of a line, and an & that is not escaped parts its cells. */
+function tableRows(text: string, columns: number, where: string): string[][] {
+  return text.trim().split(/\s*\\\\(?:\n|$)/).filter((row) => row.trim() !== "").map((row) => {
+    const cells = row.split(/(?<!\\)&/).map((c) => c.trim());
+    if (cells.length !== columns) throw new Error(where + ": a row has " + String(cells.length) + " cells for " + String(columns) + " columns: " + row.slice(0, 60));
+    return cells;
+  });
+}
+
+/**
+ * How much of a page a table takes, counted roughly. Under the author's preamble a line of the text holds about
+ * TABLE_LINE_CHARS characters of the small type of a table, and a page about TABLE_PAGE_LINES lines of a table under
+ * its caption. A row counts as the lines of the cell that needs the most, and a fifth of a line for the space
+ * between rows. Measured on Table 4 as compiled: 25 rows that this count puts at 56 lines filled a page.
+ */
+const TABLE_LINE_CHARS = 100, TABLE_PAGE_LINES = 50;
+const seenLength = (cell: string) => cell.replace(/\\fignum\{[^{}]*\}/g, "0000000").replace(/\\citep?\{[^{}]*\}/g, "[00]").replace(/\\ref\{[^{}]*\}/g, "0").replace(/\\allowbreak\{\}/g, "")
+  .replace(/\\[A-Za-z]+\*?(?:\[[^\]]*\])?/g, "").replace(/[{}]/g, "").replace(/\\(.)/g, "$1").replace(/\s+/g, " ").trim().length;
+const rowLines = (row: string[], shares: number[]) => 0.2 + Math.max(...row.map((c, i) => Math.max(1, Math.ceil(seenLength(c) / Math.max(6, Math.floor(shares[i] * TABLE_LINE_CHARS))))));
+
+/** The rows in as many parts as pages are needed, each part about as long as the others. */
+function partsOf(rows: string[][], shares: number[], headLines: number): string[][][] {
+  const lines = rows.map((r) => rowLines(r, shares)), total = lines.reduce((a, b) => a + b, 0);
+  const parts = Math.max(1, Math.ceil((total + headLines) / TABLE_PAGE_LINES)), each = total / parts;
+  const out: string[][][] = Array.from({ length: parts }, () => []);
+  let before = 0;
+  rows.forEach((row, i) => { out[Math.min(parts - 1, Math.floor((before + lines[i] / 2) / each))].push(row); before += lines[i]; });
+  return out.filter((p) => p.length);
+}
+
+/**
+ * Each table as a float with its caption. pandoc writes a longtable without one, and the manuscript has the caption
+ * as the paragraph under the table ("Table 3. ..."). The author's preamble loads booktabs and no package for a
+ * table that runs over pages, nor the two that pandoc's columns need (array, calc). So each table becomes a table
+ * float with a tabular: the caption above it with a label; each column a paragraph column of the share of the line
+ * that pandoc was given, written with \dimexpr; each cell set ragged by a command of its own; and each row ended by
+ * \tabularnewline, which a ragged last cell needs. A table too long for a page is set in parts, each a float of its
+ * own with the head of the table, the later ones under the line "Table N (continued)". The inline notes of the
+ * markers of a table and of its caption stand inside the float, under the table. A table whose columns pandoc wrote
+ * as l, r or c keeps them and is not parted.
  */
 export function captionTables(latex: string): { text: string; tables: number } {
   let tables = 0;
-  const inside = "(?:(?!\\\\begin\\{longtable\\})[\\s\\S])*?";
+  const inside = "(?:(?!\\\\begin\\{longtable\\})[\\s\\S])*?", inlineNotes = "(?:\\\\todo\\[inline[^\\n]*\\n)+";
   const re = new RegExp(
-    "\\{\\\\def\\\\LTcaptype\\{none\\} % do not increment counter\\n(\\\\begin\\{longtable\\}\\[\\]\\{@\\{\\}" + inside + "@\\{\\}\\}\\n)(" + inside + "\\\\midrule\\\\noalign\\{\\}\\n)\\\\endhead\\n(" + inside + "\\\\end\\{longtable\\})\\n\\}\\n\\n" +
-    "((?:\\\\todo\\[inline[^\\n]*\\n)+\\n)?(% (?:DRAFT: agent|OK: RC)\\n\\n)?\\\\textbf\\{Table (\\d+)\\.\\} ([^\\n]*)\\n", "g");
-  const text = latex.replace(re, (_, begin: string, head: string, rest: string, notes: string | undefined, status: string | undefined, n: string, caption: string) => {
+    "\\{\\\\def\\\\LTcaptype\\{none\\} % do not increment counter\\n\\\\begin\\{longtable\\}\\[\\]\\{@\\{\\}(" + inside + ")@\\{\\}\\}\\n\\\\toprule\\\\noalign\\{\\}\\n(" + inside + ")\\\\midrule\\\\noalign\\{\\}\\n\\\\endhead\\n\\\\bottomrule\\\\noalign\\{\\}\\n\\\\endlastfoot\\n(" + inside + ")\\\\end\\{longtable\\}\\n\\}\\n\\n" +
+    "(" + inlineNotes + "\\n)?(% (?:DRAFT: agent|OK: RC)\\n\\n)?\\\\textbf\\{Table (\\d+)\\.\\} ([^\\n]*)\\n(\\n" + inlineNotes + ")?", "g");
+  const text = latex.replace(re, (_, spec: string, head: string, rest: string, notes: string | undefined, status: string | undefined, n: string, caption: string, captionNotes: string | undefined) => {
     tables += 1;
-    if (Number(n) !== tables) throw new Error("the tables are not numbered 1, 2, … in their order (Table " + n + " is the " + String(tables) + ". table)");
-    return begin + (status ? status.trim() + "\n" : "") + "\\caption{" + caption.trim() + "}\\label{tab:" + n + "}\\\\\n" + head + "\\endfirsthead\n" + head + "\\endhead\n" + rest + "\n" + (notes ?? "");
+    if (Number(n) !== tables) throw new Error("the tables are not numbered 1, 2, ... in their order (Table " + n + " is the " + String(tables) + ". table)");
+    const where = "Table " + n, paragraphs = [...spec.matchAll(COLUMN)], simple = /^[lrc]+$/.test(spec.trim());
+    if (!simple && (!paragraphs.length || spec.replace(COLUMN, "").trim() !== "")) throw new Error(where + ": its columns are not in a form this script knows: " + spec.trim().slice(0, 80));
+    const columns = simple ? spec.trim().length : paragraphs.length;
+    const line = (row: string[]) => (simple ? row.join(" & ") + " \\\\" : row.map((c, i) => ("\\" + paragraphs[i][1] + " " + c).trimEnd()).join(" & ") + " \\tabularnewline");
+    const headRows = tableRows(head, columns, where).map((row) => row.map((c) => c.match(HEAD_CELL)?.[1].trim() ?? c));
+    const bodyRows = tableRows(rest, columns, where);
+    const shares = paragraphs.map((m) => Number(m[3] + m[4]) / 10000);
+    const parts = simple ? [bodyRows] : partsOf(bodyRows, shares, headRows.reduce((a, r) => a + rowLines(r, shares), 0));
+    const columnsSpec = simple ? spec.trim() : paragraphs.map((m) => "p{\\dimexpr(\\linewidth-" + m[2] + "\\tabcolsep)*" + String(Number(m[3] + m[4])) + "/10000\\relax}").join("");
+    const under = [...(notes ? notes.trim().split("\n") : []), ...(captionNotes ? captionNotes.trim().split("\n") : [])];
+    return parts.map((rows, k) => [
+      "\\begin{table}[" + (parts.length > 1 ? "p" : "tbp") + "]", ...(status && k === 0 ? [status.trim()] : []),
+      ...(k === 0 ? ["\\caption{" + caption.trim() + "}\\label{tab:" + n + "}"] : ["\\noindent Table~\\ref{tab:" + n + "} (continued)\\par"]),
+      "\\medskip\\footnotesize\\renewcommand{\\arraystretch}{1.2}",
+      "\\begin{tabular}{@{}" + columnsSpec + "@{}}", "\\toprule",
+      ...headRows.map(line), "\\midrule", ...rows.map(line), "\\bottomrule", "\\end{tabular}",
+      ...(k === parts.length - 1 && under.length ? ["\\par\\medskip\\normalsize", ...under] : []),
+      "\\end{table}", "",
+    ].join("\n")).join("\n");
   });
   const all = (latex.match(/\\begin\{longtable\}/g) ?? []).length;
-  if (all !== tables) throw new Error(String(all) + " tables, and a caption (\"Table N. …\" in the paragraph under the table) was found for " + String(tables));
+  if (all !== tables) throw new Error(String(all) + " tables, and a caption (\"Table N. ...\" in the paragraph under the table) was found for " + String(tables));
   return { text, tables };
 }
 
-/** "Table 3" and "Figure 2" in the text as references to the labels, so that the numbers follow the floats. Not the tables of the supplement. */
+/** "Table 3" and "Figure 2" in the text as references to the labels, so that the numbers follow the floats. Not the tables of the supplement, and nothing inside an example of code. */
 export function crossReferences(latex: string, tables: number, figures: number): string {
-  return latex.replace(/(Supplementary )?\b(Table|Figure|Fig\.) (\d+)\b(?!\.\d)/g, (all, supplement: string | undefined, word: string, n: string) => {
+  return outsideVerbatim(latex, (chunk) => chunk.replace(/(Supplementary )?\b(Table|Figure|Fig\.) (\d+)\b(?!\.\d)/g, (all, supplement: string | undefined, word: string, n: string) => {
     const kind = word === "Table" ? "tab" : "fig";
     if (supplement || Number(n) < 1 || Number(n) > (kind === "tab" ? tables : figures)) return all;
     return word + "~\\ref{" + kind + ":" + n + "}";
-  });
+  }));
 }
 
-/** The sections after the reference list are back matter: without a number, after the class's \backmatter. */
-export function backMatter(latex: string): string {
-  const at = latex.indexOf("\\bibliography{");
-  if (at < 0) throw new Error("no \\bibliography in the text");
-  return latex.slice(0, at) + "\\backmatter\n\n" + latex.slice(at).replace(/\\section\{([^\n]*)\}\\label\{[^}\n]*\}/g, "\\section*{$1}");
+/**
+ * Every heading without a number, as the author asked ("Section headings as \section*"), and without the label
+ * pandoc gave it, which would name the wrong thing under a heading that has no number. A comment line above each
+ * section says where it starts, for the one who copies a section out of the file.
+ */
+export function unnumberedSections(latex: string): string {
+  if (/\\(?:hyperref\[|autoref\{|nameref\{)/.test(latex)) throw new Error("the text refers to a heading by its label, and the headings lose their labels here");
+  const text = latex.replace(/^\\(section|subsection|subsubsection)\{(.*)\}\\label\{[^{}\n]*\}$/gm, (_, level: string, title: string) =>
+    (level === "section" ? "% " + "=".repeat(24) + " " + title.replace(/\\([&%#_$])/g, "$1").replace(/\\[A-Za-z]+\{([^{}]*)\}/g, "$1") + " " + "=".repeat(24) + "\n" : "") + "\\" + level + "*{" + title + "}");
+  const left = text.match(/^\\(?:sub)*section\{.*$/m);
+  if (left) throw new Error("a heading kept its number: " + left[0].slice(0, 60));
+  return text;
+}
+
+const ACCENT: Record<string, string> = { "\u{0301}": "'", "\u{0300}": "\x60", "\u{0302}": "^", "\u{0308}": "\"", "\u{0303}": "~", "\u{030C}": "v", "\u{0327}": "c", "\u{0326}": "c", "\u{030A}": "r", "\u{0328}": "k", "\u{0306}": "u", "\u{0304}": "=", "\u{0307}": ".", "\u{030B}": "H" };
+const SIGN: Record<string, string> = {
+  "\u{2014}": "---", "\u{2013}": "--", "\u{2026}": "\\ldots{}", "\u{2018}": "\x60", "\u{2019}": "'", "\u{201C}": "\x60\x60", "\u{201D}": "''", "\u{00A0}": "~", "\u{2009}": "\\,", "\u{202F}": "\\,", "\u{2011}": "\\mbox{-}",
+  "\u{00D7}": "$\\times$", "\u{2212}": "$-$", "\u{2265}": "$\\geq$", "\u{2264}": "$\\leq$", "\u{2248}": "$\\approx$", "\u{2192}": "$\\rightarrow$", "\u{00B1}": "$\\pm$", "\u{00B7}": "\\textperiodcentered{}", "\u{00A7}": "\\S{}", "\u{00B0}": "\\textdegree{}",
+  "\u{00F8}": "{\\o}", "\u{00D8}": "{\\O}", "\u{0142}": "{\\l}", "\u{0141}": "{\\L}", "\u{00DF}": "{\\ss}", "\u{00E6}": "{\\ae}", "\u{00C6}": "{\\AE}", "\u{0153}": "{\\oe}", "\u{0152}": "{\\OE}", "\u{00E5}": "{\\aa}", "\u{00C5}": "{\\AA}",
+};
+const SIGN_IN_CODE: Record<string, string> = { "\u{2014}": "--", "\u{2013}": "-", "\u{2026}": "...", "\u{2018}": "'", "\u{2019}": "'", "\u{201C}": "\"", "\u{201D}": "\"", "\u{2192}": "->", "\u{00A0}": " " };
+
+/**
+ * The text in ASCII: a letter with an accent as LaTeX writes it, a sign as its command. The author's preamble reads
+ * UTF-8 through inputenc, which knows only the characters of the fonts it has been told of, and an engine that
+ * reads UTF-8 itself prints from other fonts; in ASCII the file is the same text for both. Inside an example of
+ * code a sign becomes its plain spelling, because a command would be printed as it stands. Stops at a character it
+ * does not know.
+ */
+export function asciiLatex(latex: string): string {
+  return latex.split(/(\\begin\{verbatim\}[\s\S]*?\\end\{verbatim\})/).map((part, i) => part.replace(/[^\x00-\x7F]/gu, (ch) => {
+    const d = ch.normalize("NFD");
+    const letter = d.length === 2 && ACCENT[d[1]] && /[A-Za-z]/.test(d[0]) ? "\\" + ACCENT[d[1]] + "{" + (d[0] === "i" ? "\\i" : d[0] === "j" ? "\\j" : d[0]) + "}" : undefined;
+    const known = i % 2 ? SIGN_IN_CODE[ch] : SIGN[ch] ?? letter;
+    if (known === undefined) throw new Error("the text has the character " + ch + " (U+" + ch.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0") + ")" + (i % 2 ? " in an example of code" : "") + ", which asciiLatex does not know how to write");
+    return known;
+  })).join("");
 }
 
 /**
@@ -492,37 +616,71 @@ export function bibForLatex(bib: string): string {
 
 export type Parts = { title: string; author: Author; correspondence: string; abstract: string; body: string; made: string };
 
-/** manuscript.tex. The preamble is the template's (version 3.1, December 2024) with what pandoc's tables and the notes need. */
+/**
+ * The preamble the owner gave on 2026-12-25, line for line and in his order: "article 11pt a4paper; inputenc utf8,
+ * fontenc T1, lmodern, geometry margin 1in, setspace onehalfspacing, graphicx, booktabs, siunitx (group-separator
+ * comma, group-minimum-digits 4), natbib numbers sort&compress with unsrtnat, lineno with \linenumbers, hyperref
+ * colorlinks, orcidlink, todonotes." Nothing is added to it here but the input of numbers.tex (latexDocument).
+ */
+export const PREAMBLE: readonly string[] = [
+  "\\documentclass[11pt,a4paper]{article}",
+  "\\usepackage[utf8]{inputenc}",
+  "\\usepackage[T1]{fontenc}",
+  "\\usepackage{lmodern}",
+  "\\usepackage[margin=1in]{geometry}",
+  "\\usepackage{setspace}",
+  "\\onehalfspacing",
+  "\\usepackage{graphicx}",
+  "\\usepackage{booktabs}",
+  "\\usepackage{siunitx}",
+  "\\sisetup{group-separator={,}, group-minimum-digits=4}",
+  "\\usepackage[numbers,sort&compress]{natbib}",
+  "\\bibliographystyle{unsrtnat}",
+  "\\usepackage{lineno}",
+  "\\linenumbers",
+  "\\usepackage[colorlinks]{hyperref}",
+  "\\usepackage{orcidlink}",
+  "\\usepackage{todonotes}",
+];
+
+/**
+ * The commands the body may use: those of LaTeX itself and of the packages of PREAMBLE, and fignum of numbers.tex.
+ * commandsOutside says which commands of a text are not among them, so that no section needs a line that the
+ * author's project does not have.
+ */
+export const KNOWN_COMMANDS: ReadonlySet<string> = new Set([
+  "begin", "end", "maketitle", "section", "subsection", "subsubsection", "label", "ref", "caption", "item", "par", "noindent", "centering", "clearpage", "newpage",
+  "medskip", "smallskip", "textbf", "emph", "textit", "texttt", "textsuperscript", "textsubscript", "footnotesize", "scriptsize", "small", "normalsize", "allowbreak", "mbox", "ldots", "textquotesingle", "textbackslash", "textasciitilde", "textperiodcentered", "textdegree", "S", "i", "j", "o", "O", "l", "L", "ss", "ae", "AE", "oe", "OE", "aa", "AA",
+  "begingroup", "endgroup", "relax", "dimexpr", "linewidth", "textheight", "tabcolsep", "renewcommand", "arraystretch", "raggedright", "raggedleft", "tabularnewline",
+  "times", "geq", "leq", "approx", "rightarrow", "pm",
+  "toprule", "midrule", "bottomrule", "includegraphics", "citep", "citet", "bibliography", "url", "href", "nolinkurl", "todo", "fignum",
+]);
+export function commandsOutside(latex: string): string[] {
+  const body = latex.replace(/\\begin\{verbatim\}[\s\S]*?\\end\{verbatim\}/g, "").split("\n").filter((l) => !l.startsWith("%")).join("\n");
+  return [...new Set([...body.matchAll(/\\([A-Za-z@]+)/g)].map((m) => m[1]))].filter((c) => !KNOWN_COMMANDS.has(c)).sort();
+}
+
+/** manuscript.tex: the author's preamble, the input of numbers.tex, the title block of the article class, and the sections. */
 export function latexDocument(p: Parts): string {
   const a = p.author;
   return [
-    "% manuscript.tex — written once by scripts/paper/review-packet.ts (latex) from docs/paper/manuscript.md.",
+    "% manuscript.tex - the manuscript as LaTeX for the standard article class, written by",
+    "% scripts/paper/review-packet.ts (latex) from docs/paper/manuscript.md.",
     "% " + p.made,
-    "% From here on the prose of this file is the author's. The scripts write numbers.tex, references.bib and the",
-    "% figure files again, and never this file. Every number is the macro fignum with a key; numbers.tex says what each key is.",
-    "% Needs sn-jnl.cls and the .bst files of the Springer Nature LaTeX template beside it (README.txt).",
-    "\\documentclass[pdflatex,sn-nature]{sn-jnl}% Style for submissions to Nature Portfolio journals",
-    "\\usepackage{graphicx}", "\\usepackage{multirow}", "\\usepackage{amsmath,amssymb,amsfonts}", "\\usepackage{xcolor}", "\\usepackage{textcomp}", "\\usepackage{booktabs}",
-    "\\usepackage{longtable,array,calc}", "\\usepackage{etoolbox}", "\\usepackage{url}",
-    "% The two examples of code in Usage Notes.",
-    "\\usepackage{listings}", "\\lstset{basicstyle=\\ttfamily\\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,showstringspaces=false}",
-    "% The notes in the margin: [ROBERT WRITES] yellow, [PENDING] blue, [UNVERIFIED] orange. Delete a note when it is done.",
-    "\\setlength{\\marginparwidth}{24mm}", "\\usepackage[textsize=scriptsize,textwidth=24mm]{todonotes}",
-    "% What the tables and lists need (they were written by pandoc from the Markdown tables).",
-    "\\providecommand{\\tightlist}{\\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}",
-    "\\providecommand{\\href}[2]{#2}",
-    "\\newcommand{\\tablefontsize}{\\footnotesize}", "\\AtBeginEnvironment{longtable}{\\tablefontsize}", "\\renewcommand{\\arraystretch}{1.35}",
-    "% A figure is set at the width it was drawn at, or at the width of the text if that is less, and no higher than",
-    "% erfigheight, so that a figure and its legend stand on one page: lower erfigheight if they do not under the journal's class.",
-    "\\newcommand{\\erfigheight}{0.4\\textheight}",
-    "\\newlength{\\erfigwidth}",
-    "\\newcommand{\\figwidth}[1]{\\setlength{\\erfigwidth}{#1}\\ifdim\\erfigwidth>\\textwidth\\setlength{\\erfigwidth}{\\textwidth}\\fi}",
-    "\\input{numbers}", "\\raggedbottom", "", "\\begin{document}", "",
-    "\\title[" + p.title + "]{" + p.title + "}", "",
-    "\\author*[1]{\\fnm{" + tex(a.given) + "} \\sur{" + tex(a.family) + "}}% the address for correspondence goes here as an email command: see the note under the title",
-    "\\affil*[1]{\\orgdiv{" + tex(a.division) + "}, \\orgname{" + tex(a.organisation) + "}, \\orgaddress{\\city{" + tex(a.city) + "}, \\state{" + tex(a.state) + "}, \\country{" + tex(a.country) + "}}}", "",
-    "\\abstract{" + p.abstract.trim() + "}", "", "\\maketitle", "",
+    "% The preamble is the author's, line for line (2026-12-25). One line is added to it: the input of numbers.tex,",
+    "% which defines the macro fignum. Every number of the text is that macro with a key, and numbers.tex says what",
+    "% each key prints. Nothing in the body needs a package that the preamble does not load, so a section can be",
+    "% copied into a project that has this preamble and reads numbers.tex.",
+    "% The author's Overleaf project is the source of truth for the prose. The scripts write numbers.tex,",
+    "% references.bib and the figure files again; they do not read this file back.",
+    ...PREAMBLE,
+    "\\input{numbers}", "",
+    "\\title{" + p.title + "}",
+    "\\author{" + tex(a.given) + " " + tex(a.family) + (a.orcid ? "\\,\\orcidlink{" + a.orcid + "}" : "") + "\\\\",
+    "  {\\normalsize " + [a.division, a.organisation, a.city, a.state, a.country].map(tex).join(", ") + "}}",
+    "\\date{}", "", "\\begin{document}", "", "\\maketitle", "",
     "\\noindent " + (a.orcid ? "ORCID " + a.orcid + ". " : "") + p.correspondence, "",
+    "\\begin{abstract}", p.abstract.trim(), "\\end{abstract}", "",
     p.body.trim(), "", "\\end{document}", "",
   ].join("\n");
 }
