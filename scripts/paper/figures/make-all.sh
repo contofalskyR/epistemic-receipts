@@ -4,9 +4,9 @@
 #   scripts/paper/figures/make-all.sh ~/er-export/<release> [python]
 #
 # Needs Python with duckdb and matplotlib, and Graphviz (`dot`) for Figure 1. Figure 2 shows the claims named in
-# docs/paper/figures/fig2-examples.json; that file is written by choose-examples.ts, which asks the claims'
-# source pages whether they answer and is therefore not part of this script (run it by hand, once, on the
-# release; its header says what it requests).
+# docs/paper/figures/fig2-examples.json; that file is written by figure2-candidates.ts (the second draw), whose
+# search asks the claims' source pages for their text and is therefore not part of this script (its header says
+# what it requests; "verify" makes no request and writes the file again from the readings and the owner's pick).
 #
 # Each script reads only the files of the export folder and writes docs/paper/figures/figN-*.svg, .png and .csv.
 set -euo pipefail

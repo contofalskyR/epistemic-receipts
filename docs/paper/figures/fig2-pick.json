@@ -1,0 +1,5 @@
+{
+ "claims": [],
+ "by": "",
+ "note": "Empty until the owner picks. To pick: put the three claim ids of docs/paper/figure2-candidates.md in \"claims\", in the order of the panels, set \"by\" to \"owner\" and \"on\" to the day, then run figure2-candidates.ts verify, figures/make-all.sh and release-figures.ts."
+}

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
-<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="249.448819pt" height="321.137008pt" viewBox="0 0 249.448819 321.137008" xmlns="http://www.w3.org/2000/svg" version="1.1">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="249.448819pt" height="356.988976pt" viewBox="0 0 249.448819 356.988976" xmlns="http://www.w3.org/2000/svg" version="1.1">
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
@@ -15,8 +15,8 @@
  </defs>
  <g id="figure_1">
   <g id="patch_1">
-   <path d="M 0 321.137008 
-L 249.448819 321.137008 
+   <path d="M 0 356.988976 
+L 249.448819 356.988976 
 L 249.448819 0 
 L 0 0 
 z
@@ -25,18 +25,18 @@ z
   <g id="axes_1">
    <g id="line2d_1">
     <path d="M 9.070866 50.482047 
-L 9.070866 90.585984 
-" clip-path="url(#p64f4afade7)" style="fill: none; stroke: #c2c2c2; stroke-width: 0.75"/>
+L 9.070866 110.637953 
+" clip-path="url(#p1c074d8cda)" style="fill: none; stroke: #c2c2c2; stroke-width: 0.75"/>
    </g>
    <g id="line2d_2">
-    <path d="M 9.070866 158.661575 
-L 9.070866 198.765512 
-" clip-path="url(#p64f4afade7)" style="fill: none; stroke: #c2c2c2; stroke-width: 0.75"/>
+    <path d="M 9.070866 178.713543 
+L 9.070866 218.81748 
+" clip-path="url(#p1c074d8cda)" style="fill: none; stroke: #c2c2c2; stroke-width: 0.75"/>
    </g>
    <g id="line2d_3">
-    <path d="M 9.070866 266.841102 
-L 9.070866 306.945039 
-" clip-path="url(#p64f4afade7)" style="fill: none; stroke: #c2c2c2; stroke-width: 0.75"/>
+    <path d="M 9.070866 302.693071 
+L 9.070866 342.797008 
+" clip-path="url(#p1c074d8cda)" style="fill: none; stroke: #c2c2c2; stroke-width: 0.75"/>
    </g>
    <g id="patch_2">
     <path d="M 9.070866 46.482047 
@@ -49,7 +49,7 @@ C 5.492331 52.560367 5.070866 51.54286 5.070866 50.482047
 C 5.070866 49.421235 5.492331 48.403728 6.242439 47.65362 
 C 6.992547 46.903512 8.010054 46.482047 9.070866 46.482047 
 z
-" clip-path="url(#p64f4afade7)" style="fill: #ffffff"/>
+" clip-path="url(#p1c074d8cda)" style="fill: #ffffff"/>
    </g>
    <g id="patch_3">
     <path d="M 9.070866 66.534016 
@@ -62,7 +62,7 @@ C 5.492331 72.612335 5.070866 71.594828 5.070866 70.534016
 C 5.070866 69.473203 5.492331 68.455696 6.242439 67.705589 
 C 6.992547 66.955481 8.010054 66.534016 9.070866 66.534016 
 z
-" clip-path="url(#p64f4afade7)" style="fill: #ffffff"/>
+" clip-path="url(#p1c074d8cda)" style="fill: #ffffff"/>
    </g>
    <g id="patch_4">
     <path d="M 9.070866 86.585984 
@@ -75,20 +75,20 @@ C 5.492331 92.664304 5.070866 91.646797 5.070866 90.585984
 C 5.070866 89.525172 5.492331 88.507665 6.242439 87.757557 
 C 6.992547 87.007449 8.010054 86.585984 9.070866 86.585984 
 z
-" clip-path="url(#p64f4afade7)" style="fill: #ffffff"/>
+" clip-path="url(#p1c074d8cda)" style="fill: #ffffff"/>
    </g>
    <g id="patch_5">
-    <path d="M 9.070866 154.661575 
-C 10.131679 154.661575 11.149186 155.08304 11.899293 155.833148 
-C 12.649401 156.583255 13.070866 157.600762 13.070866 158.661575 
-C 13.070866 159.722387 12.649401 160.739894 11.899293 161.490002 
-C 11.149186 162.24011 10.131679 162.661575 9.070866 162.661575 
-C 8.010054 162.661575 6.992547 162.24011 6.242439 161.490002 
-C 5.492331 160.739894 5.070866 159.722387 5.070866 158.661575 
-C 5.070866 157.600762 5.492331 156.583255 6.242439 155.833148 
-C 6.992547 155.08304 8.010054 154.661575 9.070866 154.661575 
+    <path d="M 9.070866 106.637953 
+C 10.131679 106.637953 11.149186 107.059418 11.899293 107.809526 
+C 12.649401 108.559633 13.070866 109.57714 13.070866 110.637953 
+C 13.070866 111.698765 12.649401 112.716272 11.899293 113.46638 
+C 11.149186 114.216488 10.131679 114.637953 9.070866 114.637953 
+C 8.010054 114.637953 6.992547 114.216488 6.242439 113.46638 
+C 5.492331 112.716272 5.070866 111.698765 5.070866 110.637953 
+C 5.070866 109.57714 5.492331 108.559633 6.242439 107.809526 
+C 6.992547 107.059418 8.010054 106.637953 9.070866 106.637953 
 z
-" clip-path="url(#p64f4afade7)" style="fill: #ffffff"/>
+" clip-path="url(#p1c074d8cda)" style="fill: #ffffff"/>
    </g>
    <g id="patch_6">
     <path d="M 9.070866 174.713543 
@@ -101,7 +101,7 @@ C 5.492331 180.791863 5.070866 179.774356 5.070866 178.713543
 C 5.070866 177.652731 5.492331 176.635224 6.242439 175.885116 
 C 6.992547 175.135009 8.010054 174.713543 9.070866 174.713543 
 z
-" clip-path="url(#p64f4afade7)" style="fill: #ffffff"/>
+" clip-path="url(#p1c074d8cda)" style="fill: #ffffff"/>
    </g>
    <g id="patch_7">
     <path d="M 9.070866 194.765512 
@@ -114,48 +114,61 @@ C 5.492331 200.843831 5.070866 199.826324 5.070866 198.765512
 C 5.070866 197.704699 5.492331 196.687192 6.242439 195.937085 
 C 6.992547 195.186977 8.010054 194.765512 9.070866 194.765512 
 z
-" clip-path="url(#p64f4afade7)" style="fill: #ffffff"/>
+" clip-path="url(#p1c074d8cda)" style="fill: #ffffff"/>
    </g>
    <g id="patch_8">
-    <path d="M 9.070866 262.841102 
-C 10.131679 262.841102 11.149186 263.262568 11.899293 264.012675 
-C 12.649401 264.762783 13.070866 265.78029 13.070866 266.841102 
-C 13.070866 267.901915 12.649401 268.919422 11.899293 269.669529 
-C 11.149186 270.419637 10.131679 270.841102 9.070866 270.841102 
-C 8.010054 270.841102 6.992547 270.419637 6.242439 269.669529 
-C 5.492331 268.919422 5.070866 267.901915 5.070866 266.841102 
-C 5.070866 265.78029 5.492331 264.762783 6.242439 264.012675 
-C 6.992547 263.262568 8.010054 262.841102 9.070866 262.841102 
+    <path d="M 9.070866 214.81748 
+C 10.131679 214.81748 11.149186 215.238946 11.899293 215.989053 
+C 12.649401 216.739161 13.070866 217.756668 13.070866 218.81748 
+C 13.070866 219.878293 12.649401 220.8958 11.899293 221.645907 
+C 11.149186 222.396015 10.131679 222.81748 9.070866 222.81748 
+C 8.010054 222.81748 6.992547 222.396015 6.242439 221.645907 
+C 5.492331 220.8958 5.070866 219.878293 5.070866 218.81748 
+C 5.070866 217.756668 5.492331 216.739161 6.242439 215.989053 
+C 6.992547 215.238946 8.010054 214.81748 9.070866 214.81748 
 z
-" clip-path="url(#p64f4afade7)" style="fill: #ffffff"/>
+" clip-path="url(#p1c074d8cda)" style="fill: #ffffff"/>
    </g>
    <g id="patch_9">
-    <path d="M 9.070866 282.893071 
-C 10.131679 282.893071 11.149186 283.314536 11.899293 284.064644 
-C 12.649401 284.814751 13.070866 285.832258 13.070866 286.893071 
-C 13.070866 287.953883 12.649401 288.97139 11.899293 289.721498 
-C 11.149186 290.471606 10.131679 290.893071 9.070866 290.893071 
-C 8.010054 290.893071 6.992547 290.471606 6.242439 289.721498 
-C 5.492331 288.97139 5.070866 287.953883 5.070866 286.893071 
-C 5.070866 285.832258 5.492331 284.814751 6.242439 284.064644 
-C 6.992547 283.314536 8.010054 282.893071 9.070866 282.893071 
+    <path d="M 9.070866 298.693071 
+C 10.131679 298.693071 11.149186 299.114536 11.899293 299.864644 
+C 12.649401 300.614751 13.070866 301.632258 13.070866 302.693071 
+C 13.070866 303.753883 12.649401 304.77139 11.899293 305.521498 
+C 11.149186 306.271606 10.131679 306.693071 9.070866 306.693071 
+C 8.010054 306.693071 6.992547 306.271606 6.242439 305.521498 
+C 5.492331 304.77139 5.070866 303.753883 5.070866 302.693071 
+C 5.070866 301.632258 5.492331 300.614751 6.242439 299.864644 
+C 6.992547 299.114536 8.010054 298.693071 9.070866 298.693071 
 z
-" clip-path="url(#p64f4afade7)" style="fill: #ffffff"/>
+" clip-path="url(#p1c074d8cda)" style="fill: #ffffff"/>
    </g>
    <g id="patch_10">
-    <path d="M 9.070866 302.945039 
-C 10.131679 302.945039 11.149186 303.366505 11.899293 304.116612 
-C 12.649401 304.86672 13.070866 305.884227 13.070866 306.945039 
-C 13.070866 308.005852 12.649401 309.023359 11.899293 309.773466 
-C 11.149186 310.523574 10.131679 310.945039 9.070866 310.945039 
-C 8.010054 310.945039 6.992547 310.523574 6.242439 309.773466 
-C 5.492331 309.023359 5.070866 308.005852 5.070866 306.945039 
-C 5.070866 305.884227 5.492331 304.86672 6.242439 304.116612 
-C 6.992547 303.366505 8.010054 302.945039 9.070866 302.945039 
+    <path d="M 9.070866 318.745039 
+C 10.131679 318.745039 11.149186 319.166505 11.899293 319.916612 
+C 12.649401 320.66672 13.070866 321.684227 13.070866 322.745039 
+C 13.070866 323.805852 12.649401 324.823359 11.899293 325.573466 
+C 11.149186 326.323574 10.131679 326.745039 9.070866 326.745039 
+C 8.010054 326.745039 6.992547 326.323574 6.242439 325.573466 
+C 5.492331 324.823359 5.070866 323.805852 5.070866 322.745039 
+C 5.070866 321.684227 5.492331 320.66672 6.242439 319.916612 
+C 6.992547 319.166505 8.010054 318.745039 9.070866 318.745039 
 z
-" clip-path="url(#p64f4afade7)" style="fill: #ffffff"/>
+" clip-path="url(#p1c074d8cda)" style="fill: #ffffff"/>
    </g>
    <g id="patch_11">
+    <path d="M 9.070866 338.797008 
+C 10.131679 338.797008 11.149186 339.218473 11.899293 339.968581 
+C 12.649401 340.718688 13.070866 341.736195 13.070866 342.797008 
+C 13.070866 343.85782 12.649401 344.875327 11.899293 345.625435 
+C 11.149186 346.375543 10.131679 346.797008 9.070866 346.797008 
+C 8.010054 346.797008 6.992547 346.375543 6.242439 345.625435 
+C 5.492331 344.875327 5.070866 343.85782 5.070866 342.797008 
+C 5.070866 341.736195 5.492331 340.718688 6.242439 339.968581 
+C 6.992547 339.218473 8.010054 338.797008 9.070866 338.797008 
+z
+" clip-path="url(#p1c074d8cda)" style="fill: #ffffff"/>
+   </g>
+   <g id="patch_12">
     <path d="M 9.070866 47.482047 
 C 9.866475 47.482047 10.629606 47.798146 11.192186 48.360727 
 C 11.754767 48.923308 12.070866 49.686438 12.070866 50.482047 
@@ -166,9 +179,9 @@ C 6.386965 52.040787 6.070866 51.277657 6.070866 50.482047
 C 6.070866 49.686438 6.386965 48.923308 6.949546 48.360727 
 C 7.512127 47.798146 8.275257 47.482047 9.070866 47.482047 
 z
-" clip-path="url(#p64f4afade7)" style="fill: #257de0"/>
+" clip-path="url(#p1c074d8cda)" style="fill: #f47230"/>
    </g>
-   <g id="patch_12">
+   <g id="patch_13">
     <path d="M 9.070866 67.534016 
 C 9.866475 67.534016 10.629606 67.850115 11.192186 68.412695 
 C 11.754767 68.975276 12.070866 69.738406 12.070866 70.534016 
@@ -179,9 +192,9 @@ C 6.386965 72.092755 6.070866 71.329625 6.070866 70.534016
 C 6.070866 69.738406 6.386965 68.975276 6.949546 68.412695 
 C 7.512127 67.850115 8.275257 67.534016 9.070866 67.534016 
 z
-" clip-path="url(#p64f4afade7)" style="fill: #f47230"/>
+" clip-path="url(#p1c074d8cda)" style="fill: #f2a600"/>
    </g>
-   <g id="patch_13">
+   <g id="patch_14">
     <path d="M 9.070866 87.585984 
 C 9.866475 87.585984 10.629606 87.902083 11.192186 88.464664 
 C 11.754767 89.027245 12.070866 89.790375 12.070866 90.585984 
@@ -192,22 +205,22 @@ C 6.386965 92.144724 6.070866 91.381594 6.070866 90.585984
 C 6.070866 89.790375 6.386965 89.027245 6.949546 88.464664 
 C 7.512127 87.902083 8.275257 87.585984 9.070866 87.585984 
 z
-" clip-path="url(#p64f4afade7)" style="fill: #f47230"/>
-   </g>
-   <g id="patch_14">
-    <path d="M 9.070866 155.661575 
-C 9.866475 155.661575 10.629606 155.977674 11.192186 156.540254 
-C 11.754767 157.102835 12.070866 157.865966 12.070866 158.661575 
-C 12.070866 159.457184 11.754767 160.220314 11.192186 160.782895 
-C 10.629606 161.345476 9.866475 161.661575 9.070866 161.661575 
-C 8.275257 161.661575 7.512127 161.345476 6.949546 160.782895 
-C 6.386965 160.220314 6.070866 159.457184 6.070866 158.661575 
-C 6.070866 157.865966 6.386965 157.102835 6.949546 156.540254 
-C 7.512127 155.977674 8.275257 155.661575 9.070866 155.661575 
-z
-" clip-path="url(#p64f4afade7)" style="fill: #257de0"/>
+" clip-path="url(#p1c074d8cda)" style="fill: #f47230"/>
    </g>
    <g id="patch_15">
+    <path d="M 9.070866 107.637953 
+C 9.866475 107.637953 10.629606 107.954052 11.192186 108.516632 
+C 11.754767 109.079213 12.070866 109.842343 12.070866 110.637953 
+C 12.070866 111.433562 11.754767 112.196692 11.192186 112.759273 
+C 10.629606 113.321854 9.866475 113.637953 9.070866 113.637953 
+C 8.275257 113.637953 7.512127 113.321854 6.949546 112.759273 
+C 6.386965 112.196692 6.070866 111.433562 6.070866 110.637953 
+C 6.070866 109.842343 6.386965 109.079213 6.949546 108.516632 
+C 7.512127 107.954052 8.275257 107.637953 9.070866 107.637953 
+z
+" clip-path="url(#p1c074d8cda)" style="fill: #f2a600"/>
+   </g>
+   <g id="patch_16">
     <path d="M 9.070866 175.713543 
 C 9.866475 175.713543 10.629606 176.029642 11.192186 176.592223 
 C 11.754767 177.154804 12.070866 177.917934 12.070866 178.713543 
@@ -218,9 +231,9 @@ C 6.386965 180.272283 6.070866 179.509153 6.070866 178.713543
 C 6.070866 177.917934 6.386965 177.154804 6.949546 176.592223 
 C 7.512127 176.029642 8.275257 175.713543 9.070866 175.713543 
 z
-" clip-path="url(#p64f4afade7)" style="fill: #f2a600"/>
+" clip-path="url(#p1c074d8cda)" style="fill: #f47230"/>
    </g>
-   <g id="patch_16">
+   <g id="patch_17">
     <path d="M 9.070866 195.765512 
 C 9.866475 195.765512 10.629606 196.081611 11.192186 196.644191 
 C 11.754767 197.206772 12.070866 197.969903 12.070866 198.765512 
@@ -231,205 +244,236 @@ C 6.386965 200.324251 6.070866 199.561121 6.070866 198.765512
 C 6.070866 197.969903 6.386965 197.206772 6.949546 196.644191 
 C 7.512127 196.081611 8.275257 195.765512 9.070866 195.765512 
 z
-" clip-path="url(#p64f4afade7)" style="fill: #f47230"/>
-   </g>
-   <g id="patch_17">
-    <path d="M 9.070866 263.841102 
-C 9.866475 263.841102 10.629606 264.157201 11.192186 264.719782 
-C 11.754767 265.282363 12.070866 266.045493 12.070866 266.841102 
-C 12.070866 267.636712 11.754767 268.399842 11.192186 268.962423 
-C 10.629606 269.525003 9.866475 269.841102 9.070866 269.841102 
-C 8.275257 269.841102 7.512127 269.525003 6.949546 268.962423 
-C 6.386965 268.399842 6.070866 267.636712 6.070866 266.841102 
-C 6.070866 266.045493 6.386965 265.282363 6.949546 264.719782 
-C 7.512127 264.157201 8.275257 263.841102 9.070866 263.841102 
-z
-" clip-path="url(#p64f4afade7)" style="fill: #f47230"/>
+" clip-path="url(#p1c074d8cda)" style="fill: #f2a600"/>
    </g>
    <g id="patch_18">
-    <path d="M 9.070866 283.893071 
-C 9.866475 283.893071 10.629606 284.20917 11.192186 284.771751 
-C 11.754767 285.334331 12.070866 286.097462 12.070866 286.893071 
-C 12.070866 287.68868 11.754767 288.45181 11.192186 289.014391 
-C 10.629606 289.576972 9.866475 289.893071 9.070866 289.893071 
-C 8.275257 289.893071 7.512127 289.576972 6.949546 289.014391 
-C 6.386965 288.45181 6.070866 287.68868 6.070866 286.893071 
-C 6.070866 286.097462 6.386965 285.334331 6.949546 284.771751 
-C 7.512127 284.20917 8.275257 283.893071 9.070866 283.893071 
+    <path d="M 9.070866 215.81748 
+C 9.866475 215.81748 10.629606 216.133579 11.192186 216.69616 
+C 11.754767 217.258741 12.070866 218.021871 12.070866 218.81748 
+C 12.070866 219.61309 11.754767 220.37622 11.192186 220.938801 
+C 10.629606 221.501381 9.866475 221.81748 9.070866 221.81748 
+C 8.275257 221.81748 7.512127 221.501381 6.949546 220.938801 
+C 6.386965 220.37622 6.070866 219.61309 6.070866 218.81748 
+C 6.070866 218.021871 6.386965 217.258741 6.949546 216.69616 
+C 7.512127 216.133579 8.275257 215.81748 9.070866 215.81748 
 z
-" clip-path="url(#p64f4afade7)" style="fill: #f2a600"/>
+" clip-path="url(#p1c074d8cda)" style="fill: #f47230"/>
    </g>
    <g id="patch_19">
-    <path d="M 9.070866 303.945039 
-C 9.866475 303.945039 10.629606 304.261138 11.192186 304.823719 
-C 11.754767 305.3863 12.070866 306.14943 12.070866 306.945039 
-C 12.070866 307.740649 11.754767 308.503779 11.192186 309.06636 
-C 10.629606 309.62894 9.866475 309.945039 9.070866 309.945039 
-C 8.275257 309.945039 7.512127 309.62894 6.949546 309.06636 
-C 6.386965 308.503779 6.070866 307.740649 6.070866 306.945039 
-C 6.070866 306.14943 6.386965 305.3863 6.949546 304.823719 
-C 7.512127 304.261138 8.275257 303.945039 9.070866 303.945039 
+    <path d="M 9.070866 299.693071 
+C 9.866475 299.693071 10.629606 300.00917 11.192186 300.571751 
+C 11.754767 301.134331 12.070866 301.897462 12.070866 302.693071 
+C 12.070866 303.48868 11.754767 304.25181 11.192186 304.814391 
+C 10.629606 305.376972 9.866475 305.693071 9.070866 305.693071 
+C 8.275257 305.693071 7.512127 305.376972 6.949546 304.814391 
+C 6.386965 304.25181 6.070866 303.48868 6.070866 302.693071 
+C 6.070866 301.897462 6.386965 301.134331 6.949546 300.571751 
+C 7.512127 300.00917 8.275257 299.693071 9.070866 299.693071 
 z
-" clip-path="url(#p64f4afade7)" style="fill: #f47230"/>
+" clip-path="url(#p1c074d8cda)" style="fill: #257de0"/>
+   </g>
+   <g id="patch_20">
+    <path d="M 9.070866 319.745039 
+C 9.866475 319.745039 10.629606 320.061138 11.192186 320.623719 
+C 11.754767 321.1863 12.070866 321.94943 12.070866 322.745039 
+C 12.070866 323.540649 11.754767 324.303779 11.192186 324.86636 
+C 10.629606 325.42894 9.866475 325.745039 9.070866 325.745039 
+C 8.275257 325.745039 7.512127 325.42894 6.949546 324.86636 
+C 6.386965 324.303779 6.070866 323.540649 6.070866 322.745039 
+C 6.070866 321.94943 6.386965 321.1863 6.949546 320.623719 
+C 7.512127 320.061138 8.275257 319.745039 9.070866 319.745039 
+z
+" clip-path="url(#p1c074d8cda)" style="fill: #f47230"/>
+   </g>
+   <g id="patch_21">
+    <path d="M 9.070866 339.797008 
+C 9.866475 339.797008 10.629606 340.113107 11.192186 340.675688 
+C 11.754767 341.238268 12.070866 342.001399 12.070866 342.797008 
+C 12.070866 343.592617 11.754767 344.355747 11.192186 344.918328 
+C 10.629606 345.480909 9.866475 345.797008 9.070866 345.797008 
+C 8.275257 345.797008 7.512127 345.480909 6.949546 344.918328 
+C 6.386965 344.355747 6.070866 343.592617 6.070866 342.797008 
+C 6.070866 342.001399 6.386965 341.238268 6.949546 340.675688 
+C 7.512127 340.113107 8.275257 339.797008 9.070866 339.797008 
+z
+" clip-path="url(#p1c074d8cda)" style="fill: #f2a600"/>
    </g>
    <g id="text_1">
     <text style="font-weight: 700; font-size: 8px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="1.700787" y="10.751969" transform="rotate(-0 1.700787 10.751969)">a</text>
    </g>
    <g id="text_2">
-    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="12.451969" transform="rotate(-0 18.708661 12.451969)">Gerhard Domagk demonstrated that the dye Prontosil cures streptococcal</text>
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="12.451969" transform="rotate(-0 18.708661 12.451969)">U.S. courts must exclude evidence obtained in violation of the Fourth</text>
    </g>
    <g id="text_3">
-    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="20.651969" transform="rotate(-0 18.708661 20.651969)">infections in mice, establishing the first systemically effective antibacterial drug</text>
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="20.651969" transform="rotate(-0 18.708661 20.651969)">Amendment's guarantee against unreasonable searches and seizures — a</text>
    </g>
    <g id="text_4">
-    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="28.851969" transform="rotate(-0 18.708661 28.851969)">(a sulfonamide).</text>
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="28.851969" transform="rotate(-0 18.708661 28.851969)">rule first established for federal courts in Weeks v. United States (1914).</text>
    </g>
    <g id="text_5">
-    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="18.708661" y="37.251969" transform="rotate(-0 18.708661 37.251969)">claims.id cmqhygt3a01md8oy6d1kbwgh4  ·  current label (epistemicAxis) SETTLED</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="18.708661" y="37.251969" transform="rotate(-0 18.708661 37.251969)">claims.id cmr3hmoi7000bsa3lllpw8zft  ·  current label (epistemicAxis) CONTESTED</text>
    </g>
    <g id="text_6">
-    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="52.822047" transform="rotate(-0 18.708661 52.822047)">15 February 1935</text>
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="52.822047" transform="rotate(-0 18.708661 52.822047)">24 February 1914</text>
    </g>
    <g id="text_7">
-    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="83.622047" y="52.822047" transform="rotate(-0 83.622047 52.822047)">RECORDED</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="83.622047" y="52.822047" transform="rotate(-0 83.622047 52.822047)">SETTLED</text>
    </g>
    <g id="text_8">
-    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="126.823922" y="52.822047" transform="rotate(-0 126.823922 52.822047)">status assigned at ingest</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="119.235797" y="52.822047" transform="rotate(-0 119.235797 52.822047)">status assigned at ingest</text>
    </g>
    <g id="text_9">
-    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="83.622047" y="60.422047" transform="rotate(-0 83.622047 60.422047)">EXPERT_LITERATURE · en.wikipedia.org</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="83.622047" y="60.422047" transform="rotate(-0 83.622047 60.422047)">JUDICIAL · law.cornell.edu</text>
    </g>
    <g id="text_10">
-    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="72.874016" transform="rotate(-0 18.708661 72.874016)">November 1935</text>
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="72.874016" transform="rotate(-0 18.708661 72.874016)">27 June 1949</text>
    </g>
    <g id="text_11">
-    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="83.622047" y="72.874016" transform="rotate(-0 83.622047 72.874016)">RECORDED → SETTLED</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="83.622047" y="72.874016" transform="rotate(-0 83.622047 72.874016)">SETTLED → CONTESTED</text>
    </g>
    <g id="text_12">
-    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="166.549547" y="72.874016" transform="rotate(-0 166.549547 72.874016)">counted change (t1)</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="169.437047" y="72.874016" transform="rotate(-0 169.437047 72.874016)">counted change (t1)</text>
    </g>
    <g id="text_13">
-    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="83.622047" y="80.474016" transform="rotate(-0 83.622047 80.474016)">EXPERT_LITERATURE · en.wikipedia.org</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="83.622047" y="80.474016" transform="rotate(-0 83.622047 80.474016)">JUDICIAL · law.cornell.edu</text>
    </g>
    <g id="text_14">
-    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="92.925984" transform="rotate(-0 18.708661 92.925984)">10 December 1939</text>
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="92.925984" transform="rotate(-0 18.708661 92.925984)">19 June 1961</text>
    </g>
    <g id="text_15">
-    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="83.622047" y="92.925984" transform="rotate(-0 83.622047 92.925984)">SETTLED → SETTLED</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="83.622047" y="92.925984" transform="rotate(-0 83.622047 92.925984)">CONTESTED → SETTLED</text>
    </g>
    <g id="text_16">
-    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="158.961422" y="92.925984" transform="rotate(-0 158.961422 92.925984)">not counted: status unchanged</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="169.437047" y="92.925984" transform="rotate(-0 169.437047 92.925984)">counted change (t1)</text>
    </g>
    <g id="text_17">
-    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="83.622047" y="100.525984" transform="rotate(-0 83.622047 100.525984)">INSTITUTIONAL · en.wikipedia.org</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="83.622047" y="100.525984" transform="rotate(-0 83.622047 100.525984)">JUDICIAL · law.cornell.edu</text>
    </g>
    <g id="text_18">
-    <text style="font-weight: 700; font-size: 8px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="1.700787" y="118.931496" transform="rotate(-0 1.700787 118.931496)">b</text>
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="112.977953" transform="rotate(-0 18.708661 112.977953)">5 July 1984</text>
    </g>
    <g id="text_19">
-    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="120.631496" transform="rotate(-0 18.708661 120.631496)">The FDA approved Mifeprex (mifepristone), NDA 20-687, on 28 September</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="83.622047" y="112.977953" transform="rotate(-0 83.622047 112.977953)">SETTLED → CONTESTED</text>
    </g>
    <g id="text_20">
-    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="128.831496" transform="rotate(-0 18.708661 128.831496)">2000 for the medical termination of early intrauterine pregnancy, establishing</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="169.437047" y="112.977953" transform="rotate(-0 169.437047 112.977953)">counted change (t1)</text>
    </g>
    <g id="text_21">
-    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="137.031496" transform="rotate(-0 18.708661 137.031496)">the first drug approved in the United States for nonsurgical abortion.</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="83.622047" y="120.577953" transform="rotate(-0 83.622047 120.577953)">JUDICIAL · law.cornell.edu</text>
    </g>
    <g id="text_22">
-    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="18.708661" y="145.431496" transform="rotate(-0 18.708661 145.431496)">claims.id cmqkai928012tsa30ywhr5no8  ·  current label (epistemicAxis) SETTLED</text>
+    <text style="font-weight: 700; font-size: 8px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="1.700787" y="138.983465" transform="rotate(-0 1.700787 138.983465)">b</text>
    </g>
    <g id="text_23">
-    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="161.001575" transform="rotate(-0 18.708661 161.001575)">28 September 2000</text>
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="140.683465" transform="rotate(-0 18.708661 140.683465)">Due process requires the prosecution to disclose to the defense evidence</text>
    </g>
    <g id="text_24">
-    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="83.622047" y="161.001575" transform="rotate(-0 83.622047 161.001575)">RECORDED</text>
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="148.883465" transform="rotate(-0 18.708661 148.883465)">favorable and material to guilt or punishment — the Brady disclosure duty</text>
    </g>
    <g id="text_25">
-    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="126.823922" y="161.001575" transform="rotate(-0 126.823922 161.001575)">status assigned at ingest</text>
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="157.083465" transform="rotate(-0 18.708661 157.083465)">established in Brady v. Maryland (1963).</text>
    </g>
    <g id="text_26">
-    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="83.622047" y="168.601575" transform="rotate(-0 83.622047 168.601575)">INSTITUTIONAL · gao.gov</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="18.708661" y="165.483465" transform="rotate(-0 18.708661 165.483465)">claims.id cmr3hmoo6000osa3la42akx4y  ·  current label (epistemicAxis) SETTLED</text>
    </g>
    <g id="text_27">
-    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="181.053543" transform="rotate(-0 18.708661 181.053543)">July 2005</text>
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="181.053543" transform="rotate(-0 18.708661 181.053543)">13 May 1963</text>
    </g>
    <g id="text_28">
-    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="83.622047" y="181.053543" transform="rotate(-0 83.622047 181.053543)">RECORDED → CONTESTED</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="83.622047" y="181.053543" transform="rotate(-0 83.622047 181.053543)">SETTLED</text>
    </g>
    <g id="text_29">
-    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="177.025172" y="181.053543" transform="rotate(-0 177.025172 181.053543)">counted change (t1)</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="119.235797" y="181.053543" transform="rotate(-0 119.235797 181.053543)">status assigned at ingest</text>
    </g>
    <g id="text_30">
-    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="83.622047" y="188.653543" transform="rotate(-0 83.622047 188.653543)">INSTITUTIONAL · accessdata.fda.gov</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="83.622047" y="188.653543" transform="rotate(-0 83.622047 188.653543)">JUDICIAL · law.cornell.edu</text>
    </g>
    <g id="text_31">
-    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="201.105512" transform="rotate(-0 18.708661 201.105512)">30 March 2016</text>
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="201.105512" transform="rotate(-0 18.708661 201.105512)">2 July 1985</text>
    </g>
    <g id="text_32">
-    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="83.622047" y="201.105512" transform="rotate(-0 83.622047 201.105512)">CONTESTED → SETTLED</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="83.622047" y="201.105512" transform="rotate(-0 83.622047 201.105512)">SETTLED → CONTESTED</text>
    </g>
    <g id="text_33">
     <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="169.437047" y="201.105512" transform="rotate(-0 169.437047 201.105512)">counted change (t1)</text>
    </g>
    <g id="text_34">
-    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="83.622047" y="208.705512" transform="rotate(-0 83.622047 208.705512)">INSTITUTIONAL · fda.gov</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="83.622047" y="208.705512" transform="rotate(-0 83.622047 208.705512)">JUDICIAL · law.cornell.edu</text>
    </g>
    <g id="text_35">
-    <text style="font-weight: 700; font-size: 8px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="1.700787" y="227.111024" transform="rotate(-0 1.700787 227.111024)">c</text>
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="221.15748" transform="rotate(-0 18.708661 221.15748)">19 April 1995</text>
    </g>
    <g id="text_36">
-    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="228.811024" transform="rotate(-0 18.708661 228.811024)">Due process requires the prosecution to disclose to the defense evidence</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="83.622047" y="221.15748" transform="rotate(-0 83.622047 221.15748)">CONTESTED → SETTLED</text>
    </g>
    <g id="text_37">
-    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="237.011024" transform="rotate(-0 18.708661 237.011024)">favorable and material to guilt or punishment — the Brady disclosure duty</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="169.437047" y="221.15748" transform="rotate(-0 169.437047 221.15748)">counted change (t1)</text>
    </g>
    <g id="text_38">
-    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="245.211024" transform="rotate(-0 18.708661 245.211024)">established in Brady v. Maryland (1963).</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="83.622047" y="228.75748" transform="rotate(-0 83.622047 228.75748)">JUDICIAL · law.cornell.edu</text>
    </g>
    <g id="text_39">
-    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="18.708661" y="253.611024" transform="rotate(-0 18.708661 253.611024)">claims.id cmr3hmoo6000osa3la42akx4y  ·  current label (epistemicAxis) SETTLED</text>
+    <text style="font-weight: 700; font-size: 8px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="1.700787" y="247.162992" transform="rotate(-0 1.700787 247.162992)">c</text>
    </g>
    <g id="text_40">
-    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="269.181102" transform="rotate(-0 18.708661 269.181102)">13 May 1963</text>
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="248.862992" transform="rotate(-0 18.708661 248.862992)">Iran and the P5+1 (United States, United Kingdom, France, Russia, China,</text>
    </g>
    <g id="text_41">
-    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="83.622047" y="269.181102" transform="rotate(-0 83.622047 269.181102)">SETTLED</text>
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="257.062992" transform="rotate(-0 18.708661 257.062992)">and Germany) concluded the Joint Comprehensive Plan of Action (JCPOA),</text>
    </g>
    <g id="text_42">
-    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="119.235797" y="269.181102" transform="rotate(-0 119.235797 269.181102)">status assigned at ingest</text>
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="265.262992" transform="rotate(-0 18.708661 265.262992)">limiting Iran's nuclear programme in exchange for sanctions relief, in Vienna</text>
    </g>
    <g id="text_43">
-    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="83.622047" y="276.781102" transform="rotate(-0 83.622047 276.781102)">JUDICIAL · law.cornell.edu</text>
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="273.462992" transform="rotate(-0 18.708661 273.462992)">on 14 July 2015.</text>
    </g>
    <g id="text_44">
-    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="289.233071" transform="rotate(-0 18.708661 289.233071)">2 July 1985</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="18.708661" y="281.862992" transform="rotate(-0 18.708661 281.862992)">claims.id cmqip76wx02mosax2qb6ximn3</text>
    </g>
    <g id="text_45">
-    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="83.622047" y="289.233071" transform="rotate(-0 83.622047 289.233071)">SETTLED → CONTESTED</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="18.708661" y="289.462992" transform="rotate(-0 18.708661 289.462992)">current label (epistemicAxis) CONTESTED</text>
    </g>
    <g id="text_46">
-    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="169.437047" y="289.233071" transform="rotate(-0 169.437047 289.233071)">counted change (t1)</text>
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="305.033071" transform="rotate(-0 18.708661 305.033071)">14 July 2015</text>
    </g>
    <g id="text_47">
-    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="83.622047" y="296.833071" transform="rotate(-0 83.622047 296.833071)">JUDICIAL · law.cornell.edu</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="83.622047" y="305.033071" transform="rotate(-0 83.622047 305.033071)">RECORDED</text>
    </g>
    <g id="text_48">
-    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="309.285039" transform="rotate(-0 18.708661 309.285039)">19 April 1995</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="126.823922" y="305.033071" transform="rotate(-0 126.823922 305.033071)">status assigned at ingest</text>
    </g>
    <g id="text_49">
-    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="83.622047" y="309.285039" transform="rotate(-0 83.622047 309.285039)">CONTESTED → SETTLED</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="83.622047" y="312.633071" transform="rotate(-0 83.622047 312.633071)">INSTITUTIONAL · en.wikipedia.org</text>
    </g>
    <g id="text_50">
-    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="169.437047" y="309.285039" transform="rotate(-0 169.437047 309.285039)">counted change (t1)</text>
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="325.085039" transform="rotate(-0 18.708661 325.085039)">16 January 2016</text>
    </g>
    <g id="text_51">
-    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="83.622047" y="316.885039" transform="rotate(-0 83.622047 316.885039)">JUDICIAL · law.cornell.edu</text>
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="83.622047" y="325.085039" transform="rotate(-0 83.622047 325.085039)">RECORDED → SETTLED</text>
+   </g>
+   <g id="text_52">
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="166.549547" y="325.085039" transform="rotate(-0 166.549547 325.085039)">counted change (t1)</text>
+   </g>
+   <g id="text_53">
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="83.622047" y="332.685039" transform="rotate(-0 83.622047 332.685039)">INSTITUTIONAL · en.wikipedia.org</text>
+   </g>
+   <g id="text_54">
+    <text style="font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="18.708661" y="345.137008" transform="rotate(-0 18.708661 345.137008)">8 May 2018</text>
+   </g>
+   <g id="text_55">
+    <text style="font-weight: 700; font-size: 6.5px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="83.622047" y="345.137008" transform="rotate(-0 83.622047 345.137008)">SETTLED → CONTESTED</text>
+   </g>
+   <g id="text_56">
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="169.437047" y="345.137008" transform="rotate(-0 169.437047 345.137008)">counted change (t1)</text>
+   </g>
+   <g id="text_57">
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="83.622047" y="352.737008" transform="rotate(-0 83.622047 352.737008)">INSTITUTIONAL · en.wikipedia.org</text>
    </g>
   </g>
  </g>
  <defs>
-  <clipPath id="p64f4afade7">
-   <rect x="0" y="0" width="249.448819" height="321.137008"/>
+  <clipPath id="p1c074d8cda">
+   <rect x="0" y="0" width="249.448819" height="356.988976"/>
   </clipPath>
  </defs>
 </svg>

@@ -1,7 +1,15 @@
 /**
- * choose-examples.ts — the trajectories that Figure 2 shows, chosen by a rule and not by eye.
+ * choose-examples.ts — the FIRST DRAW of the trajectories of Figure 2, chosen by a rule and not by eye.
  *
- *   npx tsx scripts/paper/figures/choose-examples.ts <export dir> [--cache ~/er-export/figure2-examples]
+ * The owner set this draw aside on 2026-12-25 and asked for another, with a stricter test: candidates "where
+ * every row's source resolves and you can quote a passage giving the row's date to the day". The second draw is
+ * scripts/paper/figures/figure2-candidates.ts, and Figure 2 is drawn from its choice. This script is kept as it
+ * ran on 2026-12-25, with its two output files, as the record of the first draw (docs/paper/figures/first-draw/;
+ * the figure it gave is in the repository's history at commit 1418096). It is changed in three places only: this
+ * paragraph, the folder it writes to, and a switch without which it does not run, so that the record is not
+ * written over by accident.
+ *
+ *   npx tsx scripts/paper/figures/choose-examples.ts <export dir> --first-draw-again [--cache ~/er-export/figure2-examples]
  *
  * Figure 2 illustrates the row structure of the trajectory layer with the stored history rows of a few
  * LLM-drafted, source-linked curated trajectories (docs/paper/decisions.md 2.7). A curated trajectory is a
@@ -44,9 +52,10 @@
  * pass: an address at Zenodo, an archived copy of a page, and an address at Wikipedia or one of its sister sites
  * that is not an article page (/wiki/…). Pages are kept outside the repository (--cache).
  *
- * Writes docs/paper/figures/fig2-examples.json (the chosen claims, the day, the counts at each step) and
- * docs/paper/figures/fig2-examples-selection.csv (every address asked for, in order, with its answer).
- * scripts/paper/figures/fig2_examples.py draws the figure from the JSON and the release files.
+ * Writes docs/paper/figures/first-draw/fig2-examples.json (the chosen claims, the day, the counts at each step)
+ * and docs/paper/figures/first-draw/fig2-examples-selection.csv (every address asked for, in order, with its
+ * answer). scripts/paper/figures/fig2_examples.py drew the figure of the first draw from that JSON and the
+ * release files; it now reads docs/paper/figures/fig2-examples.json, which the second draw writes.
  */
 import * as crypto from "crypto";
 import * as fs from "fs";
@@ -60,14 +69,15 @@ const EXAMPLES = 4;
 const PER_SCRIPT = 25;
 const TEXT_MAX = 240;
 const ROWS_MIN = 3, ROWS_MAX = 4;
-const OUT_DIR = "docs/paper/figures";
+const OUT_DIR = "docs/paper/figures/first-draw";
 const OUT_JSON = path.join(OUT_DIR, "fig2-examples.json");
 const OUT_CSV = path.join(OUT_DIR, "fig2-examples-selection.csv");
 
 const argv = process.argv.slice(2);
 const opt = (name: string, dflt: string) => { const i = argv.indexOf(`--${name}`); return i >= 0 && argv[i + 1] ? argv[i + 1] : dflt; };
 const dirArg = argv.find((a, i) => !a.startsWith("--") && !(i > 0 && argv[i - 1].startsWith("--")));
-if (!dirArg) throw new Error("usage: choose-examples.ts <export dir> [--cache <dir>]");
+if (!dirArg) throw new Error("usage: choose-examples.ts <export dir> --first-draw-again [--cache <dir>]");
+if (!argv.includes("--first-draw-again")) throw new Error("choose-examples.ts is the first draw of Figure 2 and is kept as a record (docs/paper/figures/first-draw/). The figure is drawn from the second draw: scripts/paper/figures/figure2-candidates.ts. To run the first draw again and write over its record, pass --first-draw-again.");
 const dir = home(dirArg);
 const cache = new Cache(home(opt("cache", "~/er-export/figure2-examples")));
 const refetch = argv.includes("--refetch");

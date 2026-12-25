@@ -1,148 +1,44 @@
 {
  "figure": "Figure 2",
+ "draw": "second",
  "release": "release-2026-12-25",
  "snapshot": "2026-12-25T00:00:17.824Z",
  "requestedOn": "2026-12-25",
  "client": "link-check/1.0 (research link-rot audit; one request per host at a time)",
- "seed": "er-figure-2",
- "limits": {
-  "rows": [
-   3,
-   4
-  ],
-  "textCharacters": 240,
-  "examples": 4,
-  "candidatesTriedPerSeedScript": 25
- },
- "steps": [
-  {
-   "test": "LLM-drafted curated trajectories that meet T1",
-   "left": 5077
-  },
-  {
-   "test": "three or four history rows",
-   "left": 755
-  },
-  {
-   "test": "no row with a placeholder date",
-   "left": 751
-  },
-  {
-   "test": "every row names a source with an address",
-   "left": 747
-  },
-  {
-   "test": "rows consistent as stored",
-   "left": 696
-  },
-  {
-   "test": "label is the status of the latest row",
-   "left": 671
-  },
-  {
-   "test": "text names no year BC or BCE",
-   "left": 661
-  },
-  {
-   "test": "text of at most 240 characters",
-   "left": 249
-  }
- ],
- "seedScripts": [
-  {
-   "ingestedBy": "seed:human-history-trajectories",
-   "curatedTrajectories": 3479,
-   "candidates": 204,
-   "tried": 2,
-   "chosen": "cmqhygt3a01md8oy6d1kbwgh4"
-  },
-  {
-   "ingestedBy": "seed:medicine-trajectories",
-   "curatedTrajectories": 1782,
-   "candidates": 18,
-   "tried": 3,
-   "chosen": "cmqkai928012tsa30ywhr5no8"
-  },
-  {
-   "ingestedBy": "law-settler",
-   "curatedTrajectories": 220,
-   "candidates": 8,
-   "tried": 4,
-   "chosen": "cmr3hmoo6000osa3la42akx4y"
-  },
-  {
-   "ingestedBy": "seed:climate-trajectories",
-   "curatedTrajectories": 68,
-   "candidates": 0,
-   "tried": 0,
-   "chosen": null
-  },
-  {
-   "ingestedBy": "seed:astronomy-trajectories",
-   "curatedTrajectories": 62,
-   "candidates": 0,
-   "tried": 0,
-   "chosen": null
-  },
-  {
-   "ingestedBy": "seed:nutrition-trajectories",
-   "curatedTrajectories": 57,
-   "candidates": 2,
-   "tried": 2,
-   "chosen": null
-  },
-  {
-   "ingestedBy": "seed-trajectories",
-   "curatedTrajectories": 11,
-   "candidates": 5,
-   "tried": 5,
-   "chosen": null
-  },
-  {
-   "ingestedBy": "seed:historical-trajectories",
-   "curatedTrajectories": 10,
-   "candidates": 8,
-   "tried": 8,
-   "chosen": null
-  },
-  {
-   "ingestedBy": "seed-court-reversals",
-   "curatedTrajectories": 8,
-   "candidates": 4,
-   "tried": 4,
-   "chosen": null
-  }
- ],
+ "seed": "er-figure-2-second-draw",
+ "provisional": true,
+ "pickedBy": "",
  "chosen": [
   {
-   "claimId": "cmqhygt3a01md8oy6d1kbwgh4",
-   "ingestedBy": "seed:human-history-trajectories",
-   "orderInScript": 2,
+   "claimId": "cmr3hmoi7000bsa3lllpw8zft",
+   "ingestedBy": "law-settler",
+   "candidate": 1,
    "addresses": [
-    "https://en.wikipedia.org/wiki/Sulfanilamide",
-    "https://en.wikipedia.org/wiki/Gerhard_Domagk"
-   ]
-  },
-  {
-   "claimId": "cmqkai928012tsa30ywhr5no8",
-   "ingestedBy": "seed:medicine-trajectories",
-   "orderInScript": 3,
-   "addresses": [
-    "https://www.gao.gov/products/gao-08-751",
-    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2004/020687s010-lbl.pdf",
-    "https://www.fda.gov/drugs/postmarket-drug-safety-information-patients-and-providers/questions-and-answers-mifepristone-medical-termination-pregnancy-through-ten-weeks-gestation"
+    "https://www.law.cornell.edu/supremecourt/text/232/383",
+    "https://www.law.cornell.edu/supremecourt/text/338/25",
+    "https://www.law.cornell.edu/supremecourt/text/367/643",
+    "https://www.law.cornell.edu/supremecourt/text/468/897"
    ]
   },
   {
    "claimId": "cmr3hmoo6000osa3la42akx4y",
    "ingestedBy": "law-settler",
-   "orderInScript": 4,
+   "candidate": 2,
    "addresses": [
     "https://www.law.cornell.edu/supremecourt/text/373/83",
     "https://www.law.cornell.edu/supremecourt/text/473/667",
     "https://www.law.cornell.edu/supremecourt/text/514/419"
    ]
+  },
+  {
+   "claimId": "cmqip76wx02mosax2qb6ximn3",
+   "ingestedBy": "seed:human-history-trajectories",
+   "candidate": 3,
+   "addresses": [
+    "https://en.wikipedia.org/wiki/Joint_Comprehensive_Plan_of_Action",
+    "https://en.wikipedia.org/wiki/United_States_withdrawal_from_the_Joint_Comprehensive_Plan_of_Action"
+   ]
   }
  ],
- "note": "A page that answers is not a page that supports the row: the rows of these claims have not been compared with their sources."
+ "note": "A passage that gives a row's date does not show that the page supports the row in anything else. The readings are the assistant's; the owner opens the pages and picks three."
 }

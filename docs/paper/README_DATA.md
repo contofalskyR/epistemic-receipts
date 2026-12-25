@@ -118,15 +118,6 @@ t1 = claims["trajectoryT1"].sum(); t2 = claims["trajectoryT2"].sum()
 # CSV instead: pd.read_csv("claims.csv.gz", keep_default_na=False, na_values=[""])  # see quoting note above
 ```
 
-**R (arrow)**
-
-```r
-library(arrow); library(dplyr)
-claims  <- read_parquet("claims.parquet")
-history <- read_parquet("status_history.parquet")
-history |> filter(!is.na(trajectoryChange)) |> count(toAxis)
-```
-
 Order a claim's history by `seq`, then `occurredAt`, then `createdAt`, rows without `seq` last: `rowKind` and
 `trajectoryChange` were derived in that order. `seq` is null on {{nulls.status_history.seq}} rows of
 {{figure.history.claimsWithUnnumberedRows}} claims, rows that were added after the claim's other rows were numbered.

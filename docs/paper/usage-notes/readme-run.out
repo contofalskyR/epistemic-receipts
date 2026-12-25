@@ -1,0 +1,14 @@
+# Output of the load statements that README_DATA.md prints, run in the folder of the release (snapshot 2026-12-25T00:00:17.824Z)
+# Python 3.14.7 · duckdb 2.0.1 · pandas 3.1.2 · pyarrow 27.0.0
+
+## sql (DuckDB)
+documented_change | with_a_dated_source_of_its_own
+34434 | 15723
+
+seq | fromAxis | toAxis | occurredAt | rowKind | trajectoryChange
+1 |  | RECORDED | 1998-09-09 00:00:00 | first | 
+2 | RECORDED | SETTLED | 1998-09-09 00:00:00 | same_day_relabel | 
+
+## python (pandas / pyarrow)
+# the block prints nothing; the sizes of what it defines:
+claims 1690270 rows · history 1755961 rows · changes 35069 rows · t1 15723 · t2 34434

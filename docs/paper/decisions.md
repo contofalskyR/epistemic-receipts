@@ -94,6 +94,22 @@ README_DATA.md and data-dictionary.md), validator, census re-run, figures-for-pa
 number in the manuscript from it. Then figures, tables, captions, manuscript.docx and .pdf, CITATION.cff, tag
 plan. STOP with the Build 4 report."
 
+## 1e. Owner's answers to the Build 4 report (2026-12-25)
+
+Build 4 accepted. His words are quoted.
+
+| # | Matter | Answer | Where it lands |
+|---|---|---|---|
+| 1 | The correction of the link check (2.46: an answer that ends at the Federal Register's page for blocked clients is a refusal) | "Keep the correction." | The rule stays in `scripts/paper/liveness-lib.ts`, and the run of 2026-12-25 is sorted by it (2.51, 2.55) |
+| 2 | The weighted share of sample B (2.50, last item) | "Sample B: report unweighted only, with one sentence on why (300 rows, one importer carries 17.8 % of claim weight on a single sampled source)." | URL-B1 to URL-B4 carry no weighted share; the sentence is in "Do the source links resolve?"; URL-B-W keeps the reason (2.52; corrections log 74) |
+| 3 | The length of Technical Validation | "Keep Technical Validation at its length; validation is the paper." | Nothing was cut and nothing moved to the supplement. The new run added to it (2.56) |
+| 4 | The examples of Figure 2 | "Figure 2: new draw. Candidates must be curated trajectories where every row's source resolves and you can quote a passage giving the row's date to the day. List up to six candidates with the quoted passages in docs/paper/figure2-candidates.md; I will pick three by opening the pages myself." | `docs/paper/figure2-candidates.md`, six candidates (2.54; corrections log 75). The pick is his |
+| 5 | The statement in R that the README of the release prints | "Drop the R statement when the version DOI is written in." | The template has none now, and the step that writes the version DOI renders the README again (2.59; corrections log 77) |
+| — | The pull request for the corrections entry | "yes, open the PR against main carrying only the nuclear-tests corrections entry; I will merge it." | PR #47, one file, open; he merges (2.53) |
+| — | The link check | "Yes, re-run the link check on the release files with the same client name, recording page titles; if any figure changes, refresh figures-for-paper.md and the manuscript, and log the before/after." | The run of 2026-12-25 (2.51); the before and after in corrections log 73 and in `url-liveness/compare-2026-12-24.md` |
+
+"Build 5."
+
 ## 2. Decisions taken by the agent in Build 1
 
 ### 2.1 Links on the corrections page name a commit (agent)
@@ -930,6 +946,172 @@ installed program was removed. I did not ask for the cleanup and could not have 
   sample is of sources on later history rows, which few importers have. One importer has 17.8 % of the weight
   and one sampled source, so one answer moves the weighted share by that much. The text says so. Options for
   the owner: leave it; report sample B unweighted only; or weight by the importer's sources of that kind.
+
+## 2e. Decisions taken by the agent in Build 5 (2026-12-25 UTC)
+
+Build 5 carried out the owner's answers of 1e and prepared the submission package. The database was neither
+read nor written. Nothing was asked of Zenodo: its step here is a dry run that makes no request. The requests
+of this build to the open web are those of the link check (1,300 sources) and of the draw of Figure 2 (315
+addresses), all with the check's client. One pull request was opened on the owner's yes (#47). No tag was set
+and nothing was merged.
+
+### 2.51 The link check, run again on the release (agent, on the owner's request)
+
+- **One GET per source.** The owner asked for page titles. A title is in the body of an answer, and an answer
+  to HEAD has none, so the run asks with GET alone: once, and once more where no answer came (23 sources of
+  sample A, 1 of sample B). Of an answer that says it is HTML at most 256 kB are read, for the title; nothing
+  else of a page is kept. The client name, the rule of one request at a time per host at least 1.5 s apart and
+  the limit of 10 s are those of the earlier runs. The request is `scripts/paper/liveness-fetch.ts`, tested
+  against a server on this machine.
+- **The samples are drawn from the release** (`release-2026-12-25`), by the rule and the seed of the earlier
+  runs: 1,000 and 300 sources. 997 of the 1,000 are sources of the earlier run; three stand in place of the
+  three of the withdrawn importer. The requests were made on 2026-12-25 between 03:36 and 03:45 UTC.
+- **The earlier run is kept**, in `docs/paper/url-liveness/run-2026-12-24/`, and a run never writes over a
+  results file. `url-liveness/README.md` lists the three runs.
+- **The before and after is not a change of the web alone**, because the request changed with the run. The
+  log (corrections log 73) and `url-liveness/compare-2026-12-24.md` therefore give every move with the request
+  that the earlier answer answered. `scripts/paper/liveness-compare.ts` writes that document from the two sets
+  of stored answers, and a test holds the committed file to the code.
+- The figures script counts every row of section I again from the stored answers and stops where a summary
+  disagrees, where a sample was not drawn from this release, or where the comparison document is not the one
+  the code computes. `URL-A-200` and `URL-B-200` became `URL-A-BLK` and `URL-B-BLK`; the new rows are
+  `URL-A-TTL`, `URL-A-UNR`, `URL-A-CMP`, their three counterparts for sample B, and `URL-RULE`.
+- The link check ran first and the pages of Figure 2 were asked for after it, so that the requests of the draw
+  could not bear on the answers the link check got.
+
+### 2.52 Sample B is reported unweighted only (owner's answer 2)
+
+URL-B1 to URL-B4 give the count and the unweighted share. The summary of the run prints no weighted column for
+sample B, and the figures script stops if it finds one there or misses one for sample A. The manuscript has the
+one sentence the owner asked for. URL-B-W stays as the reason: 18 importers, three of which would carry 81.1 %
+of the weight, one of them 17.8 % on a single sampled source. Table 5 gives the unweighted shares of both
+samples, as before.
+
+### 2.53 The pull request for the corrections entry (owner's yes)
+
+PR #47, branch `corrections/2026-12-nuclear-tests`, made from `origin/main` at `405caf5`: one file,
+`app/corrections/page.tsx`, with the entry `nuclear-tests-withdrawn` (27 lines added, 2 removed). It is open;
+the owner merges. Two sentences of the entry were reworded so that they are true on the day the page goes
+live, which is before the Zenodo version exists: the claims are "left out of version 2.0.0 of the dataset, the
+release prepared for the Zenodo archive", and what the manifest carries is said of "that release". The paper
+branch holds the same file, word for word. The manuscript speaks of the corrections page "as its main branch
+held it on that day", the day of the snapshot, so its sentence stays true after the merge; COR-5 and COR-6 are
+read by a script that also reads the database through the read-only role, and are counted again with the next
+census, not in this build.
+
+### 2.54 Figure 2, the second draw (agent, on the owner's answer 4)
+
+- **The pool** is fixed by the files of the release: the eight tests of the first draw and a ninth, every row
+  dated to the day, because a passage cannot give "to the day" a date that the row itself holds to the month.
+  119 of the 249. Two of the three examples of the first draw fall out by that test.
+- **The order** was fixed before any request, with a new seed (`er-figure-2-second-draw`): the seed scripts by
+  size, one candidate of each in turn, the candidates of a script in a seeded order.
+- **Three tests**, the first that fails decides. A: every row's source resolves for the check's client, by the
+  rule of the link check, with the conditions of the first draw (an address that names a PDF file is answered
+  with one; the text of the answer can be read; two addresses of a claim do not end at the same address). B, by
+  code: the text fetched from a row's address writes the row's date to the day. C, by a reader: for every row
+  a passage is quoted that gives the date as the date of what the row records; a date that stands on the page
+  for something else does not count. I was the reader. The script then checks by code that each quoted passage
+  stands in the text that was fetched and gives the date.
+- **Tests A and B were run over the whole pool** (368 rows at 315 addresses; 2026-12-25, 03:45 to 03:56 UTC),
+  not only until six had passed, so that the record says how many of the 119 pass by code: 85 fail A, 21 fail
+  B, 13 pass both. **The reading went in the fixed order and stopped at the sixth candidate that passed C**:
+  six read, none failed, six listed. Seven that pass A and B were not read, and `verify` refuses a reading of
+  a candidate after the sixth, so that the list cannot be picked from more candidates than it shows.
+- A page that refused the client was not asked for in another way: 47 candidates fail A on a refusal, whatever
+  the page says in a browser. No archived copy was asked for, and Wikipedia only at its article pages.
+- **Until the owner picks**, the figure shows candidates 1, 2 and 3, and the legend and the sentence of Data
+  Records carry `[PENDING: the owner's choice …]`. The marker replaces the `[ROBERT WRITES]` one of Build 4: by
+  his own words the choice is his, and what is missing is a value. His pick goes into
+  `docs/paper/figures/fig2-pick.json` (the file says how); `figure2-candidates.ts verify`, `make-all.sh` and
+  `release-figures.ts` then draw the figure again and count FIG-2R again, and a test holds the legend to that
+  row.
+- **What the list tells him beside the passages:** candidate 2 was also an example of the first draw; four
+  candidates carry a reader's note (3: Wikipedia serves the article under another title; 4: the passage is the
+  sourcebook's introduction to the account; 5: the page of row 3 gives the day and does not print the name
+  "Delta"; 6: the row's stored reason says "In October 1967" while the row and the page give the day).
+- The log keeps the first 160 characters of the text of each answer, so that a reader of the log sees what
+  answered. The pages are kept outside the repository.
+- The first draw is kept as a record in `docs/paper/figures/first-draw/`.
+- A passage that gives a date does not show that the page supports the change of status. The legend, the list
+  and the AI Declaration say so, and that no person has repeated the readings.
+
+### 2.55 Titles in the sorting rule, and PubMed's status 203 (agent; a correction for the owner to confirm)
+
+- A title enters the rule only as a whole title from a committed list, each entry with the record that shows
+  a server sending it to this client with a status of success. A title is never matched in part and never
+  added to change a share. Two titles were on record before the run: "Federal Register :: Request Access" and
+  "Checking your browser - reCAPTCHA". Only an answer with a status of success is sorted again by its title.
+- **Reported and not sorted again:** a title that is the name of a site or an application, which does not show
+  which document was served (199 of the titled answers of sample A); a publisher's redirect page (38 and 115
+  answers at linkinghub.elsevier.com, "Redirecting"); a server error that comes with a publisher's page or a
+  browser check (2.57). The text gives each count.
+- **PubMed (corrections log 72).** Every answer of pubmed.ncbi.nlm.nih.gov in the run came with status 203 and
+  the host's own name as the title: 2 in sample A, 14 in sample B. The pages fetched for Figure 2 the same day
+  show what that page is: 15 answers, each with a text that begins "Cookies must be enabled". The enrichment
+  check had recorded the same on 2026-12-24 (its rule 11). The rule now names that title at that host alone.
+  It is the one entry that was added after the answers of the run had been seen, and it moves 16 answers from
+  resolved to refused (sample A 678 → 676, sample B 216 → 202), the cautious direction. Undo: remove the entry
+  from `BLOCK_PAGE_TITLES`, rebuild the two summaries with `--summary`, run `release-figures.ts`; the checker
+  then names every number of the text to change back.
+
+### 2.56 What the new run added to the text (agent; the owner's answer 3)
+
+"Do the source links resolve?" was written again on the new run: six paragraphs, 935 words. It says what the
+client sent, gives the four outcomes for both samples, names the pages for blocked clients, says what the title
+of a resolved answer shows and does not show, and states in one paragraph that the outcome depends on the
+request, with the counts of the day before. Table 5 has the new shares, and its second liveness row is named
+"Liveness of the sources that later history rows name". Technical Validation is 3,501 words, against 3,074
+after Build 4. Nothing was cut. I read the owner's answer 3 as "do not shorten it", not as a limit on what the
+run he asked for may add. If he wants the growth out again, the paragraph on the request and the paragraph on
+the dates (2.58) can move to the supplement whole.
+
+### 2.57 Server errors that come with a publisher's page stay unreachable (agent; found, not acted on)
+
+27 of the 28 unreachable answers of sample B, and 10 of sample A, are answers of status 503 with a page titled
+"Springer Nature" (link.springer.com, nature.com). The same sources answered HEAD with 200 the day before, so
+they may be refusals of this client. The rule sorts a status of 500 or more as unreachable whatever its page
+says, and I left it so: the status is the server's own statement, the record of the page is a title and
+nothing more, and a rule that reads the title of a 5xx page would be written after the answers were seen. The
+text says what they are ("may be refusals of the client"), and URL-A-UNR and URL-B-UNR list them. Sample A has
+8 more such answers under two titles of a browser check. For the owner: leave it (recommended), or sort a 5xx
+answer with a listed title as a refusal, which would move 27 answers of sample B from unreachable (9.3 % to
+0.3 %) to refused (21.7 % to 30.7 %).
+
+### 2.58 A count the paper did not have: how often a row's page gives the row's date (agent; flagged)
+
+The draw of Figure 2 asked for the source of every row of 119 curated trajectories and tested by code whether
+the page writes the row's date to the day. Of the 193 rows whose page could be read, the test found the date
+for 102 and not for 91 (FIG-2A; corrections log 76). I put this into the paper, as the last paragraph of "Do
+the source links resolve?" and as a bullet of the limits, because Methods says that T1 does not say whether
+the document bears out the date, and this is the one count that bears on it for the curated trajectories. It
+is stated with its limits: the 119 are no sample of the curated set, and the test is narrow both ways. The
+outline did not plan this statement and the owner has not seen it. It changes no figure of the release. Undo:
+delete the paragraph and the bullet; the checker needs nothing else changed.
+
+### 2.59 The statement in R, and the documents rendered again in the step of the version DOI (owner's answer 5)
+
+- The R block left the template of the README (`docs/paper/README_DATA.md`) and the description of the record
+  (`docs/paper/zenodo/description.html`) in this build. The README in the export folder still prints it until
+  the step runs.
+- **Rendered again, not edited in place.** `zenodo-version.ts --execute` renders `README_DATA.md` and
+  `DATA_DICTIONARY.md` again from their templates with the counts the export recorded of its own files
+  (`MANIFEST.json` → `profile`), then fills the citation line, and writes the sizes, the checksums and the
+  commit of the templates into the manifest (`zenodo.renderedDocuments`). Reason: the manifest already carries
+  everything a rendering needs, so the documents that ship are the templates of a named commit, and no step
+  edits a rendered file by a pattern. The dry run prints the lines that would change, so that the owner sees
+  them before any yes: nine lines of the README, which are the R block, and none of the dictionary.
+  `--execute` refuses while a template has uncommitted changes. The export code (`export.ts`,
+  `export-profile.ts`) was not touched, and no file of the export was changed.
+- **The data dictionary needs no further step.** The copy in the release folder already equals the rendering
+  of its template, because the re-export of Build 4 rendered it. The item that waited for it (1, answer 2;
+  `before-submission.md`) is done.
+- The README's two remaining load statements were run on the release as printed, by the committed runner
+  (`usage-notes-run.py --readme` → `usage-notes/readme-run.out`). Row USE-2 carries the result and stops if
+  the template prints a block in a language the runner cannot run.
+- Table 3: the sentence on the README's size became a `[PENDING]` marker, because the sizes of the README and
+  of the manifest are final only after that step.
+- This replaces what corrections 52 and 61 and the second item of 2.50 said of the README.
 
 ## 3. Open items that are the owner's (carried)
 

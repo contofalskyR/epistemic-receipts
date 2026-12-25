@@ -9,14 +9,19 @@
  *       export's MANIFEST.json) and the exact file list with sizes. The list ends with the
  *       supplement to the paper, docs/paper/Supplement.pdf: a document of the record that is not
  *       a file of the export (scripts/paper/build-manuscript.sh renders it from supplement.md).
+ *       It also prints what changes in the two documents of the export, DATA_DICTIONARY.md and
+ *       README_DATA.md, when they are rendered again from their templates as committed (line by line).
  *
  *   ZENODO_TOKEN=… npx tsx scripts/paper/zenodo-version.ts --export <dir> --execute
- *       Creates the new-version DRAFT (POST actions/newversion on 23049992), writes the
+ *       Creates the new-version DRAFT (POST actions/newversion on 23049992), renders the two
+ *       documents of the export again from their templates (the counts are the export's own,
+ *       MANIFEST.json → profile; the data files are not touched), writes the
  *       version number and the DOI Zenodo reserves for the draft into the citation line
- *       of the export's README_DATA.md (and its size and checksum, plus a "zenodo" block,
- *       into MANIFEST.json), deletes the files the draft inherits from v1.0.0 (the
+ *       of the export's README_DATA.md (and the documents' size and checksum, plus a "zenodo"
+ *       block, into MANIFEST.json), deletes the files the draft inherits from v1.0.0 (the
  *       database dump), uploads every export file and the supplement through the bucket API,
- *       and writes the metadata. It stops before any request if the supplement is not rendered. It does NOT publish: review the draft on zenodo.org, then rerun with
+ *       and writes the metadata. It stops before any request if the supplement is not rendered
+ *       or a template of the documents has uncommitted changes. It does NOT publish: review the draft on zenodo.org, then rerun with
  *       --publish (POST actions/publish; permanent). Only after the owner's yes.
  *       Add --draft <id> to continue in a draft that already exists (no second
  *       newversion call): its files are replaced and the citation refilled.
@@ -32,11 +37,12 @@
  * The token is read from the environment (ZENODO_TOKEN, e.g. from .env.local) and
  * never printed.
  */
+import { execFileSync } from "child_process";
 import { config as loadEnv } from "dotenv";
 import * as fs from "fs";
 import * as path from "path";
 import { renderedState } from "./render-lib";
-import { README, citationLine, documentOf, fillCitation, reservedDoi } from "./zenodo-citation";
+import { README, TEMPLATES, citationLine, documentOf, fillCitation, renderedDocuments, reservedDoi } from "./zenodo-citation";
 
 loadEnv({ path: ".env.local", quiet: true });
 
@@ -77,6 +83,13 @@ async function claimCounts(dir: string) {
     `SELECT count(*), count(*) FILTER (WHERE trajectoryT1), count(*) FILTER (WHERE trajectoryT2) FROM read_parquet('${f}')`,
   )).getRows()[0];
   return { total: Number(r[0]), t1: Number(r[1]), t2: Number(r[2]) };
+}
+
+/** The commit the templates of the two documents are read at, and the templates that differ from it in the working tree. */
+function templatesAt(): { commit: string; uncommitted: string[] } {
+  const git = (...a: string[]) => execFileSync("git", a, { encoding: "utf8" });
+  const uncommitted = git("status", "--porcelain", "--", ...TEMPLATES.map(([template]) => template)).split("\n").filter((l) => l.trim() !== "").map((l) => l.slice(3));
+  return { commit: git("rev-parse", "HEAD").trim(), uncommitted };
 }
 
 function diff(current: Record<string, unknown>, proposed: Record<string, unknown>) {
@@ -147,12 +160,27 @@ async function main() {
   } else console.log(`- ${path.basename(SUPPLEMENT).padEnd(34)} MISSING: render it with scripts/paper/build-manuscript.sh before --execute`);
   if (supplement && staleSupplement) console.log(`  **WARNING: ${staleSupplement}**`);
   console.log(`\n${uploads.length + (supplement ? 1 : 0)} files, ${(total / 1e9).toFixed(2)} GB (Zenodo limit: 100 files, 50 GB).`);
+
+  // The two documents are renderings of templates of this repository. They are rendered again before upload, so
+  // that what a template says now is what the record says; the lines that change are printed here, before any yes.
+  const rendered = renderedDocuments(dir);
+  const templates = templatesAt();
+  console.log(`\n## Documents rendered again before upload`);
+  console.log(`\n${TEMPLATES.map(([, name]) => name).join(" and ")} are renderings of ${TEMPLATES.map(([template]) => template).join(" and ")}, filled with the counts the export recorded of its own files (MANIFEST.json → profile). Before upload they are rendered again from the templates at commit ${templates.commit.slice(0, 7)}; the data files are not touched.\n`);
+  for (const r of rendered) {
+    console.log(`- ${r.name}: ${r.changes ? `changes, ${r.bytesNow.toLocaleString("en-US")} → ${Buffer.byteLength(r.text).toLocaleString("en-US")} bytes before the citation is filled (${r.removed.length} lines go, ${r.added.length} come)` : "no change"}`);
+    for (const l of r.removed) console.log(`      - ${l}`);
+    for (const l of r.added) console.log(`      + ${l}`);
+  }
+  if (templates.uncommitted.length) console.log(`\n**WARNING: uncommitted changes in ${templates.uncommitted.join(", ")}. --execute stops until they are committed: the manifest names the commit the documents were rendered at.**`);
+
   console.log(`\n## Citation line in ${README}`);
   console.log(`\n- now:       ${citationLine(fs.readFileSync(path.join(dir, README), "utf8"))}`);
   console.log(`- on upload: (version ${proposed.version}). Zenodo. https://doi.org/10.5281/zenodo.<id Zenodo gives the draft>`);
-  console.log(`\n${README} and MANIFEST.json are rewritten with that line before upload, so their size and checksum above change.`);
+  console.log(`\n${README} and MANIFEST.json are rewritten before upload (the citation line, the "zenodo" block of the manifest, and any document that the section above says changes), so their size and checksum above change.`);
   if (!EXECUTE) { console.log(`\nDry run only: nothing was sent to Zenodo and no file was changed.`); return; }
   if (manifest.sample) throw new Error("refusing to upload a sample export");
+  if (templates.uncommitted.length) throw new Error(`uncommitted changes in ${templates.uncommitted.join(", ")}: commit them first. Nothing was sent to Zenodo.`);
   if (!supplement) throw new Error(`${SUPPLEMENT} is missing: render it with scripts/paper/build-manuscript.sh. Nothing was sent to Zenodo.`);
   if (staleSupplement) throw new Error(`${staleSupplement}. Nothing was sent to Zenodo.`);
 
@@ -176,7 +204,8 @@ async function main() {
   } catch (e) {
     throw new Error(`${(e as Error).message}. No file was changed or uploaded; the draft is at ${draft.links.html} (continue with --execute --draft ${draft.id} once resolved, or discard it there).`);
   }
-  fillCitation(dir, proposed.version, doi, current.conceptdoi, draft.links.html, [supplement]);
+  fillCitation(dir, proposed.version, doi, current.conceptdoi, draft.links.html, [supplement], rendered, templates.commit);
+  for (const r of rendered) console.log(`  ${r.name}: rendered again from ${r.template}${r.changes ? "" : " (no change)"}`);
   console.log(`  ${README}: (version ${proposed.version}). Zenodo. https://doi.org/${doi}`);
   for (const f of (await zenodo("GET", `${draftUrl}/files`)) as { id: string; filename: string }[]) {
     await zenodo("DELETE", `${draftUrl}/files/${f.id}`);

@@ -11,7 +11,9 @@
  *             the quoted text is still in that file. The corrections rows (COR-5 to COR-11) are read
  *             from the census outputs of the export day (docs/paper/sql/out/08_corrections.out,
  *             corrections-counts[-main].out); the run stops if they are of another day
- *   liveness  read from the URL liveness summaries (docs/paper/url-liveness/)
+ *   liveness  read from the summaries of the link check and counted again from its stored answers
+ *             (docs/paper/url-liveness/); the run stops if the two disagree, or if the sample was not drawn
+ *             from this release
  *   code      read from the repository's own files at the moment of the run (a constant of a rule, a list
  *             of importers, a version in package-lock.json); the run stops if the code no longer has the
  *             shape the row was read from
@@ -38,7 +40,7 @@ import { LABEL_DIFFERS, TABLES } from "./export-profile";
 import { ENRICHMENT_DIR, enrichmentSourceTag, scanEnrichmentScripts } from "./enrichment-claims";
 import { isUnverified, listChecks, readExclusions, sourceChecks, tally, TEXT_FORM_MEANING, textForms, URL_PATTERN } from "./release-inputs";
 import { parseCsv } from "./list-lib";
-import { atBlockPage, bucket, resolvedHosts } from "./liveness-lib";
+import { BLOCK_PAGE_HOSTS, BLOCK_PAGE_TITLES, BUCKETS, answersOf, atBlockPage, bucket, compareRuns, mediaKind, overallOf, refusedWithSuccess, resolvedHosts, resolvedTitles, unreachableKinds, type Answered } from "./liveness-lib";
 
 const argv = process.argv.slice(2);
 const dirArg = argv.find((a) => !a.startsWith("--"));
@@ -126,15 +128,19 @@ function pageEntries(file: string) {
 /** The "## Overall" table of a liveness summary: outcome → [urls, % unweighted, % weighted]. */
 function liveness(file: string) {
   const text = fs.readFileSync(file, "utf8");
-  const overall = new Map<string, [number, string, string]>();
-  for (const m of text.matchAll(/^\| (resolve|bot-refused|gone|unreachable) \| (\d+) \| ([\d.]+) \| ([\d.]+) \|$/gm)) overall.set(m[1], [Number(m[2]), m[3], m[4]]);
+  // Sample A's table has a share weighted by claims; sample B's has none (owner, 2026-12-25).
+  const overall = overallOf(text);
   const total = Number(text.match(/^\| \*\*Total\*\* \| \*\*(\d+)\*\* \|/m)?.[1] ?? NaN);
   if (overall.size !== 4 || !Number.isFinite(total)) throw new Error(`${file}: the Overall table was not found`);
   const checked = text.match(/checked (\d{4}-\d{2}-\d{2})T/)?.[1] ?? "date not recorded";
-  // Hosts behind status 202 and 403, from the "Refusing hosts" table (summaries written before 2026-12-23 lack it).
+  const snapshot = text.match(/export of snapshot ([0-9TZ:.-]+);/)?.[1] ?? "";
+  const askedTwice = Number(text.match(/Asked a second time because no answer came: (\d+)\./)?.[1] ?? NaN);
+  const refusedWithSuccess = Number(text.match(/Answers with a status of success that are sorted as refusals, because they are a site's page for blocked clients: (\d+)\./)?.[1] ?? NaN);
+  if (!Number.isFinite(askedTwice) || !Number.isFinite(refusedWithSuccess)) throw new Error(`${file}: not the summary of a run that asked with GET and kept titles`);
+  // Hosts behind a status of refusal, from the "Refusing hosts" table.
   const hosts = new Map<string, string>();
-  for (const m of text.matchAll(/^\| (\d{3}) \| (\d+) \| (.+) \|$/gm)) hosts.set(m[1], `${m[2]} URLs: ${m[3].split(", ").slice(0, 8).join(", ")}${m[3].split(", ").length > 8 ? ", …" : ""}`);
-  return { overall, total, checked, hosts };
+  for (const m of text.matchAll(/^\| (\d{3}) \| (\d+) \| (.+) \|$/gm)) hosts.set(m[1], `${m[2]} sources: ${m[3].split(", ").slice(0, 8).join(", ")}${m[3].split(", ").length > 8 ? ", …" : ""}`);
+  return { overall, total, checked, snapshot, askedTwice, refusedWithSuccess, hosts };
 }
 
 async function main() {
@@ -471,73 +477,108 @@ async function main() {
   add("RED-1", "Rows in which an email address was replaced by [email removed]", Object.entries(red).filter(([, n]) => n > 0).map(([col, n]) => `${col} ${fmt(n)}`).join(" · ") || "none", "release", "MANIFEST.json → redactions.rowsWithReplacement", "Methods; Data Records");
 
   // ── I. URL liveness ──────────────────────────────────────────────────────────
-  const LIVE = "docs/paper/url-liveness";
-  for (const [tag, label, n] of [["", "Edge-linked source URLs", "A"], ["-markers", "transition marker source URLs", "B"]] as const) {
-    const release = fs.existsSync(`${LIVE}/summary-release${tag}.md`);
-    const file = `${LIVE}/summary${release ? "-release" : ""}${tag}.md`;
+  // The run of 2026-12-25 on the files of this release: one GET per source, the title of the page kept (owner,
+  // 2026-12-25: "re-run the link check on the release files with the same client name, recording page titles").
+  // Sample B carries no share weighted by claims (owner, the same day). The run of the day before is a record
+  // (run-2026-12-24/); URL-n-CMP sets the two side by side, as docs/paper/url-liveness/compare-2026-12-24.md does.
+  const LIVE = "docs/paper/url-liveness", EARLIER = `${LIVE}/run-2026-12-24`, COMPARED = `${LIVE}/compare-2026-12-24.md`;
+  const countBy = <T,>(items: T[], keyOf: (x: T) => string): [string, number][] => {
+    const m = new Map<string, number>();
+    for (const x of items) m.set(keyOf(x), (m.get(keyOf(x)) ?? 0) + 1);
+    return [...m].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]));
+  };
+  const named = (pairs: [string, number][], most = 999) => pairs.slice(0, most).map(([h, k]) => `${h} ${fmt(k)}`).join(", ") + (pairs.length > most ? `, and ${fmt(pairs.length - most)} more` : "");
+  const siteOf = (u: string) => u.replace(/^https?:\/\/(?:www\.)?([^/?#:]+).*$/, "$1").toLowerCase();
+  const finalOf = (r: Answered) => (r.final_host || siteOf(r.url)).toLowerCase().replace(/^www\./, "");
+  for (const [tag, label, n] of [["", "sources linked to claims", "A"], ["-markers", "sources that history rows after a claim's first name", "B"]] as const) {
+    const file = `${LIVE}/summary-release${tag}.md`, results = `${LIVE}/results-release${tag}.csv`;
+    const rebuild = `rebuild it: url-liveness.ts --release --summary${tag ? " --markers" : ""}`;
     const s = liveness(file);
-    const note = release ? `drawn from the release files of ${s.checked} and checked on that day; URLs of importers in this release` : `**corpus basis, checked ${s.checked}: to be replaced by the released-set run**`;
-    add(`URL-${n}0`, `Sample ${n}: ${label} checked (${note})`, s.total, "liveness", `${file} → Overall`, "Technical Validation");
-    if (release) {
-      // The run was made on the release files of 2026-12-24. Its rows must be of importers of this release, weighted
-      // by the claim counts of this release; the rows of an importer left out since then are not in the summary.
-      const results = `${LIVE}/results-release${tag}.csv`;
-      const perImporter = await all(`SELECT r.pipeline, count(*), any_value(CAST(r.pipeline_claims AS BIGINT)), any_value(p.claims) FROM read_csv('${results}', header = true, all_varchar = true) r LEFT JOIN pipelines p ON p.pipeline = r.pipeline GROUP BY 1 ORDER BY 1`);
-      const gone = perImporter.filter((r) => r[3] === null);
-      const stray = gone.filter((r) => !exclAll.some((e) => e.pipeline === r[0]));
-      const reweighted = perImporter.filter((r) => r[3] !== null && Number(r[2]) !== Number(r[3]));
-      if (stray.length || reweighted.length) throw new Error(`${results}: importers that are neither in the release nor left out by rule: ${stray.map((r) => r[0]).join(", ") || "none"}; importers whose claim count differs from this release: ${reweighted.map((r) => r[0]).join(", ") || "none"}`);
-      const checkedUrls = perImporter.reduce((a, r) => a + Number(r[1]), 0), goneUrls = gone.reduce((a, r) => a + Number(r[1]), 0);
-      if (checkedUrls - goneUrls !== s.total) throw new Error(`${file}: the summary covers ${s.total} URLs; ${results} holds ${checkedUrls}, ${goneUrls} of them of importers this release leaves out (rebuild it: url-liveness.ts --release --summary${tag ? " --markers" : ""})`);
-      add(`URL-${n}-RUN`, `Sample ${n}: URLs drawn and checked in the run · of which of an importer this release leaves out, and so not in the summary · importers in the summary, each weighted by its claim count in this release`, `${fmt(checkedUrls)} · ${fmt(goneUrls)}${gone.length ? ` (${gone.map((r) => `${r[0]} ${fmt(Number(r[1]))}`).join(", ")})` : ""} · ${fmt(perImporter.length - gone.length)}`, "liveness", `${results}; pipelines.claims`, "Technical Validation");
+    if (s.snapshot !== snapshot) throw new Error(`${file}: the sample was drawn from the export of snapshot ${s.snapshot || "(not stated)"}; this release is of ${snapshot}. The link check has to be run on the files of this release`);
+    const raw = parseCsv(fs.readFileSync(results, "utf8"));
+    const stored = answersOf(raw);
+    // Every row is of an importer of this release and carries the claim count of this release.
+    const perImporter = await all(`SELECT r.pipeline, count(*), any_value(CAST(r.pipeline_claims AS BIGINT)), any_value(p.claims) FROM read_csv('${results}', header = true, all_varchar = true) r LEFT JOIN pipelines p ON p.pipeline = r.pipeline GROUP BY 1 ORDER BY 1`);
+    const stray = perImporter.filter((r) => r[3] === null || Number(r[2]) !== Number(r[3]));
+    if (stray.length) throw new Error(`${results}: importers that are not in this release, or whose claim count differs from it: ${stray.map((r) => r[0]).join(", ")}`);
+    if (stored.length !== s.total || new Set(stored.map((r) => r.source_id)).size !== stored.length) throw new Error(`${file}: the summary covers ${s.total} sources; ${results} holds ${stored.length}, or a source twice (${rebuild})`);
+    for (const b of BUCKETS) {
+      const sorted = stored.filter((r) => bucket(r) === b).length;
+      if (sorted !== s.overall.get(b)![0]) throw new Error(`${file}: the summary has ${s.overall.get(b)![0]} ${b}; the stored answers sort to ${sorted} by the rule as it stands (${rebuild})`);
     }
-    for (const [i, b] of (["resolve", "bot-refused", "gone", "unreachable"] as const).entries()) {
+    const twice = stored.filter((r) => r.method === "GET, GET").length;
+    if (stored.some((r) => r.method !== "GET" && r.method !== "GET, GET") || twice !== s.askedTwice) throw new Error(`${results}: not every answer is an answer to GET, or the summary counts another number of second requests than ${twice}`);
+    const days = [...new Set(stored.map((r) => (r.checked_at ?? "").slice(0, 10)))].sort();
+    if (days.length !== 1 || days[0] !== s.checked) throw new Error(`${results}: the requests are of ${days.join(", ")}; the summary says ${s.checked}`);
+    add(`URL-${n}0`, `Sample ${n}: ${label}, each with an address, requested (the unit is a source row; drawn from the files of this release and requested on ${s.checked}, UTC)`, s.total, "liveness", `${file} → Overall`, "Technical Validation");
+    add(`URL-${n}-RUN`, `Sample ${n}, the run: source rows drawn and requested · importers among them · the request · sources asked a second time because no answer came the first time · day of the requests (UTC) · the files the sample was drawn from`,
+      `${fmt(stored.length)} · ${fmt(perImporter.length)} · one GET per source, every answer an answer to GET · ${fmt(twice)} · ${s.checked} · ${path.basename(dir)} (snapshot ${snapshot})`, "liveness", `${results} (method, checked_at); ${file}`, "Technical Validation");
+    for (const [i, b] of BUCKETS.entries()) {
       const [urls, unweighted, weighted] = s.overall.get(b)!;
-      add(`URL-${n}${i + 1}`, `Sample ${n}: ${b}`, `${fmt(urls)} · ${unweighted} % unweighted · ${weighted} % weighted by pipeline claim count`, "liveness", `${file} → Overall`, "Technical Validation");
+      if ((weighted === null) !== (n === "B")) throw new Error(`${file}: sample A carries a share weighted by claims and sample B none (owner, 2026-12-25); the summary has it otherwise`);
+      add(`URL-${n}${i + 1}`, `Sample ${n}: ${b}${weighted === null ? " (unweighted; no share weighted by claims is given for this sample: owner, 2026-12-25; URL-B-W says why)" : ""}`,
+        weighted === null ? `${fmt(urls)} · ${unweighted} %` : `${fmt(urls)} · ${unweighted} % unweighted · ${weighted} % weighted by pipeline claim count`, "liveness", `${file} → Overall`, "Technical Validation");
     }
     for (const status of ["202", "403", "429"]) {
       if (s.hosts.has(status)) add(`URL-${n}-${status}`, `Sample ${n}: hosts that answered ${status}`, s.hosts.get(status)!, "liveness", `${file} → Refusing hosts`, "Technical Validation");
     }
-    // A refusal with status 200 is an answer that ended at a site's page for blocked clients (liveness-lib.ts).
-    if (release) {
-      // What the resolved answers are made of: the check records the host of the final answer and does not read the page.
-      const stored = parseCsv(fs.readFileSync(`${LIVE}/results-release${tag}.csv`, "utf8")).filter((r) => !exclAll.some((e) => e.pipeline === r.pipeline))
-        .map((r) => ({ pipeline: r.pipeline, source: r.source_id, url: r.url, final_host: r.final_host, checkedAt: r.checked_at, claims: Number(r.pipeline_claims), status: r.status === "" ? null : Number(r.status) }));
-      // How the weight of the weighted shares is spread: an importer's share of the claims of the importers sampled.
-      const weightOf = new Map<string, { claims: number; rows: number }>();
-      for (const r of stored) weightOf.set(r.pipeline, { claims: r.claims, rows: (weightOf.get(r.pipeline)?.rows ?? 0) + 1 });
-      const allClaims = [...weightOf.values()].reduce((a, w) => a + w.claims, 0);
-      const heaviest = [...weightOf].sort((a, b) => b[1].claims - a[1].claims || a[0].localeCompare(b[0])).slice(0, 3);
-      add(`URL-${n}-W`, `Sample ${n}: importers in the summary · the three with the largest weight in the weighted shares (an importer's released claims as a share of the released claims of all importers in the sample), each with its sampled source rows · the three together`,
-        `${fmt(weightOf.size)} · ${heaviest.map(([p, w]) => `${p} ${pct(w.claims, allClaims)} % (${fmt(w.rows)} ${w.rows === 1 ? "row" : "rows"})`).join(", ")} · ${pct(heaviest.reduce((a, [, w]) => a + w.claims, 0), allClaims)} %`, "liveness", `${LIVE}/results-release${tag}.csv (pipeline_claims)`, "Technical Validation");
-      // The unit of a sample is a source row. Sources that share an address were each requested on their own, which
-      // the stored times show; the row says so only because this is checked here.
-      const rowsAt = new Map<string, typeof stored>();
-      for (const r of stored) rowsAt.set(r.url, [...(rowsAt.get(r.url) ?? []), r]);
-      const shared = [...rowsAt.values()].filter((g) => g.length > 1);
-      if (new Set(stored.map((r) => r.source)).size !== stored.length) throw new Error(`${LIVE}/results-release${tag}.csv: a source is in the sample twice`);
-      if (shared.some((g) => new Set(g.map((r) => r.checkedAt)).size !== g.length)) throw new Error(`${LIVE}/results-release${tag}.csv: two sources with one address carry the same time of request, so they were not requested apart`);
-      const addressesOf = (rows: typeof stored) => new Set(rows.map((r) => r.url)).size;
-      add(`URL-${n}-UNIT`, `Sample ${n}: the unit is a source row that carries an address, and each was requested on its own (source rows in the summary) · distinct addresses among them · source rows whose address another sampled row also carries, and those addresses`,
-        `${fmt(stored.length)} · ${fmt(rowsAt.size)} · ${fmt(shared.reduce((a, g) => a + g.length, 0))} rows on ${fmt(shared.length)} addresses`, "liveness", `${LIVE}/results-release${tag}.csv (source_id, url, checked_at)`, "Technical Validation");
-      // A refusal with a status of success is an answer that ended at a site's page for blocked clients (liveness-lib.ts).
-      const blocked = stored.filter((r) => atBlockPage(r.final_host) && r.status !== null && r.status < 400 && r.status !== 202);
-      if (blocked.length) {
-        if (!s.hosts.has("200") || !s.hosts.get("200")!.startsWith(`${blocked.length} URLs: `) || blocked.some((r) => r.status !== 200)) throw new Error(`${file}: the answers at a page for blocked clients are not the ${blocked.length} that the stored results hold with status 200 (rebuild it: url-liveness.ts --release --summary${tag ? " --markers" : ""})`);
-        const siteOf = (u: string) => u.replace(/^https?:\/\/(?:www\.)?([^/?#:]+).*$/, "$1");
-        const sites = [...new Set(blocked.map((r) => siteOf(r.url)))].sort().map((site) => [site, blocked.filter((r) => siteOf(r.url) === site).length, stored.filter((r) => siteOf(r.url) === site).length] as const);
-        const byImporter = [...new Set(blocked.map((r) => r.pipeline))].map((p) => [p, blocked.filter((r) => r.pipeline === p), stored.filter((r) => r.pipeline === p).length] as const).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
-        add(`URL-${n}-200`, `Sample ${n}: answers that ended at a site's page for blocked clients, served with status 200 and counted as refusals (the run's own summary of 2026-12-24 counted them as resolved) · distinct addresses among them · the sites that sent the client there, each with its sampled source rows that ended at the page of all its sampled source rows · by importer, of the source rows sampled for it, with the distinct addresses`,
-          `${s.hosts.get("200")!} · ${fmt(addressesOf(blocked))} distinct addresses · ${sites.map(([site, k, of]) => `${site} ${k} of ${of}`).join(", ")} · ${byImporter.map(([p, rows, of]) => `${p} ${rows.length} of ${of} (${addressesOf(rows)} ${addressesOf(rows) === 1 ? "address" : "addresses"})`).join(", ")}`, "liveness", `${file} → Refusing hosts; ${LIVE}/results-release${tag}.csv`, "Technical Validation");
-      }
-      const made = resolvedHosts(stored, 5);
-      if (stored.length !== s.total || made.resolved !== s.overall.get("resolve")![0]) throw new Error(`${file}: the summary has ${s.overall.get("resolve")![0]} resolved of ${s.total}; the stored results sort to ${made.resolved} of ${stored.length} (rebuild it: url-liveness.ts --release --summary${tag ? " --markers" : ""})`);
-      const s203 = stored.filter((r) => bucket(r) === "resolve" && r.status === 203);
-      const hosts203 = [...new Set(s203.map((r) => (r.final_host || "").replace(/^www\./, "")))].sort();
-      add(`URL-${n}-RES`, `Sample ${n}: the resolved answers by the host that gave the final answer (hosts with 5 or more) · at all other hosts · resolved answers of status 203`,
-        `${made.hosts.map(([h, k]) => `${h} ${fmt(k)}`).join(", ")} · ${fmt(made.others)} · ${fmt(s203.length)}${s203.length ? ` (${hosts203.join(", ")})` : ""}`,
-        "liveness", `${LIVE}/results-release${tag}.csv, sorted by scripts/paper/liveness-lib.ts`, "Technical Validation");
+    // How a weight by claims is spread: an importer's share of the released claims of the importers sampled.
+    const weightOf = new Map<string, { claims: number; rows: number }>();
+    for (const r of raw) weightOf.set(r.pipeline, { claims: Number(r.pipeline_claims), rows: (weightOf.get(r.pipeline)?.rows ?? 0) + 1 });
+    const allClaims = [...weightOf.values()].reduce((a, w) => a + w.claims, 0);
+    const heaviest = [...weightOf].sort((a, b) => b[1].claims - a[1].claims || a[0].localeCompare(b[0])).slice(0, 3);
+    add(`URL-${n}-W`, n === "A"
+      ? "Sample A: importers in the sample · the three with the largest weight in the weighted shares (an importer's released claims as a share of the released claims of all importers in the sample), each with its sampled source rows · the three together"
+      : "Sample B, why it carries no weighted share: importers in the sample · the three that would have the largest weight if an importer were weighted by all its released claims, as in sample A (its share of the released claims of all importers in the sample), each with its sampled source rows · the three together",
+      `${fmt(weightOf.size)} · ${heaviest.map(([p, w]) => `${p} ${pct(w.claims, allClaims)} % (${fmt(w.rows)} ${w.rows === 1 ? "row" : "rows"})`).join(", ")} · ${pct(heaviest.reduce((a, [, w]) => a + w.claims, 0), allClaims)} %`, "liveness", `${results} (pipeline_claims)`, "Technical Validation");
+    // The unit of a sample is a source row. Sources that share an address were each requested on their own, which
+    // the stored times show; the row says so only because this is checked here.
+    const rowsAt = new Map<string, Answered[]>();
+    for (const r of stored) rowsAt.set(r.url, [...(rowsAt.get(r.url) ?? []), r]);
+    const shared = [...rowsAt.values()].filter((g) => g.length > 1);
+    if (shared.some((g) => new Set(g.map((r) => r.checked_at)).size !== g.length)) throw new Error(`${results}: two sources with one address carry the same time of request, so they were not requested apart`);
+    const addressesOf = (rows: Answered[]) => new Set(rows.map((r) => r.url)).size;
+    add(`URL-${n}-UNIT`, `Sample ${n}: the unit is a source row that carries an address, and each was requested on its own (source rows) · distinct addresses among them · source rows whose address another sampled row also carries, and those addresses`,
+      `${fmt(stored.length)} · ${fmt(rowsAt.size)} · ${fmt(shared.reduce((a, g) => a + g.length, 0))} rows on ${fmt(shared.length)} addresses`, "liveness", `${results} (source_id, url, checked_at)`, "Technical Validation");
+    // An answer with a status of success that is a site's page for blocked clients is a refusal (liveness-lib.ts):
+    // told by the host it ended at, or by the title of the page.
+    const blocked = stored.filter((r) => refusedWithSuccess(r));
+    if (blocked.length !== s.refusedWithSuccess) throw new Error(`${file}: the summary counts ${s.refusedWithSuccess} refusals with a status of success; the stored answers hold ${blocked.length} (${rebuild})`);
+    if (blocked.length) {
+      const byHost = blocked.filter((r) => atBlockPage(r.final_host)), byTitle = blocked.filter((r) => !atBlockPage(r.final_host));
+      const titled = (rows: Answered[]) => countBy(rows, (r) => r.title || "(no title read)").map(([t, k]) => `"${t}" ${fmt(k)} (${named(countBy(rows.filter((r) => (r.title || "(no title read)") === t), finalOf))})`).join(", ");
+      const sites = countBy(blocked, (r) => siteOf(r.url)).map(([site, k]) => `${site} ${fmt(k)} of ${fmt(stored.filter((r) => siteOf(r.url) === site).length)}`);
+      const byImporter = countBy(blocked, (r) => r.pipeline ?? "").map(([p, k]) => `${p} ${fmt(k)} of ${fmt(stored.filter((r) => r.pipeline === p).length)} (${fmt(addressesOf(blocked.filter((r) => r.pipeline === p)))} ${addressesOf(blocked.filter((r) => r.pipeline === p)) === 1 ? "address" : "addresses"})`);
+      add(`URL-${n}-BLK`, `Sample ${n}: answers with a status of success that are a site's page for blocked clients and are counted as refusals: sources, and distinct addresses · told by the host the answer ended at (title of the page; final hosts) · told by the title of the page (final hosts) · by status · by the site that was asked, of all its sampled sources · by importer, of the sources sampled for it`,
+        `${fmt(blocked.length)} sources at ${fmt(addressesOf(blocked))} distinct addresses · by the host ${fmt(byHost.length)}${byHost.length ? `: ${titled(byHost)}` : ""} · by the title ${fmt(byTitle.length)}${byTitle.length ? `: ${titled(byTitle)}` : ""} · ${named(countBy(blocked, (r) => `status ${r.status}`))} · ${sites.join(", ")} · ${byImporter.join(", ")}`,
+        "liveness", `${results}, sorted by scripts/paper/liveness-lib.ts (BLOCK_PAGE_HOSTS, BLOCK_PAGE_TITLES); ${file} → What answered`, "Technical Validation");
     }
+    // What the resolved answers are made of: the final host, the media type and the title. The page is not read beyond its title.
+    const made = resolvedHosts(stored, 5);
+    const s203 = stored.filter((r) => bucket(r) === "resolve" && r.status === 203);
+    add(`URL-${n}-RES`, `Sample ${n}: the resolved answers by the host that gave the final answer (hosts with 5 or more) · at all other hosts${s203.length ? " · resolved answers of status 203" : ""}`,
+      `${named(made.hosts)} · ${fmt(made.others)}${s203.length ? ` · ${fmt(s203.length)} (${named(countBy(s203, finalOf))})` : ""}`, "liveness", `${results}, sorted by scripts/paper/liveness-lib.ts`, "Technical Validation");
+    const t = resolvedTitles(stored);
+    if (!code(file).includes(`Of the ${t.pages} that are HTML or state no media type, ${t.titled} carry a title and ${t.untitled} do not`)) throw new Error(`${file}: the summary's count of titles is not that of the stored answers (${rebuild})`);
+    const untitled = stored.filter((r) => bucket(r) === "resolve" && ["HTML", "no media type stated"].includes(mediaKind(r.content_type)) && !(r.title ?? "").trim());
+    add(`URL-${n}-TTL`, `Sample ${n}: what the resolved answers are, as far as a media type and a title show it: by media type · of the answers that are HTML or state no media type, those with a title and those without (final hosts with 5 or more; why no title was read) · of the titled answers, those whose title another sampled source of the same final host also carries at another address (the title of a site or an application, which does not show which document was served) and those whose title no other sampled address of their host carries · the shared titles that three or more addresses carry (final host, title, answers)`,
+      `${named(t.kinds)} · ${fmt(t.titled)} with a title, ${fmt(t.untitled)} without${t.untitled ? ` (${named(countBy(untitled, finalOf).filter(([, k]) => k >= 5)) || "no host with 5 or more"}; ${named(t.untitledWhy)})` : ""} · ${fmt(t.sharedAnswers)} shared, ${fmt(t.titleOfItsOwn)} of their own · ${t.shared.filter((g) => g.addresses >= 3).map((g) => `${g.host} "${g.title}" ${fmt(g.answers)}`).join(", ") || "none"}`,
+      "liveness", `${results} (content_type, title, title_note), by scripts/paper/liveness-lib.ts → resolvedTitles; ${file} → What answered`, "Technical Validation");
+    const un = unreachableKinds(stored);
+    add(`URL-${n}-UNR`, `Sample ${n}: the unreachable answers by what came back (a status of 500 or more, or no answer), each with the final hosts and, where a page came with it, the titles of the pages. The rule sorts an answer of status 500 or more as unreachable whatever its page says`,
+      un.map((u) => `${u.kind} ${fmt(u.n)} (${named(u.hosts, 8)}${u.titles.length ? `; titles: ${u.titles.slice(0, 6).map(([x, k]) => `"${x}" ${fmt(k)}`).join(", ")}` : ""})`).join(" · ") || "none",
+      "liveness", `${results}, by scripts/paper/liveness-lib.ts → unreachableKinds; ${file} → The unreachable answers`, "Technical Validation");
+    // The run of the day before, source row by source row. Both runs are sorted by the rule as it stands; the
+    // earlier one kept no title, so its answers are sorted by status and host alone.
+    const beforeFile = `${EARLIER}/results-release${tag}.csv`;
+    const before = answersOf(parseCsv(fs.readFileSync(beforeFile, "utf8"))).filter((r) => !exclAll.some((e) => e.pipeline === r.pipeline));
+    const beforeDays = [...new Set(before.map((r) => (r.checked_at ?? "").slice(0, 10)))].sort();
+    const c = compareRuns(before, stored);
+    const doc = code(COMPARED);
+    if (!doc.includes(`**Sources in both runs: ${c.both}**`) || !doc.includes(`${c.same} have the same outcome in both and ${c.changed} another`)) throw new Error(`${COMPARED} is not the comparison of the stored answers (write it again: scripts/paper/liveness-compare.ts)`);
+    add(`URL-${n}-CMP`, `Sample ${n}: this run against the run of ${beforeDays.join(", ")} (HEAD, then GET where HEAD was refused; no page read; sample drawn from the export of the day before), source row by source row, both sorted by the rule as it stands: sources in both runs · with the same outcome · with another · the earlier answers of those sources by request, and by outcome · the moves (earlier outcome → later outcome: sources, how many of the earlier answers were answers to HEAD, final hosts of the later answer) · sources only in the earlier run, and only in this one`,
+      `${fmt(c.both)} · ${fmt(c.same)} · ${fmt(c.changed)} · to HEAD ${fmt(before.filter((r) => r.method === "HEAD").length)}, to GET ${fmt(before.filter((r) => r.method !== "HEAD").length)}; ${c.outcomesOfBoth.map((o) => `${o.outcome} ${fmt(o.before)}`).join(", ")} · ${c.moves.map((m) => `${m.move} ${fmt(m.n)} (${fmt(m.answeredToHeadBefore)} to HEAD; ${named(m.hosts, 7)})`).join("; ") || "none"} · ${fmt(c.beforeOnly.length)}, ${fmt(c.afterOnly.length)}`,
+      "liveness", `${beforeFile} against ${results} (scripts/paper/liveness-lib.ts → compareRuns); ${COMPARED}`, "Technical Validation");
   }
 
   // ── J. LLM use, from committed outputs ───────────────────────────────────────
@@ -1000,14 +1041,34 @@ async function main() {
   const printed = [`${claims} | ${t2} | ${t1}`, `${claims} ${t2} ${t1}`];
   if (!printed.every((x) => run.includes(x))) throw new Error(`${RUN}: the snippets did not print the release's counts (${printed.join(" / ")})`);
   add("USE-1", "The load snippets of Usage Notes (docs/paper/usage-notes/load.sql, load.py) were run on the release files with", ranWith, "check", `${RUN} (the output of both snippets; they print ${fmt(claims)} claims, ${fmt(t2)} in T2 and ${fmt(t1)} in T1)`, "Usage Notes");
-  const LIVE_TS = "scripts/paper/url-liveness.ts";
-  add("URL-UA", "The link check: client name as sent, request rule, time limit, and how the samples were drawn", `${inCode(LIVE_TS, /const UA = opt\("user-agent", "([^"]+)"\)/)} · one request at a time per host, at least ${Number(inCode(LIVE_TS, /const HOST_GAP_MS = ([\d_]+);/).replace(/_/g, "")) / 1000} s apart · ${Number(inCode(LIVE_TS, /const TIMEOUT_MS = ([\d_]+);/).replace(/_/g, "")) / 1000} s · sample: by importer, every importer ${inCode(LIVE_TS, /a\.set\(p, Math\.min\((\d+), s\)\)/)} sources with an address or all it has, the rest in proportion to its number of such sources (the unit is a source row; one address can stand on several); order by a hash of the source id and the seed ${inCode(LIVE_TS, /const SEED = opt\("seed", "([^"]+)"\)/)}`, "code", `${LIVE_TS} → UA, HOST_GAP_MS, TIMEOUT_MS, the allocation, SEED`, "Technical Validation");
   {
-    // The categories of the link check, as the summary of the run states them.
+    // The load statements the README of the release prints: one block of SQL and one of Python, both run on the release.
+    const README_RUN = "docs/paper/usage-notes/readme-run.out";
+    const out = code(README_RUN);
+    if (!out.includes(`snapshot ${snapshot}`)) throw new Error(`${README_RUN} is not a run on this export`);
+    const historyRows = await one(`SELECT count(*) FROM status_history`), changeRows = await one(`SELECT count(*) FROM status_history WHERE trajectoryChange IS NOT NULL`);
+    const expected = [`${t2} | ${t1}`, `claims ${claims} rows · history ${historyRows} rows · changes ${changeRows} rows · t1 ${t1} · t2 ${t2}`];
+    if (!expected.every((x) => out.includes(x))) throw new Error(`${README_RUN}: the statements did not print the release's counts (${expected.join(" / ")})`);
+    const loading = /^## Loading\n([\s\S]*?)^## /m.exec(code("docs/paper/README_DATA.md"))?.[1] ?? "";
+    const languages = [...loading.matchAll(/^```(\w+)$/gm)].map((m) => m[1]).sort();
+    if (languages.join(",") !== "python,sql") throw new Error(`docs/paper/README_DATA.md: the section Loading prints blocks in ${languages.join(", ") || "no language"}; ${README_RUN} holds a run of one sql and one python block`);
+    add("USE-2", "The load statements that the README of the release prints: languages · run on the release files with · what they give", `${languages.length} blocks, sql (DuckDB) and python (pandas, pyarrow) · ${inCode(README_RUN, /^# (Python [^\n]+)$/m)} · T2 ${fmt(t2)} and T1 ${fmt(t1)}; ${fmt(claims)} claims, ${fmt(historyRows)} history rows, ${fmt(changeRows)} of them counted as a change`, "check",
+      `${README_RUN} (scripts/paper/usage-notes-run.py --readme, which stops at a block in a language it cannot run). The README of the export as written on ${snapshot.slice(0, 10)} also prints a statement in R that was not run; the template has none, and the step that writes the version DOI renders the README again from the template (owner, 2026-12-25; scripts/paper/zenodo-version.ts)`, "Data Records");
+  }
+  const LIVE_TS = "scripts/paper/url-liveness.ts";
+  add("URL-UA", "The link check: client name as sent · request rule · time limit · what is read of an answer · how the samples were drawn",
+    `${inCode(LIVE_TS, /const UA = opt\("user-agent", "([^"]+)"\)/)} · one GET per source, and one more where no answer came; one request at a time per host, at least ${Number(inCode(LIVE_TS, /const HOST_GAP_MS = ([\d_]+);/).replace(/_/g, "")) / 1000} s apart · ${Number(inCode(LIVE_TS, /const TIMEOUT_MS = ([\d_]+);/).replace(/_/g, "")) / 1000} s for an answer to begin · of an answer that says it is HTML at most ${Number(inCode(LIVE_TS, /const TITLE_BYTES = ([\d_]+);/).replace(/_/g, "")) / 1024} kB, for the page's title; nothing else · sample: by importer, every importer ${inCode(LIVE_TS, /a\.set\(p, Math\.min\((\d+), s\)\)/)} sources with an address or all it has, the rest in proportion to its number of such sources (the unit is a source row; one address can stand on several); order by a hash of the source id and the seed ${inCode(LIVE_TS, /const SEED = opt\("seed", "([^"]+)"\)/)}`,
+    "code", `${LIVE_TS} → UA, HOST_GAP_MS, TIMEOUT_MS, TITLE_BYTES, the allocation, SEED`, "Technical Validation");
+  {
+    // The categories of the link check, as the summary of the run states them; and the pages for blocked clients
+    // that the rule names, each with the committed record that shows it.
     const summary = code("docs/paper/url-liveness/summary-release.md");
-    const cats = summary.match(/Categories: (.*?) HEAD was retried/)?.[1];
+    const cats = summary.match(/Categories: (.*?) Each address was requested once/)?.[1];
     if (!cats) throw new Error("the summary of the link check does not state its categories");
     add("URL-CAT", "The link check: what each outcome means (final status after redirects)", cats.replace(/\*\*/g, "").trim(), "liveness", "docs/paper/url-liveness/summary-release.md → the note above Overall", "Technical Validation");
+    add("URL-RULE", "The link check: the pages for blocked clients that the rule names (an answer with a status of success that is one of them is a refusal), each with the committed record that shows it",
+      [...BLOCK_PAGE_HOSTS.map((h) => `every answer that ends at the host ${h}`), ...BLOCK_PAGE_TITLES.map((t) => `the title "${t.title}"${t.host ? ` at ${t.host} alone` : ""} (${t.record}${t.says ? `: the page says "${t.says}"` : ""})`)].join(" · "),
+      "code", "scripts/paper/liveness-lib.ts → BLOCK_PAGE_HOSTS, BLOCK_PAGE_TITLES", "Technical Validation");
   }
   const REFS = "docs/paper/references-check.csv";
   if (fs.existsSync(REFS)) {
@@ -1084,40 +1145,67 @@ async function main() {
   same("Figure 1, counted changes", rowsT1 + rowsT2only, f1v("rows", "status_history", "counted change"));
   add("FIG-1", "Figure 1 — what the diagram states: files · references between files · the two layers · origin of the change of the T1 claims · rows of the history file", `${TABLES.length} files · ${refs.length} references, ${partly.length} of them empty on some rows (status_history.sourceId, filled on ${fmt(histWithSource)} rows) · record layer: ${fmt(claims)} claims · trajectory layer: ${fmt(t2)} claims in T2, ${fmt(t1)} of them in T1 · of the T1 claims: an upstream record ${fmt(t1Upstream)}, a per-claim script drafted by a language model ${fmt(t1Enriched)}, an LLM-drafted curated trajectory ${fmt(t1Curated)} · first rows ${fmt(firstRows)} · counted changes ${fmt(rowsT1 + rowsT2only)} (t1 ${fmt(rowsT1)}, t2_only ${fmt(rowsT2only)})`, "release", "the files of the release and MANIFEST.json → profile.tables; compared with docs/paper/figures/fig1-structure.csv", "Figure 1");
 
-  // Figure 2: the examples, chosen by scripts/paper/figures/choose-examples.ts.
-  const F2 = path.join(FIG_DIR, "fig2-examples.json");
-  if (!fs.existsSync(F2)) throw new Error(`${F2} is missing: run scripts/paper/figures/choose-examples.ts`);
-  const sel = JSON.parse(fs.readFileSync(F2, "utf8")) as { release: string; snapshot: string; requestedOn: string; limits: { rows: number[]; textCharacters: number; examples: number; candidatesTriedPerSeedScript: number }; steps: { test: string; left: number }[]; seedScripts: { ingestedBy: string; curatedTrajectories: number; candidates: number; tried: number; chosen: string | null }[]; chosen: { claimId: string; ingestedBy: string }[] };
-  if (sel.release !== path.basename(dir) || sel.snapshot !== snapshot) throw new Error(`${F2} was made on another export: run scripts/paper/figures/choose-examples.ts on this one`);
-  same("Figure 2, curated trajectories that meet T1", t1Curated, sel.steps[0].left);
+  // Figure 2: the examples of the second draw (owner, 2026-12-25: "Figure 2: new draw. Candidates must be curated
+  // trajectories where every row's source resolves and you can quote a passage giving the row's date to the day").
+  // scripts/paper/figures/figure2-candidates.ts lists up to six candidates and writes the record and the log read
+  // here; the figure shows the owner's pick of three, or the first three of the list until there is one. The
+  // first draw is kept as a record in docs/paper/figures/first-draw/ and no row reads it.
+  const F2 = path.join(FIG_DIR, "fig2-examples.json"), F2REC = path.join(FIG_DIR, "fig2-candidates.json"), F2LOG = path.join(FIG_DIR, "fig2-candidates-log.csv");
+  for (const f of [F2, F2REC, F2LOG]) if (!fs.existsSync(f)) throw new Error(`${f} is missing: run scripts/paper/figures/figure2-candidates.ts (search, then verify)`);
+  const sel = JSON.parse(fs.readFileSync(F2, "utf8")) as { draw: string; release: string; snapshot: string; requestedOn: string; provisional: boolean; pickedBy: string; chosen: { claimId: string; ingestedBy: string; candidate: number }[] };
+  const rec = JSON.parse(fs.readFileSync(F2REC, "utf8")) as {
+    release: string; snapshot: string; requestedOn: string[]; seed: string; limits: { wanted: number }; steps: { test: string; left: number }[]; pool: number; requested: number;
+    byCode: { failsA: number; failsB: number; passBoth: number }; failsAByKind: { kind: string; candidates: number }[];
+    read: { candidates: number; lastRead: number; failsC: number; listed: number; notRead: { tried: number; claimId: string }[] };
+    candidates: { number: number; tried: number; claimId: string; rows: { row: number }[] }[]; pick: { by: string; on: string; provisional: boolean; claims: string[] };
+  };
+  for (const [f, x] of [[F2, sel], [F2REC, rec]] as const) if (x.release !== path.basename(dir) || x.snapshot !== snapshot) throw new Error(`${f} was made on another export: run scripts/paper/figures/figure2-candidates.ts on this one`);
+  if (sel.draw !== "second") throw new Error(`${F2} is not the file of the second draw`);
+  same("Figure 2, curated trajectories that meet T1", t1Curated, rec.steps[0].left);
+  same("Figure 2, the pool", rec.steps.at(-1)!.left, rec.pool);
   const f2 = figTable("fig2-examples.csv");
   const chosenIds = sel.chosen.map((x) => x.claimId);
   if (!chosenIds.length || chosenIds.some((id) => !/^[a-z0-9]+$/.test(id))) throw new Error(`${F2}: no example, or an id of another shape`);
+  if (chosenIds.join() !== rec.pick.claims.join() || sel.provisional !== rec.pick.provisional || chosenIds.some((id) => !rec.candidates.some((k) => k.claimId === id))) throw new Error(`${F2} and ${F2REC} do not name the same examples: run figure2-candidates.ts verify`);
+  if (sel.provisional ? chosenIds.join() !== rec.candidates.slice(0, 3).map((k) => k.claimId).join() : sel.pickedBy !== "owner") throw new Error(`${F2}: the examples are neither the owner's pick nor the first three of the list`);
   const shown = await all(`SELECT h.claimId, h.rowKind, h.trajectoryChange, regexp_replace(regexp_extract(s.url, '^https?://([^/?#:]+)', 1), '^www\\.', '') FROM status_history h JOIN claims c ON c.id = h.claimId LEFT JOIN sources s ON s.id = h.sourceId WHERE c.curatedTrajectory AND c.trajectoryT1 AND h.claimId IN (${chosenIds.map((id) => `'${id}'`).join(", ")})`);
   same("Figure 2, claims shown", new Set(shown.map((r) => String(r[0]))).size, chosenIds.length);
   same("Figure 2, rows shown", shown.length, f2.length);
+  same("Figure 2, rows of the chosen candidates in the record", shown.length, rec.candidates.filter((k) => chosenIds.includes(k.claimId)).reduce((t, k) => t + k.rows.length, 0));
   same("Figure 2, counted changes shown", shown.filter((r) => r[2] === "t1").length, f2.filter((r) => r.trajectoryChange === "t1").length);
   if (new Set(f2.map((r) => r.claimId)).size !== chosenIds.length || f2.some((r) => !chosenIds.includes(r.claimId))) throw new Error("fig2-examples.csv shows other claims than fig2-examples.json names: draw the figures again");
-  const passed = sel.seedScripts.filter((s) => s.chosen), failed = sel.seedScripts.filter((s) => !s.chosen && s.tried > 0), none = sel.seedScripts.filter((s) => s.candidates === 0);
-  const untried = sel.seedScripts.filter((s) => !s.chosen && s.tried === 0 && s.candidates > 0);
-  add("FIG-2", "Figure 2 — the choice of the examples: examples · the day their sources were asked for · candidates left after each test · candidates tried by seed script", `${sel.chosen.length} examples (at most ${sel.limits.examples}) · ${sel.requestedOn} · ${sel.steps.map((s) => `${s.test} ${fmt(s.left)}`).join(" → ")} · tried until one passed: ${passed.map((s) => `${s.ingestedBy} ${s.tried} of ${fmt(s.candidates)} candidates`).join(", ")}${failed.length ? ` · none passed: ${failed.map((s) => `${s.ingestedBy} ${s.tried} of ${fmt(s.candidates)}`).join(", ")}` : ""}${none.length ? ` · no candidate: ${none.map((s) => s.ingestedBy).join(", ")}` : ""}${untried.length ? ` · not reached: ${untried.map((s) => s.ingestedBy).join(", ")}` : ""} · at most ${sel.limits.candidatesTriedPerSeedScript} candidates are tried per seed script · the last test, made on that day: every address of the candidate's rows answers HTTP 200 with a document of its own`, "check", `${F2}, written by scripts/paper/figures/choose-examples.ts (the log of every address asked for is fig2-examples-selection.csv)`, "Figure 2");
-  const hostsShown = new Set(shown.map((r) => String(r[3])));
-  // The addresses asked for while the examples were chosen (the log of choose-examples.ts). They are sources of
-  // curated trajectories and no sample of anything; the row is here because two of the answers show what an
-  // answer of status 200 can be, which bears on how the link check of Technical Validation is read.
-  const F2LOG = path.join(FIG_DIR, "fig2-examples-selection.csv");
-  if (!fs.existsSync(F2LOG)) throw new Error(`${F2LOG} is missing: run scripts/paper/figures/choose-examples.ts`);
+  // The log: one line for every row of every candidate whose pages were asked for.
   const asked = parseCsv(fs.readFileSync(F2LOG, "utf8"));
-  if (asked.filter((r) => r.chosen === "yes").length !== shown.length) throw new Error(`${F2LOG} does not mark the ${shown.length} rows of the chosen claims: it is the log of another run`);
-  const ok200 = asked.filter((r) => r.status === "200"), otherDoc = ok200.filter((r) => r.addressPasses !== "passes");
-  if (otherDoc.some((r) => !/^names a PDF file, answered with another kind of document$/.test(r.addressPasses))) throw new Error(`${F2LOG}: an answer of status 200 failed for a reason this row does not describe`);
-  // An answer that the script's test lets pass and whose page, by its title, asks the client to prove that it is a browser.
-  const browserCheck = ok200.filter((r) => r.addressPasses === "passes" && /checking your browser|captcha|just a moment|are you a robot/i.test(r.pageTitle));
-  if ([...otherDoc, ...browserCheck].some((r) => r.chosen === "yes")) throw new Error(`${F2LOG}: an address of a chosen claim was answered with another page than the document it names: draw the examples again`);
-  const byStatus = new Map<string, number>();
-  for (const r of asked) byStatus.set(r.status || "no answer", (byStatus.get(r.status || "no answer") ?? 0) + 1);
-  const host = (u: string) => u.replace(/^https?:\/\/(?:www\.)?([^/?#:]+).*$/, "$1");
-  add("FIG-2A", "— the addresses asked for while the examples were chosen: addresses · candidate claims · answers by status · answers of status 200 that were another page than the document the address names", `${asked.length} addresses of ${new Set(asked.map((r) => r.claimId)).size} candidates · ${[...byStatus].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([st, n]) => `status ${st}: ${n}`).join(", ")} · of the ${ok200.length} answers of status 200: ${otherDoc.length} were an HTML page for an address that names a PDF file (at ${[...new Set(otherDoc.map((r) => host(r.url)))].join(", ")}, redirected to ${new Set(otherDoc.map((r) => r.finalUrl)).size} page at ${[...new Set(otherDoc.map((r) => host(r.finalUrl)))].join(", ")}), which the script's test refuses, and ${browserCheck.length} carry the title of a browser check (${[...new Set(browserCheck.map((r) => `"${r.pageTitle}"`))].join(", ")}; ${[...new Set(browserCheck.map((r) => host(r.finalUrl || r.url)))].join(", ")}), which the test lets pass · none of the ${otherDoc.length + browserCheck.length} is an address of a chosen claim`, "check", "docs/paper/figures/fig2-examples-selection.csv (written by scripts/paper/figures/choose-examples.ts)", "Technical Validation; Figure 2");
+  const candOf = new Map(asked.map((r) => [r.claimId, r.candidate]));
+  const inLog = (v: string) => [...candOf.values()].filter((x) => x === v).length;
+  same("Figure 2, candidates in the log", candOf.size, rec.requested);
+  same("Figure 2, candidates that fail test A", inLog("fails A"), rec.byCode.failsA);
+  same("Figure 2, candidates that fail test B", inLog("fails B"), rec.byCode.failsB);
+  same("Figure 2, candidates listed", inLog("passes"), rec.read.listed);
+  same("Figure 2, candidates not read", inLog("passes the tests by code; not read"), rec.read.notRead.length);
+  same("Figure 2, candidates by code", rec.byCode.failsA + rec.byCode.failsB + rec.byCode.passBoth, rec.requested);
+  same("Figure 2, candidates that pass both tests by code", rec.read.candidates + rec.read.notRead.length, rec.byCode.passBoth);
+  if (chosenIds.some((id) => candOf.get(id) !== "passes")) throw new Error(`${F2LOG}: an example is not a candidate that passed the three tests`);
+  const kindOfAnswer = (v: string) => /^(resolves, but|resolves|bot-refused|gone|unreachable|no answer|not requested)/.exec(v)?.[1] ?? "a condition of this draw";
+  const answers = countBy(asked, (r) => (kindOfAnswer(r.address) === "resolves, but" ? "a condition of this draw" : kindOfAnswer(r.address)));
+  const resolving = asked.filter((r) => r.address === "resolves");
+  if (resolving.some((r) => !["found", "not found"].includes(r.dateByCode))) throw new Error(`${F2LOG}: a row at an address that resolves carries no result of the date test`);
+  const rowsOf = new Map<string, typeof asked>();
+  for (const r of asked) rowsOf.set(r.claimId, [...(rowsOf.get(r.claimId) ?? []), r]);
+  const allResolve = [...rowsOf.values()].filter((g) => g.every((r) => r.address === "resolves"));
+  same("Figure 2, candidates whose every address resolves", allResolve.length, rec.byCode.failsB + rec.byCode.passBoth);
+  same("Figure 2, candidates with the date found on every row", allResolve.filter((g) => g.every((r) => r.dateByCode === "found")).length, rec.byCode.passBoth);
+  const nth = ["", "first", "second", "third", "fourth", "fifth", "sixth"];
+  add("FIG-2", "Figure 2 — the second draw of the examples (owner, 2026-12-25): the pool, by the tests on the files · candidates whose pages were asked for, and the day · by code: candidates that fail test A (a source of a row does not resolve for the check's client), that fail test B (the text fetched from a row's address does not write the row's date to the day), that pass both · the reading, in the order of the list, until the list was full (test C: for every row a passage is quoted that gives the row's date): read, fail C, listed · candidates that pass A and B and were not read · the examples the figure shows",
+    `${rec.steps.map((x) => `${x.test} ${fmt(x.left)}`).join(" → ")} · ${fmt(rec.requested)} of the ${fmt(rec.pool)}, on ${rec.requestedOn.join(" and ")} · fail A ${fmt(rec.byCode.failsA)} (${rec.failsAByKind.map((x) => `${x.kind} ${fmt(x.candidates)}`).join(", ")}), fail B ${fmt(rec.byCode.failsB)}, pass both ${fmt(rec.byCode.passBoth)} · read until the ${nth[rec.limits.wanted] ?? `${rec.limits.wanted}th`} had passed: ${fmt(rec.read.candidates)} read, ${fmt(rec.read.failsC)} fail C, ${fmt(rec.read.listed)} listed · ${fmt(rec.read.notRead.length)} not read · ${fmt(chosenIds.length)} examples: ${sel.provisional ? `candidates ${sel.chosen.map((x) => x.candidate).join(", ")} of the list, the first three, until the owner has picked (provisional)` : `candidates ${sel.chosen.map((x) => x.candidate).join(", ")} of the list, picked by the owner on ${rec.pick.on}`}`,
+    "check", `${F2REC} and ${F2}, written by scripts/paper/figures/figure2-candidates.ts (seed ${rec.seed}); the list for the owner is docs/paper/figure2-candidates.md`, "Figure 2; Data Records");
+  // The addresses asked for in the second draw. They are sources of curated trajectories with three or four rows,
+  // every row dated to the day, and no sample of anything: the whole pool was asked for. The row is here because
+  // it shows, for one fixed set of rows, how many pages write the day that the row states.
+  add("FIG-2A", "— the rows and addresses asked for in the second draw: history rows, distinct addresses, candidates · the rows by what their address answered (the link check's rule and three conditions of this draw: a PDF file where the address names one, a text that can be read, an address of its own) · of the rows whose address resolves: a test in code finds the row's date, written to the day, in the text fetched from the address (year, month and day in figures, or the day with the English name of the month; a date written with the day first in figures, or in parts in two places, is not found), or does not · candidates whose every address resolves, and those of them with the date found on every row",
+    `${fmt(asked.length)} rows at ${fmt(new Set(asked.map((r) => r.url)).size)} addresses of ${fmt(candOf.size)} candidates · ${named(answers)} · of the ${fmt(resolving.length)} rows whose address resolves: found ${fmt(resolving.filter((r) => r.dateByCode === "found").length)}, not found ${fmt(resolving.filter((r) => r.dateByCode === "not found").length)} · ${fmt(allResolve.length)} candidates, ${fmt(rec.byCode.passBoth)} of them with the date on every row`,
+    "check", `${F2LOG} (written by scripts/paper/figures/figure2-candidates.ts; the client and the rule are those of the link check)`, "Technical Validation; Figure 2");
+  const hostsShown = new Set(shown.map((r) => String(r[3])));
   add("FIG-2R", "— the rows the figure prints: history rows · claims · first rows · counted changes · rows not counted · hosts of the sources", `${shown.length} rows of ${chosenIds.length} claims (${sel.chosen.map((x, i) => `${"abcdefgh"[i]} ${x.claimId}`).join(", ")}) · first rows ${shown.filter((r) => r[1] === "first").length} · counted changes (t1) ${shown.filter((r) => r[2] === "t1").length} · later rows that are not counted ${shown.filter((r) => r[1] !== "first" && r[2] === null).length} · hosts ${hostsShown.size} (${[...hostsShown].sort().join(", ")})`, "release", "status_history and sources for the claims of FIG-2; compared with docs/paper/figures/fig2-examples.csv", "Figure 2");
 
   // Figure 3: status label by domain.
@@ -1189,7 +1277,7 @@ async function main() {
     "Source: `claims.claimEmergedAt`, placeholders excluded (release). Section: Data Overview.", "",
     "## H. Corrections, two ways (never summed)", "", "COR-1 to COR-4: what the released files record. COR-5 to COR-8: what the public /corrections page lists.", "", ...table("COR-"), "",
     "### H1. Redaction", "", ...table("RED-"), "",
-    "## I. Source URL liveness", "", "Four categories, two samples, unweighted and weighted. A refusal is never counted as a dead link.", "", ...table("URL-"), "",
+    "## I. Source URL liveness", "", "Four categories, two samples. Sample A is given unweighted and weighted by claims, sample B unweighted only (owner, 2026-12-25). A refusal is never counted as a dead link. The run is that of 2026-12-25 on the files of this release: one GET per source, the title of the page kept. The run of the day before is kept as a record (`docs/paper/url-liveness/run-2026-12-24/`); URL-A-CMP and URL-B-CMP set the two side by side.", "", ...table("URL-"), "",
     "## J. LLM use recorded in the repository and the database", "", ...table("LLM-"), "",
     "## K. Journal limits", "", ...table("JNL-"), "",
     "## M. Methods: procedures, rules of the code, dates", "", "Basis `code`: read from the repository's files when this table was written. Basis `git`: from the repository history. The run stops if a rule no longer has the shape a row was read from.", "", ...table("MTH-"), "",
@@ -1201,12 +1289,12 @@ async function main() {
     "## P. The five lists held in scripts, compared with their pages", "", "Basis `check`: read from the committed summary (`docs/paper/list-check/`). LST-1 to LST-6 compare a claim with the page it cites. LST-7 to LST-11 compare claims without such a page with pages they do not cite; the two are never added. The comparison covered five importers on the release files of 2026-12-24. One of them, the nuclear tests, is left out of this release (ACC-11): LST-16 and LST-17 count what the claims of the other four carry, LST-18 what the manifest carries for the one left out.", "", ...table("LST-"), "",
     "## R. One row per importer", "", "### R1. The importers of the release (IMP)", "", ...importerTable, "",
     "Source: the `pipelines` and `claims` files of the release, `docs/paper/claim-text-forms.csv`, `PIPELINE_TEMPLATES` in `scripts/ingest-auto-trajectories.ts`, `docs/paper/sql/out/pipeline-scripts.tsv`. Section: Supplementary Information, where the same table is written between two markers by this script.", "",
-    "## S. The figures", "", "What the legends state about the figures. Each value is counted from the release and compared with the table that the figure's script wrote beside the figure (`docs/paper/figures/*.csv`); FIG-2 and FIG-2A are read from the record of the choice of the examples and from its log.", "", ...table("FIG-"), "",
+    "## S. The figures", "", "What the legends state about the figures. Each value is counted from the release and compared with the table that the figure's script wrote beside the figure (`docs/paper/figures/*.csv`); FIG-2 and FIG-2A are read from the record of the second draw of the examples and from its log.", "", ...table("FIG-"), "",
     "## L. Files of the release (FIL)", "",
     "| File | Rows | Size (MB) | sha256 (first 16) |", "|---|---:|---:|---|",
     ...files.map((f) => `| \`${f.path}\` | ${f.rows ? fmt(f.rows) : "—"} | ${(f.bytes / 1e6).toFixed(1)} | \`${f.sha256.slice(0, 16)}\` |`),
     `| **${files.length} files + MANIFEST.json** | | **${(files.reduce((s, f) => s + f.bytes, 0) / 1e6).toFixed(1)}** | |`, "",
-    "Source: `MANIFEST.json` → `files`. Section: Data Records. The README's size and checksum change when the version DOI is written into it.", "",
+    "Source: `MANIFEST.json` → `files`. Section: Data Records. The step that writes the version DOI renders the README again from its template, without the statement in R, fills its citation line and writes both into the manifest: the size and checksum of `README_DATA.md` and of `MANIFEST.json` change then, and no data file does (`scripts/paper/zenodo-version.ts`; USE-2).", "",
     END,
   ].join("\n");
 

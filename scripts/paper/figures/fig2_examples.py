@@ -1,7 +1,9 @@
 """Figure 2. The stored history rows of a few LLM-drafted, source-linked curated trajectories.
 
-The claims are those that scripts/paper/figures/choose-examples.ts chose (docs/paper/figures/fig2-examples.json);
-this script makes no request and chooses nothing. For each claim it prints the text whole, the key and the
+The claims are those named in docs/paper/figures/fig2-examples.json, which scripts/paper/figures/figure2-candidates.ts
+writes (the second draw): the three that the owner picked among the listed candidates, or, until there is a pick,
+the first three of the list, and the file then says "provisional". This script makes no request and chooses
+nothing. For each claim it prints the text whole, the key and the
 current label, and then one entry per row of status_history in the order of Table 4 (seq, rows without one last,
 then occurredAt, then createdAt): the date at its stored precision, the status before the row and the status the
 row records as stored, the ratifying community, the host of the source the row names, and whether the release
@@ -65,9 +67,13 @@ def main() -> None:
     con = connect(folder)
     choice = json.loads((OUT / "fig2-examples.json").read_text(encoding="utf-8"))
     if choice["release"] != folder.name or choice["snapshot"] != manifest(folder)["snapshot"]["at"]:
-        sys.exit("docs/paper/figures/fig2-examples.json was made on another export; run choose-examples.ts on this one")
+        sys.exit("docs/paper/figures/fig2-examples.json was made on another export; run figure2-candidates.ts verify on this one")
+    if choice.get("draw") != "second":
+        sys.exit("docs/paper/figures/fig2-examples.json is not the file of the second draw (figure2-candidates.ts verify writes it)")
     if not choice["chosen"]:
-        sys.exit("no example was chosen")
+        sys.exit("no example is named: the list of candidates is empty")
+    how = ("picked by the owner among the candidates of the second draw" if choice.get("pickedBy") == "owner" and not choice["provisional"]
+           else "PROVISIONAL: the first three candidates of the second draw, until the owner has picked")
 
     examples = []
     for n, ch in enumerate(choice["chosen"]):
@@ -91,8 +97,8 @@ def main() -> None:
          "toAxis", "community", "rowKind", "trajectoryChange", "sourceHost", "sourceUrl", "sourceName"],
         [[e["letter"], e["id"], e["script"], e["externalId"], e["label"], e["text"], i + 1, r[0].date().isoformat(), r[1], r[2] or "", r[3],
           r[4] or "", r[5], r[6] or "", host(r[8]), r[8], r[9]] for e in examples for i, r in enumerate(e["rows"])],
-        f"Figure 2: the history rows of the example trajectories as stored (chosen by scripts/paper/figures/choose-examples.ts, "
-        f"sources requested on {choice['requestedOn']}); {provenance(folder)}")
+        f"Figure 2: the history rows of the example trajectories as stored ({how}; candidates listed by "
+        f"scripts/paper/figures/figure2-candidates.ts, sources requested on {choice['requestedOn']}); {provenance(folder)}")
 
     # First pass: lay the figure out on a scratch figure of the same width, to learn its height.
     scratch = plt.figure(figsize=(SINGLE, 1))
@@ -107,8 +113,14 @@ def main() -> None:
         for line in wrap(probe, e["text"], TEXT, X_RIGHT - X_DATE):
             y += LEAD
             ops.append(("text", X_DATE, y, line, TEXT, INK, "normal"))
-        y += LEAD_SMALL + 0.8
-        ops.append(("text", X_DATE, y, f"claims.id {e['id']}  ·  current label (epistemicAxis) {e['label']}", SMALL, INK2, "normal"))
+        # The key and the label on one line where they fit, on two where they do not (keys differ in width).
+        meta = [f"claims.id {e['id']}", f"current label (epistemicAxis) {e['label']}"]
+        if text_width(probe, "  ·  ".join(meta), SMALL) <= X_RIGHT - X_DATE:
+            meta = ["  ·  ".join(meta)]
+        y += 0.8
+        for line in meta:
+            y += LEAD_SMALL
+            ops.append(("text", X_DATE, y, line, SMALL, INK2, "normal"))
         y += 2.6 * MM * 72
         marks = []
         for i, r in enumerate(e["rows"]):

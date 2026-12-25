@@ -21,21 +21,21 @@ Conventions for all sections:
 - No "first", no "novel", no "hand-curated" or "human-curated". Judgements are Robert's (§5).
 - Length targets are the least a section needs, in words of running text without tables, captions and references.
 
-| Section | Target (words) | Drafted in Build 2 | After Build 3 | After Build 4 |
-|---|---:|---:|---:|---:|
-| Abstract | 150 to 170 | | 162 | 162 |
-| Background & Summary | 500 | | 629 | 629 |
-| Methods | 1,950; under 3,000 (owner, 2026-12-24) | 5,231 | 2,966 | 2,991 |
-| Data Records | 650 | 556 | 558 | 627 |
-| Data Overview | 150 | | 180 | 180 |
-| Technical Validation | 1,100 | | 2,163 | 3,074 |
-| Usage Notes | 400 | | 542 | 719 |
-| Data Availability | 90 | 97 | 97 | 122 |
-| Code Availability | 110 | 151 | 178 | 199 |
-| Funding, AI Declaration | 60 + 180 | 24 + 327 | 24 + 425 | 24 + 452 |
-| **Total** | **about 5,400** | | **7,924** | **9,179** |
-| Figure legends (four; at most 350 words each) | | | | 911 |
-| Supplementary Information (`supplement.md`), eleven notes | | | about 5,550 | about 6,620 |
+| Section | Target (words) | Drafted in Build 2 | After Build 3 | After Build 4 | After Build 5 |
+|---|---:|---:|---:|---:|---:|
+| Abstract | 150 to 170 | | 162 | 162 | 162 |
+| Background & Summary | 500 | | 629 | 629 | 629 |
+| Methods | 1,950; under 3,000 (owner, 2026-12-24) | 5,231 | 2,966 | 2,991 | 2,991 |
+| Data Records | 650 | 556 | 558 | 627 | 623 |
+| Data Overview | 150 | | 180 | 180 | 180 |
+| Technical Validation | 1,100 | | 2,163 | 3,074 | 3,501 |
+| Usage Notes | 400 | | 542 | 719 | 719 |
+| Data Availability | 90 | 97 | 97 | 122 | 122 |
+| Code Availability | 110 | 151 | 178 | 199 | 199 |
+| Funding, AI Declaration | 60 + 180 | 24 + 327 | 24 + 425 | 24 + 452 | 24 + 482 |
+| **Total** | **about 5,400** | | **7,924** | **9,179** | **9,632** |
+| Figure legends (four; at most 350 words each) | | | | 911 | 894 |
+| Supplementary Information (`supplement.md`), eleven notes | | | about 5,550 | about 6,620 | about 6,620 |
 
 Build 2 left Methods at 5,231 words. On the owner's decision of 2026-12-24 the detail moved to the Supplementary
 Information and Methods is 2,966 words; nothing was cut, and a test fails at 3,000 (`decisions.md` 1c item 5,
@@ -51,6 +51,13 @@ filters a reader needs for the marked rows and the list entries; Data Records wi
 example row. The journal sets no limit for the main sections; if the owner wants Technical Validation shorter,
 the two checks (896 words) can move to the supplement as the per-importer detail of Methods did, with a
 paragraph left in place.
+
+Build 5 added 427 words to Technical Validation and none to Methods. The owner had answered that Technical
+Validation keeps its length ("validation is the paper", `decisions.md` 1e), so nothing was cut. The growth is
+the link check as he asked for it again: the run of 2026-12-25 with page titles, what a resolved answer shows
+and does not show, the paragraph on how the outcome depends on the request, and the count of rows whose page
+gives their date (`decisions.md` 2.56, 2.58). "Do the source links resolve?" is 935 words. The supplement did
+not change in Build 5.
 
 ## 1. Section skeletons
 
@@ -234,8 +241,9 @@ paragraph left in place.
 5. The two layers defined operationally, one sentence each with the filter a reader types: record layer = all
    rows of `claims`; trajectory layer = `trajectoryT2`, and within it `trajectoryT1`; curated and enriched claims
    by their flags.
-6. F-examples: the stored history rows of three or four curated trajectories, as an illustration of the row
-   structure (date, from, to, source).
+6. F-examples: the stored history rows of three curated trajectories, as an illustration of the row
+   structure (date, from, to, source). The owner picks the three from the six candidates of the second draw
+   (`figure2-candidates.md`; `decisions.md` 1e answer 4, 2.54).
 7. What is not in the release and why: tables of the site (accounts, feedback, candidates of the source search),
    the excluded importers, deleted and retired claims.
 
@@ -261,9 +269,15 @@ equal the census of the same day, checksums match the manifest, no email-like st
 - First rows whose status is not the importer's rule and that no prepended row explains: 343 single-row
   retracted works and 20 on enriched claims. (MTH-17)
 
-**V4. Do the source links resolve?** (170 words). Two samples drawn from the release, four outcomes, weighted and unweighted;
-a refusal of the automated client is not a dead link; the refusing hosts are named; the client name, date and
-request rule are stated. (URL-A0 to URL-A4, URL-A-202, URL-A-403, URL-A-429, URL-B0 to URL-B4, URL-B-202, URL-B-403)
+**V4. Do the source links resolve?** (170 words; 935 as it stands after Build 5). Two samples drawn from the
+release and requested on 2026-12-25 with one GET per source, the title of the page kept; four outcomes; sample A
+unweighted and weighted by claims, sample B unweighted only (owner, 2026-12-25); a refusal of the automated
+client is not a dead link; the refusing hosts are named, and so are the pages for blocked clients that come
+with a status of success; the client name, date and request rule are stated; what a resolved answer shows and
+does not show; that the outcome depends on the request, with the run of the day before; the count of rows
+whose page gives their date, from the draw of Figure 2. (URL-A0 to URL-A4, URL-A-RUN, URL-A-UNIT, URL-A-202,
+URL-A-403, URL-A-BLK, URL-A-TTL, URL-A-CMP, URL-B0 to URL-B4, URL-B-RUN, URL-B-UNIT, URL-B-W, URL-B-BLK,
+URL-B-TTL, URL-B-UNR, URL-B-CMP, URL-UA, URL-CAT, URL-RULE, FIG-2, FIG-2A; `decisions.md` 2.51 to 2.58)
 
 *As drafted in Build 3 the sub-sections stand in this order: V1 to V5, then V9 and V10 (the two checks of Build
 3, below), then V6 to V8. The design of the annotation sample is cited from rows ANN-1 to ANN-6, the validator's
@@ -322,8 +336,9 @@ largest lists do not meet the project's own rule at the addresses they name; the
 ### 1.7 Usage Notes (Build 3; technical notes only, no conclusions, no selling points, no worked case study)
 
 - Loading: DuckDB and pandas statements, each run against the export before it is printed (USE-1; the files
-  are in `usage-notes/`). No R statement in the draft: R is not installed here and is not among the tools the
-  handoff allows (`decisions.md` 2.29).
+  are in `usage-notes/`). No R statement (owner, 2026-12-24: "No R."). The README of the release loses its own
+  statement in R in the step that writes the version DOI (owner, 2026-12-25; `decisions.md` 2.59), and its two
+  other statements were run as printed (USE-2).
 - Selecting a layer: the filters of Data Records, item 5.
 - What not to do, each with the column that prevents it:
   - do not read a status label as a judgement that the claim is true;
@@ -385,7 +400,7 @@ code-made figure carries the AI disclosure line.
 | **F-structure** | The files of the release as boxes with their join keys; the record layer and the trajectory layer marked; the three origins of a recorded change. Graphviz from a committed spec | the dictionary and the manifest | Background & Summary; Data Records |
 | **F-axis** | Share of each status label by domain, with the number of claims per domain | `claims.domain`, `epistemicAxis` (COV-D, REC-AXIS-*) | Data Overview |
 | **F-coverage** | Claims by period of `claimEmergedAt` and domain, with the claims of T2 and T1 overlaid | `claims.claimEmergedAt`, `domain`, `trajectoryT1`, `trajectoryT2` (COV-E, COV-Y) | Data Overview |
-| **F-examples** | Three or four curated trajectories as stored: one line per history row with date, from-status, to-status and source host | `status_history` joined to `sources`; selection by script (`decisions.md` 2.7) | Data Records |
+| **F-examples** | Three curated trajectories as stored: one line per history row with date, from-status, to-status and source host | `status_history` joined to `sources`; six candidates drawn by script in the second draw, each row with a quoted passage that gives its date; the owner picks three (`decisions.md` 2.54; FIG-2, FIG-2A, FIG-2R) | Data Records |
 | **T-domains** | Domain; kind of record; example upstream sources with identifiers; importers | `pipelines` file, `domain-map.csv` (REC-1, REC-4) | Methods M1 |
 | **T-status** | The seven status values: definition as coded; how a bulk importer assigns it; where it occurs | code (M3) | Methods M3 |
 | **T-files** | File; rows; size; format; what a row is | `MANIFEST.json` (FIL) | Data Records |
@@ -425,7 +440,7 @@ Each item is stated where a reader first needs it and again where it affects use
 | j | Licence status is unresolved for part of the release; some rows inherit share-alike or non-commercial terms | Methods M10; Data Records item 1; Usage Notes; Data Availability | The per-row column and the counts by status | REC-13, ACC-4, ACC-5, ACC-6 |
 | k | `verificationStatus` and `humanReviewed` are set by code | Methods M9; Data Records (T-columns); Technical Validation V7; Usage Notes | What sets each value; who reviewed what | REC-8, REC-10, REC-11, REC-12 |
 | l | Known inconsistencies released as they are | Technical Validation V3; Usage Notes; the release README | 165 curated labels that differ from their latest row; BCE years; placeholder dates; 17 claims with no label | REC-18, COV-9, HIS-7, REC-AXIS-none |
-| m | The liveness check used an automated client | Technical Validation V4 | The client name as sent, the date, the request rule; refusals reported apart from dead links | URL-A*, URL-B* |
+| m | The liveness check used an automated client | Technical Validation V4 and V8 | The client name as sent, the date, the request rule; refusals reported apart from dead links; pages for blocked clients that come with a status of success counted as refusals; the resolved shares called upper limits that hold for this client and this kind of request | URL-A*, URL-B*, URL-UA, URL-CAT, URL-RULE |
 
 ## 5. Sentences Robert writes
 
@@ -448,7 +463,9 @@ suggested it sits in an HTML comment beside the marker and is only a suggestion.
    the annotation, decision D2). The agent states the rule and the count; the reading is his.
 8. **Acknowledgements, Author contributions, Competing interests** (templates only, `statements.md`).
 9. **The NSF award number** in the Funding statement.
-10. **The choice of examples for F-examples**: the script proposes, he confirms.
+10. **The choice of examples for F-examples**: he picks three of the six candidates of the second draw by
+    opening the pages himself (`figure2-candidates.md`). In the manuscript this is a `[PENDING]` marker, not a
+    `[ROBERT WRITES]` one: what is missing is his choice, not a sentence.
 11. **The covering letter** (Build 5 gives a draft).
 12. **In what sense a title is a claim** (Methods, "From record to claim"; added in Build 2). A suggestion sits
     beside the marker.
@@ -522,3 +539,28 @@ Found in Build 3 (`decisions.md` 2c):
     journal's guide says the main sections "have no word length limits" (`journal-requirements.md`), so the
     targets are this outline's own. He may want V9 and V10 shortened once the re-export has turned their
     pending markers into columns of the files.
+
+Items 15 to 22 were decided by the owner on 2026-12-24 and 2026-12-25 (`decisions.md` 1d, 1e): the importer of
+the nuclear tests is withdrawn from the release, the other four lists stay with their results in columns, rule
+13 stays, the 31 unread rows fail under a value of their own, the supplement is a document of the Zenodo
+record, there is no R statement, and Technical Validation keeps its length.
+
+Found in Build 5 (`decisions.md` 2e):
+
+23. **The three examples of Figure 2 are his to pick** from six candidates (`figure2-candidates.md`). Until he
+    has, the figure shows the first three and two `[PENDING]` markers say so. Seven more candidates pass the two
+    tests by code and were not read; they are next in line if he sets a listed one aside (`decisions.md` 2.54).
+24. **PubMed's answers of status 203 are sorted as refusals**, by an entry of the rule that was added after the
+    answers of the run had been seen: 16 answers, in the cautious direction. He confirms or reverses it
+    (`decisions.md` 2.55; corrections log 72).
+25. **Answers of status 503 that come with a publisher's page stay unreachable** (27 of the 28 unreachable
+    answers of sample B). They may be refusals. Leave it, or sort them as refusals (`decisions.md` 2.57).
+26. **A statement the outline did not plan:** for 102 of the 193 rows whose page could be read, among the 119
+    curated trajectories asked for in the draw of Figure 2, the page writes the row's date to the day; for 91 it
+    does not, by a test in code. It stands in V4 and in the limits. Whether it stands there, and so worded, is
+    his (`decisions.md` 2.58; corrections log 76).
+27. **Technical Validation is 3,501 words**, 427 more than after Build 4: the link check he asked to be run
+    again, and the count of item 26 (`decisions.md` 2.56).
+28. **The README of the release still prints a statement in R** until the step that writes the version DOI
+    renders it again from its template; the dry run of that step shows the nine lines that go
+    (`decisions.md` 2.59).

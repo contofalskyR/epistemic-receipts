@@ -66,7 +66,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { Pool } from "pg";
 import { request as get } from "./liveness-fetch";
-import { BUCKETS, atBlockPage, bucket, categoryNote, refusedWithSuccess, type Bucket } from "./liveness-lib";
+import { BUCKETS, atBlockPage, bucket, categoryNote, refusedWithSuccess, resolvedTitles, unreachableKinds, type Bucket } from "./liveness-lib";
 import { readExclusions } from "./release-inputs";
 
 loadEnv({ path: ".env.local", quiet: true });
@@ -311,7 +311,6 @@ function summarise(results: Result[], meta: string) {
   const final = (r: Result) => r.final_host || host(r.url);
   const tally = <T,>(rs: T[], key: (r: T) => string) => { const m = new Map<string, number>(); for (const r of rs) m.set(key(r), (m.get(key(r)) ?? 0) + 1); return [...m].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])); };
   const list = (pairs: [string, number][], most = 15) => pairs.slice(0, most).map(([k, n]) => `${k} ${n}`).join(", ") + (pairs.length > most ? `, and ${pairs.length - most} more` : "") || "none";
-  const resolved = results.filter((r) => bucket(r) === "resolve");
   const out: string[] = [
     "# Source URL liveness",
     "",
@@ -361,35 +360,41 @@ function summarise(results: Result[], meta: string) {
     })(),
     "",
     ...(readPages ? (() => {
-      // What answered, as far as a title and a media type show it.
+      // What answered, as far as a title and a media type show it (liveness-lib.ts; release-figures.ts reads the same counts).
       const refusedOk = results.filter((r) => refusedWithSuccess(r));
-      const kind = (r: Result) => (!r.content_type ? "no media type stated" : /html/.test(r.content_type) ? "HTML" : /pdf/.test(r.content_type) ? "PDF" : /json/.test(r.content_type) ? "JSON" : /xml/.test(r.content_type) ? "XML" : /^text\//.test(r.content_type) ? "other text" : "other");
-      const html = resolved.filter((r) => kind(r) === "HTML" || kind(r) === "no media type stated");
-      // A title that many addresses of one host share says nothing of the document: a publisher's forwarding page,
-      // the frame of an application that loads its content by script, a site's general page.
-      const shared = new Map<string, Result[]>();
-      for (const r of resolved.filter((x) => x.title)) shared.set(`${final(r)}\t${r.title}`, [...(shared.get(`${final(r)}\t${r.title}`) ?? []), r]);
-      const generic = [...shared].map(([k, rs]) => ({ host: k.split("\t")[0], title: k.split("\t")[1], n: rs.length, addresses: new Set(rs.map((r) => r.url)).size })).filter((g) => g.addresses >= 3).sort((x, y) => y.n - x.n || x.host.localeCompare(y.host));
-      const cell = (t: string) => t.replace(/\|/g, "\\|");
+      const t = resolvedTitles(results);
+      const un = unreachableKinds(results);
+      const cell = (x: string) => x.replace(/\|/g, "\\|");
+      const told = (r: Result) => `${atBlockPage(r.final_host) ? "the host" : "the title"}\t${r.title ?? ""}`;
       return [
         "## What answered: media types and page titles",
         "",
-        `Of the ${resolved.length} resolved answers: ${list(tally(resolved, kind), 10)}. Of the ${html.length} that are HTML or state no media type, ${html.filter((r) => r.title).length} carry a title and ${html.filter((r) => !r.title).length} do not (${list(tally(html.filter((r) => !r.title), (r) => r.title_note || "no note"), 6)}).`,
+        `Of the ${t.resolved} resolved answers: ${list(t.kinds, 10)}. Of the ${t.pages} that are HTML or state no media type, ${t.titled} carry a title and ${t.untitled} do not (${list(t.untitledWhy, 6)}).`,
+        "",
+        `Of the ${t.titled} titled answers, ${t.sharedAnswers} carry a title that another sampled source of the same final host also carries at another address: the title of a site or of an application, which does not show which document was served. The other ${t.titleOfItsOwn} carry a title that no other sampled address of their host carries. The shared titles that three or more addresses carry:`,
+        "",
+        ...(t.shared.some((g) => g.addresses >= 3) ? [
+          "| Final host | Title | Resolved answers | Distinct addresses |",
+          "|---|---|---:|---:|",
+          ...t.shared.filter((g) => g.addresses >= 3).map((g) => `| ${g.host} | ${cell(g.title)} | ${g.answers} | ${g.addresses} |`),
+        ] : ["None."]),
         "",
         `Answers with a status of success that are sorted as refusals, because they are a site's page for blocked clients: ${refusedOk.length}.`,
         "",
         ...(refusedOk.length ? [
           "| Told by | Title of the page | URLs | Final hosts |",
           "|---|---|---:|---|",
-          ...tally(refusedOk, (r) => `${atBlockPage(r.final_host) ? "the host" : "the title"}\t${r.title ?? ""}`).map(([k, n]) => `| ${k.split("\t")[0]} | ${cell(k.split("\t")[1]) || "(none read)"} | ${n} | ${list(tally(refusedOk.filter((r) => `${atBlockPage(r.final_host) ? "the host" : "the title"}\t${r.title ?? ""}` === k), final), 8)} |`),
+          ...tally(refusedOk, told).map(([k, n]) => `| ${k.split("\t")[0]} | ${cell(k.split("\t")[1]) || "(none read)"} | ${n} | ${list(tally(refusedOk.filter((r) => told(r) === k), final), 8)} |`),
           "",
         ] : []),
-        "Titles that three or more resolved answers of one final host share, at different addresses (such a title does not show which document was served):",
+        "## The unreachable answers, by what came back",
         "",
-        ...(generic.length ? [
-          "| Final host | Title | Resolved answers | Distinct addresses |",
-          "|---|---|---:|---:|",
-          ...generic.map((g) => `| ${g.host} | ${cell(g.title)} | ${g.n} | ${g.addresses} |`),
+        "The rule sorts an answer of status 500 or more as unreachable, whatever its page says. The titles are given so that a reader can see where such an answer may be a refusal of the client.",
+        "",
+        ...(un.length ? [
+          "| What came back | URLs | Final hosts | Titles of the pages |",
+          "|---|---:|---|---|",
+          ...un.map((k) => `| ${k.kind} | ${k.n} | ${list(k.hosts, 8)} | ${k.titles.length ? k.titles.slice(0, 6).map(([x, n]) => `"${cell(x)}" ${n}`).join(", ") : "—"} |`),
         ] : ["None."]),
         "",
       ];

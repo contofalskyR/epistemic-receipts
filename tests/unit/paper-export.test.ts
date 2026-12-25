@@ -10,7 +10,7 @@ import * as path from "path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { placeholders, profileExport, renderTemplate, stable, type Profile } from "../../scripts/paper/export-profile";
 import { createHash } from "crypto";
-import { citationLine, documentOf, fillCitation, reservedDoi, withCitation } from "../../scripts/paper/zenodo-citation";
+import { TEMPLATES, citationLine, documentOf, fillCitation, lineDiff, renderedDocuments, reservedDoi, withCitation } from "../../scripts/paper/zenodo-citation";
 
 const duckdb = await import("@duckdb/node-api").catch(() => null);
 
@@ -92,6 +92,104 @@ describe("renderTemplate", () => {
     // and types no count: every digit run of four or more outside a URL, a DOI or an example id comes from a placeholder
     const prose = readme.replace(/https?:\/\/\S+/g, "").replace(/`[^`]*`/g, "").replace(/```[\s\S]*?```/g, "");
     expect(prose.match(/\b\d{1,3}(,\d{3})+\b/g) ?? []).toEqual([]);
+  });
+
+  it("the README prints no load statement in R, and the description of the record names none (owner, 2026-12-25: no statement that was not run)", () => {
+    const readme = fs.readFileSync("docs/paper/README_DATA.md", "utf8");
+    expect(readme).not.toMatch(/```r\b|\(arrow\)|library\(/);
+    expect(readme).toMatch(/\*\*DuckDB\*\*[\s\S]*\*\*Python \(pandas \/ pyarrow\)\*\*/);
+    expect(fs.readFileSync("docs/paper/zenodo/description.html", "utf8")).not.toMatch(/\bR\b/);
+  });
+});
+
+describe("the documents of an export, rendered again from their templates", () => {
+  const cite = "Contofalsky, R. *Epistemic Receipts* (version <VERSION>). Zenodo. https://doi.org/<VERSION DOI>";
+  /** A repository with the two templates and an export whose documents were rendered from them, plus what `readme` says. */
+  function fixture(readme: string, dictionary = "rows 1,234,567\n") {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "er-templates-"));
+    const dir = path.join(root, "export");
+    fs.mkdirSync(path.join(root, "docs/paper"), { recursive: true });
+    fs.mkdirSync(dir);
+    fs.writeFileSync(path.join(root, "docs/paper/data-dictionary.md"), "rows {{rows.claims}}\n");
+    fs.writeFileSync(path.join(root, "docs/paper/README_DATA.md"), `# Data\n\n{{rows.claims}} claims\n\n${cite}\n`);
+    fs.writeFileSync(path.join(dir, "DATA_DICTIONARY.md"), dictionary);
+    fs.writeFileSync(path.join(dir, "README_DATA.md"), readme);
+    fs.writeFileSync(path.join(dir, "MANIFEST.json"), JSON.stringify({
+      files: [{ path: "claims.parquet", bytes: 5, sha256: "aa" }, { path: "DATA_DICTIONARY.md", bytes: 1, sha256: "stale" }, { path: "README_DATA.md", bytes: 1, sha256: "stale" }],
+      profile,
+    }));
+    return { root, dir };
+  }
+  const sha = (t: string) => createHash("sha256").update(t).digest("hex");
+
+  it("names the same templates and files as the export script", () => {
+    expect(fs.readFileSync("scripts/paper/export.ts", "utf8")).toContain(JSON.stringify(TEMPLATES).replace(/","/g, '", "').replace(/\],\[/g, "], ["));
+    for (const [template] of TEMPLATES) expect(fs.existsSync(template), template).toBe(true);
+  });
+
+  it("lineDiff gives the lines that go and the lines that come, in order", () => {
+    expect(lineDiff("a\nb\nc\n", "a\nb\nc\n")).toEqual({ removed: [], added: [] });
+    expect(lineDiff("a\nb\nc\nd", "a\nc\nx\nd")).toEqual({ removed: ["b"], added: ["x"] });
+    expect(lineDiff("a\nb", "")).toEqual({ removed: ["a", "b"], added: [""] });
+    expect(lineDiff("same\nold 1\nold 2\nsame", "same\nsame")).toEqual({ removed: ["old 1", "old 2"], added: [] });
+  });
+
+  it("says that nothing changes when the export holds what the templates render", () => {
+    const { root, dir } = fixture(`# Data\n\n1,234,567 claims\n\n${cite}\n`);
+    try {
+      expect(renderedDocuments(dir, root).map((r) => [r.name, r.template, r.changes, r.removed, r.added])).toEqual([
+        ["DATA_DICTIONARY.md", "docs/paper/data-dictionary.md", false, [], []],
+        ["README_DATA.md", "docs/paper/README_DATA.md", false, [], []],
+      ]);
+      // a citation line that was filled before is not a change: the step fills it again
+      fs.writeFileSync(path.join(dir, "README_DATA.md"), withCitation(`# Data\n\n1,234,567 claims\n\n${cite}\n`, "2.0.0", "10.5281/zenodo.24000001"));
+      expect(renderedDocuments(dir, root).map((r) => r.changes)).toEqual([false, false]);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("shows the lines a template no longer has, and the step writes the rendering with the citation and keeps the manifest true", () => {
+    const { root, dir } = fixture(`# Data\n\n1,234,567 claims\n\n**R (arrow)**\n\n${cite}\n`, "rows 1,234,567\n");
+    try {
+      const rendered = renderedDocuments(dir, root);
+      expect(rendered[0].changes).toBe(false);
+      expect(rendered[1]).toMatchObject({ name: "README_DATA.md", changes: true, removed: ["**R (arrow)**", ""], added: [], text: `# Data\n\n1,234,567 claims\n\n${cite}\n` });
+      expect(rendered[1].bytesNow).toBe(Buffer.byteLength(fs.readFileSync(path.join(dir, "README_DATA.md"))));
+      // nothing is written without the commit the templates were read at
+      const before = fs.readFileSync(path.join(dir, "MANIFEST.json"), "utf8");
+      expect(() => fillCitation(dir, "2.0.0", "10.5281/zenodo.24000001", "10.5281/zenodo.23049991", "u", [], rendered)).toThrow(/commit/);
+      expect(fs.readFileSync(path.join(dir, "MANIFEST.json"), "utf8")).toBe(before);
+      expect(fs.readFileSync(path.join(dir, "README_DATA.md"), "utf8")).toContain("**R (arrow)**");
+
+      fillCitation(dir, "2.0.0", "10.5281/zenodo.24000001", "10.5281/zenodo.23049991", "u", [], rendered, "0123abc");
+      const readme = fs.readFileSync(path.join(dir, "README_DATA.md"), "utf8");
+      expect(readme).toBe("# Data\n\n1,234,567 claims\n\nContofalsky, R. *Epistemic Receipts* (version 2.0.0). Zenodo. https://doi.org/10.5281/zenodo.24000001\n");
+      const m = JSON.parse(fs.readFileSync(path.join(dir, "MANIFEST.json"), "utf8"));
+      expect(m.files).toEqual([
+        { path: "claims.parquet", bytes: 5, sha256: "aa" },
+        { path: "DATA_DICTIONARY.md", bytes: 15, sha256: sha("rows 1,234,567\n") },
+        { path: "README_DATA.md", bytes: Buffer.byteLength(readme), sha256: sha(readme) },
+      ]);
+      expect(m.zenodo.renderedDocuments).toEqual({ commit: "0123abc", documents: [{ name: "DATA_DICTIONARY.md", template: "docs/paper/data-dictionary.md" }, { name: "README_DATA.md", template: "docs/paper/README_DATA.md" }] });
+      expect(m.profile).toEqual(profile);
+      // run again on the same draft: nothing changes
+      expect(renderedDocuments(dir, root).map((r) => r.changes)).toEqual([false, false]);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("stops, naming the placeholder, when a template asks for a count the export did not record", () => {
+    const { root, dir } = fixture("x\n");
+    try {
+      fs.writeFileSync(path.join(root, "docs/paper/data-dictionary.md"), "{{rows.nope}}\n");
+      expect(() => renderedDocuments(dir, root)).toThrow("docs/paper/data-dictionary.md: no value in the export for {{rows.nope}}");
+      fs.writeFileSync(path.join(dir, "MANIFEST.json"), JSON.stringify({ files: [] }));
+      expect(() => renderedDocuments(dir, root)).toThrow(/no profile/);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 });
 
