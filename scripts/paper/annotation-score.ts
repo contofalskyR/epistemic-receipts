@@ -21,6 +21,7 @@
  *             · the share of claims whose listed source supports them, and the share whose source could not be opened
  *             · each for all items, the bulk records (with, without and only the enriched claims) and the curated
  *               trajectories
+ *             · the items on a claim with a status row flagged unverifiedEnrichment, listed apart as plain items
  *           Scoring shows how the dataset's labels compare, so it is done once, on the final file. If results.json
  *           holds the score of another version of the labels file, the script stops; --rescore runs it anyway and
  *           the report says that the labels changed after they were first scored.
@@ -137,6 +138,7 @@ function main() {
     `- labels file in git: ${labelsInGit}`,
     ...(head ? [`- code at git commit ${head.slice(0, 12)}`] : []),
     ...(manifest ? [`- sample drawn from export \`${manifest.export?.dir}\` (snapshot ${manifest.export?.snapshot}), seed \`${manifest.options?.seed}\`, ${manifest.items} items${manifest.order ? ", numbered in the nested order" : ""}`] : []),
+    ...(manifest && Array.isArray(manifest.rebased) && manifest.rebased.length ? [`- the sample was first drawn from export \`${manifest.rebased[0]?.from?.dir}\` (snapshot ${manifest.rebased[0]?.from?.snapshot}); the draw from the export named above gives the same items with the same numbers and the same sample.csv, and the strata are weighted by their sizes in that export`] : []),
   ];
   fs.mkdirSync(out, { recursive: true });
   fs.writeFileSync(path.join(out, "results.md"), renderSingle(study, banner) + "\n");
@@ -148,6 +150,7 @@ function main() {
   console.log(`design: ${study.design}; items labelled: ${study.items} of ${study.keyItems}`);
   for (const c of study.comparison) console.log(`  ${c.set}: the dataset's label is the annotator's label for ${c.accuracy === null ? "n/a" : (100 * c.accuracy).toFixed(1) + " %"} of the claims (weighted; ${c.judged} judged items, ${c.cannotJudge} CANNOT_JUDGE)`);
   for (const r of study.support.rates) console.log(`  ${r.set}: the source supports the claim on ${r.rate === null ? "n/a" : (100 * r.rate).toFixed(1) + " %"} (weighted; ${r.opened} items whose source was opened, ${r.cannotOpen} could not be opened)`);
+  if (study.unverified.inKey) console.log(`  items on a claim with a status row flagged unverifiedEnrichment: ${study.unverified.inKey} in the key, ${study.unverified.items.length} labelled (listed apart in section 4 of the report)`);
   console.log(`\nwrote ${path.join(out, "results.md")} and ${resultsFile}`);
 }
 

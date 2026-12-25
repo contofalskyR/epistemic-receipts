@@ -76,6 +76,24 @@ Build 2 accepted. His words are quoted where the wording matters.
 | 5 | The length of Methods | "move the per-importer text-form detail and the per-pipeline tables to a Supplementary Information file (docs/paper/supplement.md) and keep Methods to what a reader needs to trust the data. Target under 3,000 words; do not pad or cut facts, move them." | 2.27. Methods is 2,966 words; `supplement.md` has eleven notes and five tables |
 | 6 | `/terms` section 5 and the Hugging Face card | "add to before-submission.md as mine" | `before-submission.md`, Journal |
 
+## 1d. Owner's answers to the Build 3 report (2026-12-24)
+
+Build 3 accepted. His words are quoted where the wording matters.
+
+| # | Matter | Answer | Where it lands |
+|---|---|---|---|
+| 1 | `nuclear_tests_v1` (202 claims; 113 cite no page that can be compared, 70 of those do not match Wikipedia's tables) | "exclude the whole importer from the release by export rule (reason: failed verification against its own sources), the same way the licence exclusions work, with a MANIFEST entry. Prepare a /corrections entry ('202 nuclear-test claims withdrawn from the release pending re-verification') for the paper branch, and a LATER.md item to re-source the list. No deprecation write now. Ship the per-entry check results as outcome columns in the release. Check whether any sampled annotation items belong to nuclear_tests_v1; if so drop them from sample.csv, keep the nested order, and report the new n. Fix AGENTS.md's 'agent-verified' sentence." | The rule: `release-exclusions.csv`, `export.ts`, 2.34. The columns: 2.35. The corrections entry: `app/corrections/page.tsx`, 2.41. `LATER.md` §6. The sample: no item is of that importer, n stays 850 (2.38). `AGENTS.md`, 2.41 |
+| 2 | Rule 13 of the enrichment check (a date that is only the day the DOI was registered) | "Keep the DOI-registration rule, disclosed." | The four rows stay `supported`; Technical Validation names the rule and the four rows (CHK-19; 2.37) |
+| 3 | Where the Supplementary Information goes | "Supplement as a document in the Zenodo record, cited from Methods, plus the textForm column in the pipelines file." | `supplement.md` is rendered to `Supplement.pdf` for the record's files (2.40); `pipelines.textForm` (2.35); the manuscript cites the document through the dataset's reference |
+| 4 | An R statement in Usage Notes | "No R." | None is printed; the comment that asked is removed. R was not installed |
+| 5 | The 31 rows whose document could be read only as a title and an abstract | "Let the 31 unread rows fail; say so in Technical Validation." | They carry `unverifiedEnrichment` and, in `sourceCheck`, a value of their own (2.35); Technical Validation, "The enrichment rows drafted without web access" |
+| 6 | The source named for `hungary_legislation_v1` | "Name njt.jog.gov.hu in the paper, since that is what the claims link to; note the registry entry as a LATER.md fix." | Table 1 and reference `src_njt_hungary` (verified, 2.42); the data dictionary says what the registry names; `LATER.md` §6 |
+
+"Build 4: start with the re-export (unverifiedEnrichment column, nuclear_tests_v1 excluded, T1 wording in
+README_DATA.md and data-dictionary.md), validator, census re-run, figures-for-paper.md refresh, then update every
+number in the manuscript from it. Then figures, tables, captions, manuscript.docx and .pdf, CITATION.cff, tag
+plan. STOP with the Build 4 report."
+
 ## 2. Decisions taken by the agent in Build 1
 
 ### 2.1 Links on the corrections page name a commit (agent)
@@ -675,14 +693,261 @@ The privacy guard (2.21) refused a command that named `scripts/ingest-retraction
 text only mentioned that name. Neither was repeated and the script was not read; this log was written with the
 file tools. Consequence: 2.26, fourth point.
 
+## 2d. Decisions taken by the agent in Build 4 (2026-12-24 and 2026-12-25 UTC)
+
+Build 4 made the release again on the owner's decisions of 1d, brought every number to it, drew the figures,
+held the tables to the data, rendered the manuscript and the supplement, and wrote `CITATION.cff` and the tag
+plan. The database was read through the read-only role for the export and the census and was not written.
+Nothing was asked of Zenodo. Two commits: `bc5b206` (the inputs of the export, so that the manifest could name a
+commit) and the commit of the build.
+
+### 2.34 The export rule on verification grounds (agent, on the owner's decision 1)
+
+`docs/paper/release-exclusions.csv` lists importers that the release leaves out for a reason other than a
+licence: one line, `nuclear_tests_v1`, ground `verification`, with the check that failed and where to read it.
+`export.ts` reads it beside the licence table and stops if an importer is on both. The manifest lists the 13
+excluded importers in one place (`excludedPipelines`), each with its ground; for the one on verification grounds
+it also says that the database is unchanged and carries the result of the list check for each of its 202
+entries. The validator checks the rule on both grounds. Undo: delete the line and export again.
+
+### 2.35 The columns that carry the two checks, and `textForm` (agent, on decisions 1, 3 and 5)
+
+- `status_history.sourceCheck` and `unverifiedEnrichment`, as proposed in 2.24, with one more value:
+  `full_text_unread` for the 31 rows whose document could be read only as a title and an abstract (decision 5).
+  They fail and are marked like the 47 whose whole text was read; the value tells the two apart.
+- `claims.listCheck`, `listCheckOtherPage`, `listCheckParticulars`: on the 123 claims of the four lists that
+  stay in the release, the result of the comparison with the page each cites, of the second comparison where it
+  cites none, and the particulars as JSON. Empty on every other claim. The 202 results of the withdrawn
+  importer are in the manifest, not in the files, because their claims are not.
+- `pipelines.textForm`, read from `docs/paper/claim-text-forms.csv` (decision 3).
+The export stops if a row in the scope of a check has no verdict. Six columns in all (ACC-14).
+
+### 2.36 Changes are counted over the kept rows (agent)
+
+A row with a placeholder date or with `unverifiedEnrichment` is set aside before changes are counted. A kept row
+is a change when its status differs from that of the kept row before it; the stored `fromAxis` is not rewritten.
+So 64 counted changes store a `fromAxis` that is not the status of the kept row before them (TRJ-25), and on 87
+claims the label is the status that a marked row gave (CHK-16). Both are released as stored and stated in
+Technical Validation, Usage Notes and the data dictionary; the labels are an item of `LATER.md` §6. The
+validator counts every change again from the files alone.
+
+### 2.37 Rule 13 of the enrichment check stays (owner's decision 2)
+
+The four rows whose date agrees only with the day their DOI was registered stay `supported`. Technical
+Validation names the rule and the count (CHK-19), and the check's summary lists the four rows.
+
+### 2.38 The annotation sample is the same file (agent, on decision 1)
+
+No item of the sample belongs to `nuclear_tests_v1`. `annotation-sample.ts --rebase` draws again from the
+release and writes the key and the manifest only if `sample.csv` comes out byte for byte the same, which it
+does: n stays 850, the nested order is untouched, nothing is dropped. One stratum is smaller by 202 claims. 12
+items are on a claim with a marked row; they keep their place and the score lists them apart (ANN-7, ANN-8).
+
+### 2.39 The link check was not run again (agent)
+
+The samples were drawn and requested on 2026-12-24 from the first export. 3 of the 1,000 addresses of sample A
+belong to the withdrawn importer and leave the summary; the weights are the claim counts of this release. No
+request was repeated. A fresh run on the files of 2026-12-25 is about 1,300 requests and is the owner's to ask
+for. The summaries were rebuilt a second time in this build for another reason (2.46).
+
+### 2.40 The supplement is a document of the Zenodo record (agent, on decision 3)
+
+`supplement.md` is rendered to `docs/paper/Supplement.pdf` (2.47). `zenodo-version.ts` lists it in the file plan
+as a document of the record, uploads it after the files of the export when run with `--execute`, and refuses if
+it is missing or older than its sources; `zenodo-citation.ts` records it in the manifest under
+`zenodo.documents`, apart from `files`, and refuses a document named like a file of the export. Methods and
+Data Availability cite it through the dataset's reference. Code only: no call was made.
+
+### 2.41 The corrections entry and the wording of `AGENTS.md` (agent, on decision 1)
+
+`app/corrections/page.tsx` has the entry `nuclear-tests-withdrawn`, with the title the owner gave, the counts of
+the check, what was not done (no deprecation) and the sentence that a language model wrote the list. Its three
+links name commit `bc5b206`. `AGENTS.md` no longer says that coding agents verified the three scripts of
+2026-05-21: it says what was reported, that no record shows what was checked, and what the check of
+2026-12-24 found. It also names `who_essential_medicines_v1`, a second list held in a script, left out of the
+release on licence grounds and never compared with its source (`LATER.md` §6). The entry is not on `main`:
+deploying it before the Zenodo version is published is on `before-submission.md`.
+
+### 2.42 The Hungarian source (owner's decision 6)
+
+Table 1 names the Nemzeti Jogszabálytár (`njt.jog.gov.hu`), reference `src_njt_hungary`, fetched and confirmed.
+The `pipelines` file still carries the registry's name; the data dictionary and the caption of Supplementary
+Table 1 say so. `references-check.csv`: 47 entries, 39 confirmed, 8 not.
+
+### 2.43 Other things of the re-export (agent)
+
+- The release is a new folder, `~/er-export/release-2026-12-25`; the export of the day before is kept, because
+  the link check, the two checks of rows and the draw of the sample were made on it. `diff-exports.py` compares
+  the two file by file (`docs/paper/sql/out/export-diff.out`, ACC-14): they differ in the 202 claims with their
+  rows, in six new columns, and in `trajectoryChange` on 156 rows and the two flags on 54 claims.
+- The census reads the corrections page from `origin/main`, because the local `main` is behind it (2.50).
+- `usage-notes-run.py` writes the output that Usage Notes prints; a test holds the printed code to the files.
+- Methods is 2,991 words. What Build 4 added to it (the withdrawal, the marked rows, `textForm`) was made room
+  for by moving detail to the supplement, not by cutting it. A further edit to Methods must not add words.
+
+### 2.44 The figures (agent)
+
+Four figures, each from a committed script that reads the release, saved as SVG and PNG at 600 dpi with its
+numbers beside it as CSV; `release-figures.ts` counts those numbers again and stops if a figure was drawn from
+another export.
+
+- Width: every figure is drawn at one column (88 mm; Figure 1 at 70.4 mm), so that the text is legible at the
+  smallest size the journal prints. Type is Arial, 5.5 to 7 pt.
+- Figure 1, files and joins: Graphviz from a committed `.dot` file, no colour. The two relation files share a
+  box. The arrow of `status_history.sourceId` is broken, because the column is empty on most rows.
+- Figure 2: 2.7 said "three or four curated trajectories, chosen by a committed script". `choose-examples.ts`
+  applies eight tests to the files and a ninth on the day of the run (every address of the claim's rows answers
+  HTTP 200 with a document of its own), takes the seed scripts largest first and the candidates of each in a
+  seeded order, and keeps the first that passes. 249 of 5,077 pass the eight tests; three seed scripts gave an
+  example. Two conditions of the ninth test were added after the first run, which is stated in the script, the
+  legend and corrections log 70; the test still lets a browser check pass that is served with status 200, and
+  `release-figures.ts` stops if a chosen claim was answered so. The examples illustrate the row structure and
+  are no sample. Nobody has compared their rows with their pages; the legend says so, and a
+  `[ROBERT WRITES]` marker asks the owner to confirm them. My own reading of the nine pages is on
+  `before-submission.md` and not in the paper.
+- Figure 3, label by domain: one bar per domain divided by label, shares of the domain. Four values are
+  segments; ABANDONED, OPEN, UNRESOLVABLE and no label (59 claims, under 1 % of every domain) are one class.
+- Figure 4: two panels on the same periods, claims by domain (a) and the trajectory layer (b). Two panels and
+  not one with two vertical scales: the layers differ by a factor of about 25, and a chart with two scales
+  invites a comparison of heights that means nothing. The legend says that the scales differ and that colours
+  are assigned anew in each panel.
+- Colours: eight fixed hues in a fixed order, the seven status values always the same ones. The order was
+  checked with a validator (lightness, chroma, separation under simulated protanopia and deuteranopia,
+  contrast); the results and the grey of the folded class are recorded in `scripts/paper/figures/common.py`.
+  Four hues have less than 3:1 contrast against white, so no figure relies on colour alone.
+- Each legend names its script and ends with the disclosure the journal asks for in the legend: written with
+  the AI coding assistant Claude Code, model Claude Fable 5.2. The statement that the code was reviewed by a
+  person is the owner's (the accountability sentence of the AI Declaration). A test holds each legend to 350
+  words, the disclosure, an existing script and the order of first citation.
+
+### 2.45 The tables are held to the data cell by cell (agent)
+
+The handoff asked for tables written by scripts. The five tables are written in `manuscript.md`, because four
+of them hold prose that a script cannot write. The checker ties each number to a cited row, which does not say
+that it stands in the right cell. Tests now compare Table 1 (importers per domain; a source named for every
+importer of 10,000 or more claims), Table 2 (the definitions the site prints), Table 3 (rows and sizes of every
+file) and Table 4 (every column exists in the data dictionary and is called derived where it is) with the
+computed figures and the files they quote. In a trial with four cells misplaced the checker reported nothing
+and the four tests failed. Table 5 holds sentences and stays under the checker alone. Supplementary Table 1 is
+written by `release-figures.ts`.
+
+### 2.46 The link check: answers at a page for blocked clients, and what "resolved" shows (agent; a correction)
+
+Found while the log of the Figure 2 selection was read, and corrected in this build because the paper's own
+rule already said what such an answer is. The rule took every final status under 400 other than 202 for
+resolved; 202 was excepted because the hosts that send it serve an empty bot-challenge page. The Federal
+Register sends an automated client to `unblock.federalregister.gov`, a page titled "Request Access", with status
+200. That was on record from Build 3 for the reference check and the enrichment check, and the link check had
+counted 12 such answers as resolved: every request to federalregister.gov (11) and ecfr.gov (1) in the two
+samples, among them all 5 sources sampled for `drugsatfda_v1` in sample B, which carries 7.3 % of that sample's
+weight.
+
+- The rule is now in `scripts/paper/liveness-lib.ts`: an answer that ends at a site's page for blocked clients
+  is a refusal. A host enters the list only if its name is that of such a page and a committed record shows
+  what it served; never to change a share. One host is on it.
+- Both summaries were rebuilt from the stored answers, with no new request, and say so. Sample A: 681 of 997
+  resolved (was 686), 250 refused (245). Sample B: 243 of 300 resolved (250), 51 refused (44); weighted by
+  claims, 73.1 % resolved (82.6 %), because all five addresses of one large importer moved.
+- The summaries of the run of 2026-10-24 are a record of that run and were not rebuilt.
+- What the stored answers cannot show is said in the text and not corrected: the check does not read the page.
+  153 resolved answers ended at a publisher's redirect page, 6 at a host that a day later served the same client
+  a browser check with status 200. Technical Validation gives these counts, calls the resolved shares upper
+  limits, and Table 5 says "answered without an error".
+- Two things about the samples were also made exact in the text, with a figure row behind each. The unit is a
+  source row, not a distinct address: the 997 requests of sample A went to 972 addresses and the 300 of sample
+  B to 295 (URL-A-UNIT, URL-B-UNIT; the text had said "addresses"). And the weights of sample B are
+  concentrated: 18 importers have a source on a later history row, three carry 81.1 % of the weight, and one
+  of them 17.8 % on a single sampled source (URL-B-W). The weighting rule is the one of Build 3 and was not
+  changed; whether sample B should be reported with a weighted share at all is the owner's (2.50).
+This changes numbers of the paper, in the cautious direction. Undo: empty `BLOCK_PAGE_HOSTS`, run
+`url-liveness.ts --release --summary` with and without `--markers`, then `release-figures.ts`; the checker then
+names every number of the text to change back. The owner confirms or reverses it (`before-submission.md`).
+
+### 2.47 Rendering (agent)
+
+`scripts/paper/build-manuscript.sh` writes `manuscript.docx`, `manuscript.pdf` and `Supplement.pdf`.
+
+- Tools: pandoc for both formats and Tectonic for the PDF files. US Letter, margins of 25 mm, 11 pt, the
+  default Latin Modern fonts. The journal accepts a single PDF at first submission and wants Word or TeX at
+  revision; the layout is for reading, not the journal's.
+- The text pandoc is given is made by `render-lib.ts` from the Markdown: comments and status markers out,
+  author markers (`[ROBERT WRITES]`, `[PENDING]`, `[UNVERIFIED]`) in bold, the reference list in place, each
+  figure above its legend on a page of its own at the end, at the width it was drawn. A test checks that no
+  word is changed, added or lost on the way.
+- Citation style: the Nature style of the Citation Style Language project (the parent of its style for
+  *Scientific Data*), fetched once at a fixed commit and checked against a checksum. It is not committed: its licence is
+  CC BY-SA and it carries its authors' addresses.
+- References reach pandoc as CSL JSON made from `references.bib`, with each title as it stands. Read from the
+  `.bib` file directly, pandoc lowered the titles and the style printed no address for an entry of the kind
+  `@misc`: 27 web sources had none in the first render (corrections log 66). Every entry now states its kind,
+  and for the DOI entries the kind is the one its registry gives. A report is printed as a page, because the
+  style sets a report's title in italics and title case. An entry the check could not confirm carries
+  `[UNVERIFIED — Robert to check]` in the list itself.
+- Tables: column widths follow the longest cell; a table that needs more than nine tenths of the line goes on
+  landscape pages in a smaller size (Supplementary Table 1 only). Names in code may break after a separator.
+- The same sources give the same three files byte for byte: dates inside the files are the time of the
+  snapshot, and the PDF engine runs in a work folder of a fixed path. Checked by building twice.
+- No rendered file may carry a path of the machine or the name of its user. The first Word file did, in its
+  document properties, where pandoc writes the settings of a run; a filter now removes them, and the build
+  stops if a rendered file, a member of it or a compressed stream of it holds the home folder's path or the
+  user's name.
+- `docs/paper/rendered.json` records what each file was made from. The checker and the Zenodo script say when a
+  rendered file is older than its sources; no test fails on it, since the text changes more often than it is
+  rendered.
+- Pages were looked at as images made with macOS's own PDF library, because the tool that would convert them
+  (poppler) is not among those the owner allowed to be installed.
+
+### 2.48 `CITATION.cff` and the tag plan (agent)
+
+`CITATION.cff` at the repository root cites the repository as software (MIT) and gives the dataset at Zenodo as
+the preferred citation, with the facts of the reference `er_zenodo` (version 1.0.0, the concept DOI); a test
+holds the two together. It is valid against the schema of the Citation File Format 1.2.0, checked once with the
+schema fetched from the format's repository. It changes with `er_zenodo` when version 2.0.0 is published.
+`docs/paper/tag-plan.md`: the tag `v1.0-paper` is set at submission on the commit the submitted PDF was rendered
+from; what it keeps reachable; the order of steps that leaves nothing circular; the commands; and that the
+branch must not be deleted on GitHub before the tag is pushed. No tag was set.
+
+### 2.49 Tools installed (agent)
+
+With Homebrew: graphviz 16.1.0, pandoc 3.11, Tectonic 0.17.0. With pip, in a scratch environment outside the
+repository: matplotlib (duckdb, pandas and pyarrow were there). All are on the list the owner allowed. During
+the installation Homebrew ran its own periodic cleanup and removed cached downloads from its cache (two
+installer images, of Audacity 4.0.0 and Stats 3.0.17, 54 MB together, and a cache of a Ruby library). No
+installed program was removed. I did not ask for the cleanup and could not have prevented it short of setting
+`HOMEBREW_NO_INSTALL_CLEANUP`, which I should have set.
+
+### 2.50 Found and not acted on (agent)
+
+- The local `main` is two commits behind `origin/main` (PR #45 and #46). I did not move it.
+- `README_DATA.md` of the release prints a load statement in R that was never run (no R here; owner: no R in
+  the paper). It ships as it is; it can be taken out when the version DOI is written into the README.
+- One curated trajectory states the Apollo 11 landing and is labelled CONTESTED on a row of the public
+  community (`LATER.md` §6). It is not one of the examples of Figure 2.
+- `run-sql.sh` puts the read-only connection string on the command line of `psql` (`LATER.md` §6). Nothing was
+  printed or logged.
+- `references-check.ts check` does not compare an entry's kind with its registry (`LATER.md` §6).
+- The weighted share of sample B of the link check weights an importer by all its released claims, though the
+  sample is of sources on later history rows, which few importers have. One importer has 17.8 % of the weight
+  and one sampled source, so one answer moves the weighted share by that much. The text says so. Options for
+  the owner: leave it; report sample B unweighted only; or weight by the importer's sources of that kind.
+
 ## 3. Open items that are the owner's (carried)
 
-- Merge PR #46. Tell his advisor (sole authorship stands). Inspect the Zenodo v1.0.0 dump (the Zenodo step waits for it). Send the
-  Voteview email and the presubmission enquiry. Confirm the 2027 APC and whether Rutgers covers any of it.
+- PR #46 is merged (`origin/main` at `405caf5`). Tell his advisor (sole authorship stands). Inspect the Zenodo
+  v1.0.0 dump (the Zenodo step waits for it). Send the Voteview email and the presubmission enquiry. Confirm the
+  2027 APC and whether Rutgers covers any of it.
 - Settle the wording of the guideline rules and the examples, then label (`annotation/guidelines.md`).
-- Back up the export folder `~/er-export/release-2026-12-24`: it exists on one machine.
+- Back up both export folders, `~/er-export/release-2026-12-25` (the release) and `~/er-export/release-2026-12-24`
+  (the files the link check, the two checks of rows and the draw of the sample were made on): they exist on
+  one machine.
 - Vercel: check the dashboard on 2026-12-26 (a paused team does not resume by itself) and deploy `main` first.
-- From Build 3: decide what happens to `nuclear_tests_v1` before the Build 4 re-export (2.25); rule 13 of the
-  enrichment check (2.22); where the Supplementary Information goes (2.27); the nine references the check could
-  not confirm (2.26); whether an R statement is wanted (2.29); `/terms` section 5 and the Hugging Face card
-  (1c, item 6).
+- From Build 3, still open: the eight references the check could not confirm (2.26, 2.42); `/terms` section 5
+  and the Hugging Face card (1c, item 6). The rest was decided on 2026-12-24 (1d).
+- From Build 4 (`before-submission.md` has each with its detail):
+  - confirm or reverse the correction of the link check (2.46), and say whether a fresh run is wanted;
+  - confirm the three examples of Figure 2 or ask for another draw (2.44);
+  - read and verify the code written in this build, as the journal asks of AI-assisted code (2.44, 2.47);
+  - deploy the `/corrections` entry on the withdrawal before the Zenodo version is published (2.41);
+  - the tag is set at submission, on his word (`tag-plan.md`); do not delete the paper branch on GitHub
+    before it is pushed;
+  - the R statement in the README of the release, and the Apollo 11 trajectory labelled CONTESTED (2.50).

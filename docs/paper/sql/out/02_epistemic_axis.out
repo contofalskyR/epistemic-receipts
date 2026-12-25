@@ -1,5 +1,5 @@
 -- query: docs/paper/sql/02_epistemic_axis.sql
--- run:   2026-12-24T02:11:47Z · git 25ceee8 · role app_ro (read-only session)
+-- run:   2026-12-25T00:10:05Z · git bc5b206 · role app_ro (read-only session)
 
 == 2a. epistemicAxis, corpus (deleted = false)
  epistemicAxis | claims |   pct   | in_factstatus_enum 

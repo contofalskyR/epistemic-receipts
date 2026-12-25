@@ -1,5 +1,5 @@
 -- query: docs/paper/sql/04_curated.sql
--- run:   2026-12-24T02:14:10Z · git 25ceee8 · role app_ro (read-only session)
+-- run:   2026-12-25T00:12:29Z · git bc5b206 · role app_ro (read-only session)
 
 == 4a. curated trajectories (CURATED_WHERE)
  curated_live | trajectory_externalid_all_rows | trajectory_externalid_deleted 

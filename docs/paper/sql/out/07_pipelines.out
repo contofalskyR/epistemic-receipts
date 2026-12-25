@@ -1,13 +1,13 @@
 -- query: docs/paper/sql/07_pipelines.sql
--- run:   2026-12-24T02:14:54Z · git 25ceee8 · role app_ro (read-only session)
+-- run:   2026-12-25T00:13:12Z · git bc5b206 · role app_ro (read-only session)
 
 == 7a. distinct ingestedBy values per table
             t             | distinct_ingestedby 
 --------------------------+---------------------
  Source (deleted = false) |                 319
  Edge (deleted = false)   |                 179
- Claim (deleted = false)  |                 187
  Claim (all rows)         |                 187
+ Claim (deleted = false)  |                 187
 
 == 7b. per pipeline: claims, edges, linked sources, distinct hosts, top hosts
                 pipeline                 | claims | edges  | sources | distinct_hosts |                                   top_hosts                                    

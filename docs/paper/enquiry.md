@@ -19,15 +19,24 @@ Three parts involved large language models; I would like to confirm the disclosu
 3. For 603 records from bulk sources an LLM researched what became of the record, one script per record; 439
    carry later status entries it drafted.
 
-We propose to describe all three in Methods, naming models and versions, and to flag the affected rows in the data
-files. We will also report a human annotation study. Is this disclosure sufficient, or would you require more?
+I propose to describe all three in Methods, naming models and versions, and to flag the affected rows in the data
+files. I will also report a human annotation study. Is this disclosure sufficient, or would you require more?
 
 Yours sincerely,
 Robert Contofalsky, Rutgers University
 
 ---
 
-Word count of the body (salutation to signature): 180. Figures from `docs/paper/figures-for-paper.md`: ACC-8
-(1,690,472 released claims), TRJ-5 and TRJ-8 (5,697; 21), LLM-4 (1,148), TRJ-15 (603; 435 + 4 = 439 with a later row). Item 3 was added on 2026-12-24,
-after the release marked these records (`enrichedTrajectory`), and "each linked to its source document" became
-"97 % have one" (SRC-4: 1,643,953 of 1,690,472). Both are proposals, like the rest of the letter.
+Word count of the body (salutation to signature): 180. Figures from `docs/paper/figures-for-paper.md`, as of the
+release of 2026-12-25: ACC-8 (1,690,270 released claims), TRJ-5 and TRJ-8 (5,697; 21), LLM-4 (1,148), TRJ-15
+(603; 435 + 4 = 439 with a later row). Item 3 was added on 2026-12-24, after the release marked these records
+(`enrichedTrajectory`), and "each linked to its source document" became "97 % have one" (SRC-4: 1,643,751 of
+1,690,270). Both are proposals, like the rest of the letter. On 2026-12-25 the two sentences that began "We"
+were put in the first person singular, as the manuscript is: the paper has one author.
+
+Not in the letter, and the owner's to add if he wants the editors to know before they answer: 189 of the
+scripts of item 3 ran without web access, and of the 289 rows on their claims that name a source, 161 are marked
+in the release because a check of each row against the page it names did not find the row supported (CHK-1,
+CHK-5); and one importer of 202 claims, whose list a language model wrote into a script, is left out of the
+release because it failed a comparison with its own sources (ACC-11). Both are disclosed in Methods and
+Technical Validation.

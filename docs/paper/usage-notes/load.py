@@ -10,7 +10,7 @@ claims = pd.read_parquet("claims.parquet", columns=cols)
 print(len(claims), int(claims.trajectoryT2.sum()), int(claims.trajectoryT1.sum()))
 
 # The counted changes, with the claim they belong to. Rows with a placeholder
-# date are already left out of `trajectoryChange`.
+# date and rows flagged `unverifiedEnrichment` are not in `trajectoryChange`.
 history = pd.read_parquet("status_history.parquet")
 changes = history[history.trajectoryChange.notna()].merge(
     claims, left_on="claimId", right_on="id", suffixes=("_row", ""))

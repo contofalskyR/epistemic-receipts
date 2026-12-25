@@ -6,13 +6,25 @@
 % page was read. `npx tsx scripts/paper/references-check.ts check` asks again and writes references-check.csv.
 % An entry the check cannot confirm carries a note that opens "[UNVERIFIED — Robert to check]" and says why; what
 % such an entry says is a draft from the release's own table of sources, not something that was read.
+%
+% The kind of an entry says how the reference list prints it (scripts/paper/references-lib.ts, cslItems):
+%   @article        a paper in a journal                  Authors. Title. Journal volume, pages (year).
+%   @inproceedings  a paper in conference proceedings     Authors. Title. in Proceedings pages (Publisher, year). doi:…
+%   @unpublished    a preprint                            Authors. Title. Preprint at https://doi.org/… (year).
+%   @dataset        a dataset in a repository             Authors. Title. Repository https://doi.org/… (year).
+%   @report         a report with a DOI                   Authors. Title. https://doi.org/… (year).
+%   @online         a page, cited by its address          Authors. Title. Address (year).
+% For an entry with a DOI the kind is the one its registry gives the work ("Preprint", "Dataset", "report",
+% "journal-article", "proceedings-article"), as `references-check.ts lookup` prints it; for the dataset itself it is
+% the resource type of the committed copy of its Zenodo record. No entry is of the kind @misc: the list has no
+% rule for printing one.
 
 % ── The dataset ───────────────────────────────────────────────────────────────────────────────────────────────
 % Compared with docs/paper/zenodo/record-23049992-2026-10-24.json; Zenodo itself was not asked. The DOI is the
 % concept DOI, which resolves to the latest version. Title, version and year are those of version 1.0.0: bring
 % them up to date when the version that holds the files of this paper is published (before-submission.md).
 
-@misc{er_zenodo,
+@dataset{er_zenodo,
   title = {Epistemic Receipts: a cross-referenced claim graph from 50+ primary sources},
   author = {Contofalsky, Robert},
   year = {2026},
@@ -24,7 +36,7 @@
 
 % ── Sources of the data: a paper or a dataset record with a DOI ────────────────────────────────────────────────
 
-@misc{src_openalex,
+@unpublished{src_openalex,
   title = {OpenAlex: A fully-open index of scholarly works, authors, venues, institutions, and concepts},
   author = {Priem, Jason and Piwowar, Heather and Orr, Richard},
   year = {2022},
@@ -72,7 +84,7 @@
   url = {https://doi.org/10.1162/qss_a_00022}
 }
 
-@misc{src_vdem,
+@dataset{src_vdem,
   title = {V-Dem Dataset v16},
   author = {Coppedge, Michael and Gerring, John and Knutsen, Carl Henrik and Lindberg, Staffan I. and Teorell, Jan and Altman, David and Angiolillo, Fabio and Bernhard, Michael and Cornell, Agnes and Fish, M. Steven and Fox, Linnea and Gastaldi, Lisa and Gjerløw, Haakon and Glynn, Adam and {Good God}, Ana and Hicken, Allen and Kinzelbach, Katrin and Krusell, Joshua and Marquardt, Kyle L. and McMann, Kelly and Mechkova, Valeriya and Medzihorsky, Juraj and Neundorf, Anja and Paxton, Pamela and Pemstein, Daniel and Pernes, Josefine and von Römer, Johannes and Seim, Brigitte and Sigman, Rachel and Skaaning, Svend-Erik and Staton, Jeffrey and Sundström, Aksel and Tannenberg, Marcus and Tzelgov, Eitan and Wang, Yi-ting and Wig, Tore and Wilson, Steven and Ziblatt, Daniel},
   year = {2026},
@@ -123,7 +135,7 @@
 
 % ── Sources of the data: cited by address, confirmed on the page ──────────────────────────────────────────────
 
-@misc{src_voteview,
+@online{src_voteview,
   title = {Voteview: Congressional Roll-Call Votes Database},
   author = {Lewis, Jeffrey B. and Poole, Keith and Rosenthal, Howard and Boche, Adam and Rudkin, Aaron and Sonnet, Luke},
   year = {2026},
@@ -131,14 +143,14 @@
   urldate = {2026-12-24}
 }
 
-@misc{src_nara_catalog,
+@online{src_nara_catalog,
   title = {National Archives Catalog},
   year = {2026},
   url = {https://catalog.archives.gov},
   urldate = {2026-12-24}
 }
 
-@misc{src_drugsatfda,
+@online{src_drugsatfda,
   title = {Drugs@FDA: FDA-Approved Drugs},
   author = {{U.S. Food and Drug Administration}},
   year = {2026},
@@ -146,7 +158,7 @@
   urldate = {2026-12-24}
 }
 
-@misc{src_jacar,
+@online{src_jacar,
   title = {Japan Center for Asian Historical Records},
   author = {{National Archives of Japan}},
   year = {2026},
@@ -154,7 +166,7 @@
   urldate = {2026-12-24}
 }
 
-@misc{src_infoleg,
+@online{src_infoleg,
   title = {Infoleg: Información Legislativa y Documental},
   author = {{Ministerio de Justicia de la Nación}},
   year = {2026},
@@ -162,21 +174,29 @@
   urldate = {2026-12-24}
 }
 
-@misc{src_czech_parliament,
+@online{src_njt_hungary,
+  title = {Nemzeti Jogszabálytár},
+  author = {{MKIFK Magyar Közlönykiadó és Igazságügyi Fordítóközpont Zrt.}},
+  year = {2026},
+  url = {https://njt.jog.gov.hu},
+  urldate = {2026-12-24}
+}
+
+@online{src_czech_parliament,
   title = {Parlament České republiky, Poslanecká sněmovna},
   year = {2026},
   url = {https://www.psp.cz/sqw/hp.sqw},
   urldate = {2026-12-24}
 }
 
-@misc{src_ofac_sdn,
-  title = {OFAC -- Sanctions List Site},
+@online{src_ofac_sdn,
+  title = {OFAC - Sanctions List Site},
   year = {2026},
   url = {https://sanctionslist.ofac.treas.gov},
   urldate = {2026-12-24}
 }
 
-@misc{src_ofac_recent_actions,
+@online{src_ofac_recent_actions,
   title = {Recent Actions},
   author = {{Office of Foreign Assets Control}},
   year = {2026},
@@ -184,7 +204,7 @@
   urldate = {2026-12-24}
 }
 
-@misc{src_congress_gov,
+@online{src_congress_gov,
   title = {Congress.gov API},
   author = {{Library of Congress}},
   year = {2026},
@@ -192,7 +212,7 @@
   urldate = {2026-12-24}
 }
 
-@misc{src_normattiva,
+@online{src_normattiva,
   title = {Normattiva: Il portale della legge vigente},
   author = {{Presidenza del Consiglio dei Ministri}},
   year = {2026},
@@ -200,7 +220,7 @@
   urldate = {2026-12-24}
 }
 
-@misc{src_bcn_chile,
+@online{src_bcn_chile,
   title = {Ley Chile},
   author = {{Biblioteca del Congreso Nacional}},
   year = {2026},
@@ -208,28 +228,28 @@
   urldate = {2026-12-24}
 }
 
-@misc{src_legislation_gov_uk,
+@online{src_legislation_gov_uk,
   title = {Legislation.gov.uk},
   year = {2026},
   url = {https://www.legislation.gov.uk},
   urldate = {2026-12-24}
 }
 
-@misc{src_nih_reporter,
+@online{src_nih_reporter,
   title = {RePORTER},
   year = {2026},
   url = {https://reporter.nih.gov},
   urldate = {2026-12-24}
 }
 
-@misc{src_legilux,
+@online{src_legilux,
   title = {Legilux},
   year = {2026},
   url = {https://legilux.public.lu},
   urldate = {2026-12-24}
 }
 
-@misc{src_mesh,
+@online{src_mesh,
   title = {Medical Subject Headings},
   author = {{National Library of Medicine}},
   year = {2026},
@@ -239,15 +259,7 @@
 
 % ── Sources of the data: the page could not be read by the check ─────────────────────────────────────────────
 
-@misc{src_hungary_assembly,
-  title = {Országgyűlés (Hungarian National Assembly)},
-  year = {2026},
-  url = {https://www.parlament.hu},
-  urldate = {2026-12-24},
-  note = {[UNVERIFIED — Robert to check] The address answered the check with a CAPTCHA page. The address the release names for this source, https://mkogy.hu, does not resolve.}
-}
-
-@misc{src_worldbank,
+@online{src_worldbank,
   title = {World Bank Open Data},
   author = {{World Bank}},
   year = {2026},
@@ -256,7 +268,7 @@
   note = {[UNVERIFIED — Robert to check] The address answered 403 to the check.}
 }
 
-@misc{src_romania_legislatie,
+@online{src_romania_legislatie,
   title = {Portal Legislativ},
   author = {{Ministerul Justiției}},
   year = {2026},
@@ -265,7 +277,7 @@
   note = {[UNVERIFIED — Robert to check] The address answered 520 to the check, twice.}
 }
 
-@misc{src_planalto,
+@online{src_planalto,
   title = {Portal da Legislação},
   author = {{Presidência da República}},
   year = {2026},
@@ -274,7 +286,7 @@
   note = {[UNVERIFIED — Robert to check] The connection was reset, twice.}
 }
 
-@misc{src_pravo_gov_ru,
+@online{src_pravo_gov_ru,
   title = {Official Internet Portal of Legal Information},
   year = {2026},
   url = {http://pravo.gov.ru},
@@ -282,7 +294,7 @@
   note = {[UNVERIFIED — Robert to check] The address did not answer within the time limit, twice.}
 }
 
-@misc{src_officialgazette_ph,
+@online{src_officialgazette_ph,
   title = {Official Gazette of the Republic of the Philippines},
   year = {2026},
   url = {https://www.officialgazette.gov.ph},
@@ -290,7 +302,7 @@
   note = {[UNVERIFIED — Robert to check] The address answered 403 to the check.}
 }
 
-@misc{src_europeana,
+@online{src_europeana,
   title = {Europeana},
   author = {{Europeana Foundation}},
   year = {2026},
@@ -299,7 +311,7 @@
   note = {[UNVERIFIED — Robert to check] The address answered 403 to the check.}
 }
 
-@misc{src_federal_register,
+@online{src_federal_register,
   title = {Federal Register},
   author = {{Office of the Federal Register}},
   year = {2026},
@@ -308,7 +320,7 @@
   note = {[UNVERIFIED — Robert to check] The site sent the check to a page that asks for a CAPTCHA and says that programmatic access to its pages is limited.}
 }
 
-@misc{src_constitution_annotated,
+@online{src_constitution_annotated,
   title = {Constitution Annotated: Analysis and Interpretation of the U.S. Constitution},
   author = {{Congressional Research Service}},
   year = {2026},
@@ -319,7 +331,7 @@
 
 % ── Related resources ─────────────────────────────────────────────────────────────────────────────────────────
 
-@misc{crossref2023retractionwatch,
+@report{crossref2023retractionwatch,
   title = {Crossref acquires Retraction Watch data and opens it for the scientific community},
   author = {{Crossref} and Hendricks, Ginny and {Center for Scientific Integrity} and Lammey, Rachael},
   year = {2023},
@@ -351,7 +363,7 @@
   url = {https://doi.org/10.18653/v1/2020.emnlp-main.609}
 }
 
-@misc{diggelmann2020climatefever,
+@unpublished{diggelmann2020climatefever,
   title = {CLIMATE-FEVER: A Dataset for Verification of Real-World Climate Claims},
   author = {Diggelmann, Thomas and Boyd-Graber, Jordan and Bulian, Jannis and Ciaramita, Massimiliano and Leippold, Markus},
   year = {2020},
@@ -382,7 +394,7 @@
   url = {https://doi.org/10.18653/v1/d19-1475}
 }
 
-@misc{gangopadhyay2023claimskg,
+@dataset{gangopadhyay2023claimskg,
   title = {ClaimsKG - A Knowledge Graph of Fact-Checked Claims (January, 2023)},
   author = {Gangopadhyay, Susmita and Schellhammer, Sebastian and Boland, Katarina and Schüller, Sascha and Todorov, Konstantin and Tchechmedjiev, Andon and Zapilko, Benjamin and Fafalios, Pavlos and Jabeen, Hajira and Dietze, Stefan},
   year = {2023},
@@ -403,7 +415,7 @@
   url = {https://doi.org/10.1162/tacl_a_00459}
 }
 
-@misc{chen2021timeqa,
+@unpublished{chen2021timeqa,
   title = {A Dataset for Answering Time-Sensitive Questions},
   author = {Chen, Wenhu and Wang, Xinyi and Wang, William Yang},
   year = {2021},
@@ -412,7 +424,7 @@
   url = {https://doi.org/10.48550/arxiv.2108.06314}
 }
 
-@misc{wikidata_ranking,
+@online{wikidata_ranking,
   title = {Help:Ranking},
   author = {{Wikidata}},
   year = {2026},
@@ -420,7 +432,7 @@
   urldate = {2026-12-24}
 }
 
-@misc{vanderbilt_citators,
+@online{vanderbilt_citators,
   title = {First Year Legal Research: Research Methods},
   author = {{Alyne Queener Massey Law Library}},
   year = {2026},
@@ -452,7 +464,7 @@
   url = {https://doi.org/10.25080/majora-92bf1922-00a}
 }
 
-@misc{apache_parquet,
+@online{apache_parquet,
   title = {Apache Parquet},
   author = {{Apache Software Foundation}},
   year = {2026},

@@ -1,0 +1,109 @@
+{
+  "note": "Written by scripts/paper/build-manuscript.sh: what each rendered file was made from. scripts/paper/manuscript-check.ts and scripts/paper/zenodo-version.ts read it to say whether a rendered file is stale.",
+  "tools": "pandoc 3.11 · tectonic 0.17.0 · nature.csl at e0aa3018",
+  "style": {
+    "file": "nature-e0aa3018.csl",
+    "sha256": "15b1272a3c360168e0b51ab9257534b08ced67190ed57be7a1c32cea8fc87be8"
+  },
+  "code": [
+    {
+      "file": "scripts/paper/build-manuscript.sh",
+      "sha256": "5924bbf9833a1ac06be22da6f3b0552c04f4aba6d01df538f324529b87a337ff"
+    },
+    {
+      "file": "scripts/paper/render-lib.ts",
+      "sha256": "d0f974bf6ffbf00401dba3a503c3c1ad23f57bea3c06cf845617b53b8a0ec12e"
+    },
+    {
+      "file": "scripts/paper/render-prep.ts",
+      "sha256": "c494b469b0998cc9b019469f20cc9f84f207fd6d246f43f5c29638975b64b18c"
+    },
+    {
+      "file": "scripts/paper/render-filter.lua",
+      "sha256": "fbe30a4ba806bf6cb1a63ea9507c9b5f6473434abb17c521a11494079c5bb56b"
+    },
+    {
+      "file": "scripts/paper/render-header.tex",
+      "sha256": "f4a96bb4f33ee94b7abc4747cd705e19e9d8ac4810cee16779f0e87fff0def0e"
+    }
+  ],
+  "rendered": [
+    {
+      "file": "docs/paper/manuscript.docx",
+      "sha256": "d41b1632d5a1c42330fd6c676b7d282ad27b5117e9bc36a3e5750d8a29ea7bff",
+      "bytes": 1528514,
+      "from": [
+        {
+          "file": "docs/paper/manuscript.md",
+          "sha256": "b094c929f4fe98ec2d7b080debade09ab8f5e6721f3b3d50967110b0de93e6ed"
+        },
+        {
+          "file": "docs/paper/references.bib",
+          "sha256": "5174b8a84ac852de27a69b2743c51393908ee05a531782d34d74242fb0cd894c"
+        },
+        {
+          "file": "docs/paper/figures/fig1-structure.png",
+          "sha256": "ea4415fc2080e7633843d94a2c3f81ebf29a41870918a05ab193d1f1c76d81a6"
+        },
+        {
+          "file": "docs/paper/figures/fig2-examples.png",
+          "sha256": "3feee2d507c7078c29ff33580daeb39c93be47613564066151376a947931ebff"
+        },
+        {
+          "file": "docs/paper/figures/fig3-axis.png",
+          "sha256": "1206072f5a661376a16782bcd0229451f3034c645fe53e0f671cafe4c043acec"
+        },
+        {
+          "file": "docs/paper/figures/fig4-coverage.png",
+          "sha256": "799b24f7c1f692705404aac94c6d37857c7a2f7631cbfdc30f5f17e32f63dd40"
+        }
+      ]
+    },
+    {
+      "file": "docs/paper/manuscript.pdf",
+      "sha256": "32c96f827fe574d98a1102a5eeea86e45276c7f7a256a304a8be40dba452338b",
+      "bytes": 1814431,
+      "from": [
+        {
+          "file": "docs/paper/manuscript.md",
+          "sha256": "b094c929f4fe98ec2d7b080debade09ab8f5e6721f3b3d50967110b0de93e6ed"
+        },
+        {
+          "file": "docs/paper/references.bib",
+          "sha256": "5174b8a84ac852de27a69b2743c51393908ee05a531782d34d74242fb0cd894c"
+        },
+        {
+          "file": "docs/paper/figures/fig1-structure.png",
+          "sha256": "ea4415fc2080e7633843d94a2c3f81ebf29a41870918a05ab193d1f1c76d81a6"
+        },
+        {
+          "file": "docs/paper/figures/fig2-examples.png",
+          "sha256": "3feee2d507c7078c29ff33580daeb39c93be47613564066151376a947931ebff"
+        },
+        {
+          "file": "docs/paper/figures/fig3-axis.png",
+          "sha256": "1206072f5a661376a16782bcd0229451f3034c645fe53e0f671cafe4c043acec"
+        },
+        {
+          "file": "docs/paper/figures/fig4-coverage.png",
+          "sha256": "799b24f7c1f692705404aac94c6d37857c7a2f7631cbfdc30f5f17e32f63dd40"
+        }
+      ]
+    },
+    {
+      "file": "docs/paper/Supplement.pdf",
+      "sha256": "c81cfcb5f4b6d7d6f76f654a8e668b0f64b7632ebb8aea590162dd8ac8523d21",
+      "bytes": 139475,
+      "from": [
+        {
+          "file": "docs/paper/supplement.md",
+          "sha256": "c18aa03f2782eea73c49b59c531cdbc21f9d69360ffc21f956a1ed7f59e40ecc"
+        },
+        {
+          "file": "docs/paper/references.bib",
+          "sha256": "5174b8a84ac852de27a69b2743c51393908ee05a531782d34d74242fb0cd894c"
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 -- script: scripts/paper/verification-status.ts
--- run:    2026-12-24T02:27:03.122Z · git 25ceee8 · role app_ro
+-- run:    2026-12-25T00:22:22.969Z · git bc5b206 · role app_ro
 
 pipeline	writer_literals	db_values	human_reviewed	auto_approved	claims
 african_court_v1	VERIFIED	VERIFIED 300	0	300	300

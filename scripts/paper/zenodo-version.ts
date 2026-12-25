@@ -6,15 +6,17 @@
  *       Dry run, NO network: prints the metadata diff (current record, saved in
  *       docs/paper/zenodo/record-23049992-2026-10-24.json, vs
  *       docs/paper/zenodo/proposed-metadata.json + description.html filled from the
- *       export's MANIFEST.json) and the exact file list with sizes.
+ *       export's MANIFEST.json) and the exact file list with sizes. The list ends with the
+ *       supplement to the paper, docs/paper/Supplement.pdf: a document of the record that is not
+ *       a file of the export (scripts/paper/build-manuscript.sh renders it from supplement.md).
  *
  *   ZENODO_TOKEN=… npx tsx scripts/paper/zenodo-version.ts --export <dir> --execute
  *       Creates the new-version DRAFT (POST actions/newversion on 23049992), writes the
  *       version number and the DOI Zenodo reserves for the draft into the citation line
  *       of the export's README_DATA.md (and its size and checksum, plus a "zenodo" block,
  *       into MANIFEST.json), deletes the files the draft inherits from v1.0.0 (the
- *       database dump), uploads every export file through the bucket API, and writes the
- *       metadata. It does NOT publish: review the draft on zenodo.org, then rerun with
+ *       database dump), uploads every export file and the supplement through the bucket API,
+ *       and writes the metadata. It stops before any request if the supplement is not rendered. It does NOT publish: review the draft on zenodo.org, then rerun with
  *       --publish (POST actions/publish; permanent). Only after the owner's yes.
  *       Add --draft <id> to continue in a draft that already exists (no second
  *       newversion call): its files are replaced and the citation refilled.
@@ -33,7 +35,8 @@
 import { config as loadEnv } from "dotenv";
 import * as fs from "fs";
 import * as path from "path";
-import { README, citationLine, fillCitation, reservedDoi } from "./zenodo-citation";
+import { renderedState } from "./render-lib";
+import { README, citationLine, documentOf, fillCitation, reservedDoi } from "./zenodo-citation";
 
 loadEnv({ path: ".env.local", quiet: true });
 
@@ -47,6 +50,9 @@ const RECORD_ID = "23049992"; // latest published version (v1.0.0) of concept 23
 const API = "https://zenodo.org/api";
 const CURRENT = "docs/paper/zenodo/record-23049992-2026-10-24.json";
 const PROPOSED = "docs/paper/zenodo/proposed-metadata.json";
+// The supplement to the Data Descriptor (owner's decision of 2026-12-24: a document of the Zenodo record, cited from
+// Methods). Rendered from docs/paper/supplement.md by scripts/paper/build-manuscript.sh, after the export.
+const SUPPLEMENT = "docs/paper/Supplement.pdf";
 
 type Manifest = { files: { path: string; bytes: number; sha256: string; rows: number; table: string; format: string }[]; sample: number | null };
 
@@ -131,13 +137,24 @@ async function main() {
     const m = manifest.files.find((f) => f.path === p);
     console.log(`- ${p.padEnd(34)} ${(bytes / 1e6).toFixed(1).padStart(10)} MB${m?.rows ? `  ${m.rows.toLocaleString("en-US")} rows` : ""}${m ? `  sha256:${m.sha256.slice(0, 16)}…` : ""}`);
   }
-  console.log(`\n${uploads.length} files, ${(total / 1e9).toFixed(2)} GB (Zenodo limit: 100 files, 50 GB).`);
+  const supplement = fs.existsSync(SUPPLEMENT) ? documentOf(SUPPLEMENT, "the supplement to the Data Descriptor: Supplementary Notes and Supplementary Tables") : null;
+  // A record is permanent: the supplement that goes into it has to be the rendering of the text as it stands.
+  const state = renderedState();
+  const staleSupplement = state.stale.includes(SUPPLEMENT) ? state.lines.find((l) => l.startsWith(`${SUPPLEMENT}:`)) ?? `${SUPPLEMENT}: stale` : null;
+  if (supplement) {
+    total += supplement.bytes;
+    console.log(`- ${supplement.name.padEnd(34)} ${(supplement.bytes / 1e6).toFixed(1).padStart(10)} MB  sha256:${supplement.sha256.slice(0, 16)}…  (from ${SUPPLEMENT}; a document of the record, not a file of the export)`);
+  } else console.log(`- ${path.basename(SUPPLEMENT).padEnd(34)} MISSING: render it with scripts/paper/build-manuscript.sh before --execute`);
+  if (supplement && staleSupplement) console.log(`  **WARNING: ${staleSupplement}**`);
+  console.log(`\n${uploads.length + (supplement ? 1 : 0)} files, ${(total / 1e9).toFixed(2)} GB (Zenodo limit: 100 files, 50 GB).`);
   console.log(`\n## Citation line in ${README}`);
   console.log(`\n- now:       ${citationLine(fs.readFileSync(path.join(dir, README), "utf8"))}`);
   console.log(`- on upload: (version ${proposed.version}). Zenodo. https://doi.org/10.5281/zenodo.<id Zenodo gives the draft>`);
   console.log(`\n${README} and MANIFEST.json are rewritten with that line before upload, so their size and checksum above change.`);
   if (!EXECUTE) { console.log(`\nDry run only: nothing was sent to Zenodo and no file was changed.`); return; }
   if (manifest.sample) throw new Error("refusing to upload a sample export");
+  if (!supplement) throw new Error(`${SUPPLEMENT} is missing: render it with scripts/paper/build-manuscript.sh. Nothing was sent to Zenodo.`);
+  if (staleSupplement) throw new Error(`${staleSupplement}. Nothing was sent to Zenodo.`);
 
   // Execute: draft only, never publish here.
   let draftUrl: string;
@@ -159,7 +176,7 @@ async function main() {
   } catch (e) {
     throw new Error(`${(e as Error).message}. No file was changed or uploaded; the draft is at ${draft.links.html} (continue with --execute --draft ${draft.id} once resolved, or discard it there).`);
   }
-  fillCitation(dir, proposed.version, doi, current.conceptdoi, draft.links.html);
+  fillCitation(dir, proposed.version, doi, current.conceptdoi, draft.links.html, [supplement]);
   console.log(`  ${README}: (version ${proposed.version}). Zenodo. https://doi.org/${doi}`);
   for (const f of (await zenodo("GET", `${draftUrl}/files`)) as { id: string; filename: string }[]) {
     await zenodo("DELETE", `${draftUrl}/files/${f.id}`);
@@ -170,6 +187,8 @@ async function main() {
     await zenodo("PUT", `${draft.links.bucket}/${encodeURIComponent(p)}`, undefined, fs.createReadStream(file), fs.statSync(file).size);
     console.log(`  uploaded ${p}`);
   }
+  await zenodo("PUT", `${draft.links.bucket}/${encodeURIComponent(supplement.name)}`, undefined, fs.createReadStream(SUPPLEMENT), supplement.bytes);
+  console.log(`  uploaded ${supplement.name}`);
   await zenodo("PUT", draftUrl, { metadata: proposed });
   console.log(`\nDraft ready, NOT published: ${draft.links.html}\nPublish after review: npx tsx scripts/paper/zenodo-version.ts --publish --draft ${draft.id}`);
 }

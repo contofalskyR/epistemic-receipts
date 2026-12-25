@@ -54,13 +54,16 @@ export async function drawSample(dir: string, o: DrawOptions): Promise<Draw> {
   const one = async (sql: string) => Number((await all(sql))[0][0]);
 
   if (!(await all(`DESCRIBE claims`)).some((r) => String(r[0]) === "enrichedTrajectory")) throw new Error(`${dir}: claims.parquet has no enrichedTrajectory column (an export from before 2026-12-24); export again`);
+  // Exports from 2026-12-25 on flag the enrichment rows that their source did not bear out; an older one has no such column.
+  const hasFlag = (await all(`DESCRIBE status_history`)).some((r) => String(r[0]) === "unverifiedEnrichment");
+  const FLAGGED = hasFlag ? `id IN (SELECT claimId FROM status_history WHERE unverifiedEnrichment)` : `false`;
   await c.run(`CREATE TEMP TABLE example(id VARCHAR)`);
   for (let i = 0; i < o.excludeIds.length; i += 500) await c.run(`INSERT INTO example VALUES ${o.excludeIds.slice(i, i + 500).map((id) => `(${lit(id)})`).join(", ")}`);
   const PERSON = `(reviewedBy IS NOT NULL AND NOT suffix(reviewedBy, '_auto'))`;
   const pad = (expr: string, n: number) => `lpad(CAST(${expr} AS VARCHAR), ${n}, '0')`;
   await c.run(`
     CREATE TEMP TABLE frame AS
-    SELECT id, text, epistemicAxis AS axis, domain, ingestedBy AS pipeline, enrichedTrajectory AS enriched,
+    SELECT id, text, epistemicAxis AS axis, domain, ingestedBy AS pipeline, enrichedTrajectory AS enriched, ${FLAGGED} AS unverified,
            CASE WHEN curatedTrajectory THEN 'curated' ELSE 'bulk' END AS frame,
            CASE WHEN curatedTrajectory THEN ingestedBy ELSE domain END AS grp,
            CASE WHEN claimEmergedAt IS NULL OR claimEmergedPlaceholder THEN ''
@@ -109,10 +112,10 @@ export async function drawSample(dir: string, o: DrawOptions): Promise<Draw> {
 
   // Number the items in the nested order. It ranks the claims of a stratum as the draw did (md5 of id | seed), which
   // the check below holds it to: item numbers within a stratum must rise with the draw's own rank.
-  const picked = (await all(`SELECT id, claimDate, text, pipeline, frame, stratum, stratumSize, stratumSample, axis, domain, enriched, stratumEnriched, rn FROM picked ORDER BY stratum, rn`))
-    .map(([id, claimDate, text, pipeline, frame, stratum, stratumSize, stratumSample, axis, domain, enriched, stratumEnriched, rn]) => ({
+  const picked = (await all(`SELECT id, claimDate, text, pipeline, frame, stratum, stratumSize, stratumSample, axis, domain, enriched, stratumEnriched, rn, unverified FROM picked ORDER BY stratum, rn`))
+    .map(([id, claimDate, text, pipeline, frame, stratum, stratumSize, stratumSample, axis, domain, enriched, stratumEnriched, rn, unverified]) => ({
       claimId: String(id), claimDate: String(claimDate ?? ""), text: String(text ?? ""), pipeline: String(pipeline), frame: String(frame), stratum: String(stratum),
-      stratumSize: Number(stratumSize), stratumSample: Number(stratumSample), axis: String(axis), domain: String(domain), enriched: enriched === true, stratumEnriched: Number(stratumEnriched), rn: Number(rn),
+      stratumSize: Number(stratumSize), stratumSample: Number(stratumSample), axis: String(axis), domain: String(domain), enriched: enriched === true, stratumEnriched: Number(stratumEnriched), rn: Number(rn), unverified: unverified === true,
     }));
   const ordered = nestedOrder(picked, o.seed);
   const seen = new Map<string, number>();
@@ -125,7 +128,7 @@ export async function drawSample(dir: string, o: DrawOptions): Promise<Draw> {
   ordered.forEach((r, i) => {
     const item = i + 1, mine = urls.get(r.claimId) ?? [];
     sample.push({ item, claimId: r.claimId, claimDate: r.claimDate, text: r.text.replace(/\s+/g, " ").trim(), sources: mine.slice(0, o.maxSources), sourcesTotal: mine.length, pipeline: r.pipeline });
-    key.push({ item, claimId: r.claimId, frame: r.frame, stratum: r.stratum, stratumSize: r.stratumSize, stratumSample: r.stratumSample, modelLabel: r.axis, pipeline: r.pipeline, domain: r.domain, sourcesTotal: mine.length, enriched: r.enriched, stratumEnriched: r.stratumEnriched });
+    key.push({ item, claimId: r.claimId, frame: r.frame, stratum: r.stratum, stratumSize: r.stratumSize, stratumSample: r.stratumSample, modelLabel: r.axis, pipeline: r.pipeline, domain: r.domain, sourcesTotal: mine.length, enriched: r.enriched, stratumEnriched: r.stratumEnriched, ...(r.unverified ? { unverified: true } : {}) });
   });
   const inFrame = cells.reduce((s, x) => s + x.size, 0);
   return { sample, key, plan, rare: got.groups, frame: { claims, labelled, inFrame, curated: cells.filter((x) => x.frame === "curated").reduce((s, x) => s + x.size, 0), bulk: cells.filter((x) => x.frame === "bulk").reduce((s, x) => s + x.size, 0), enriched: cells.reduce((s, x) => s + x.enriched, 0) }, excluded };

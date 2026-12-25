@@ -1,5 +1,5 @@
 -- query: docs/paper/sql/09_transition_sourcing.sql
--- run:   2026-12-24T02:15:46Z · git 25ceee8 · role app_ro (read-only session)
+-- run:   2026-12-25T00:14:07Z · git bc5b206 · role app_ro (read-only session)
 
 == 9a. candidates by status and reviewer
      status      |              reviewed_by              | rows | promoted | url_in_search_results | confidence_ge_0_5 

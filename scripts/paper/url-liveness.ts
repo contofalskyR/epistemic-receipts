@@ -9,10 +9,18 @@
  *   npx tsx scripts/paper/url-liveness.ts --export ~/er-export/<date> --markers --n 300  # transition marker sources
  *   npx tsx scripts/paper/url-liveness.ts --export ~/er-export/<date> --plan             # print the sample, request nothing
  *   npx tsx scripts/paper/url-liveness.ts --release --summary [--markers]                # rebuild a summary from its CSV
+ *     For the release, the rebuild leaves out the URLs of an importer that the release has left out since the run
+ *     (docs/paper/release-exclusions.csv). The results file keeps every row that was checked; the summary says how
+ *     many are not in its tables. No request is made.
  * Output: docs/paper/url-liveness/results-release[-markers].csv + summary-release[-markers].md
  * (--out-dir <dir> writes elsewhere).
  *
- * The corpus (the 2026-10-24 run, before the release rule; kept as the record of that run):
+ * How an answer is sorted into resolve, bot-refused, gone or unreachable is in scripts/paper/liveness-lib.ts.
+ * The page that answers is not read. An answer that ends at a site's page for blocked clients has counted as
+ * bot-refused since 2026-12-25; the two summaries of the release were rebuilt with that rule, and say so.
+ *
+ * The corpus (the 2026-10-24 run, before the release rule; kept as the record of that run, and so are its two
+ * summaries, which were written with the rule of that day and have not been rebuilt):
  * reads the DB through app_ro (read-only session).
  *   npx tsx scripts/paper/url-liveness.ts                 # sample 1,000, seed "er-paper-2026-10"
  *   npx tsx scripts/paper/url-liveness.ts --n 1000 --seed er-paper-2026-10
@@ -47,6 +55,8 @@ import { execSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import { Pool } from "pg";
+import { BUCKETS, CATEGORY_NOTE, atBlockPage, bucket, type Bucket } from "./liveness-lib";
+import { readExclusions } from "./release-inputs";
 
 loadEnv({ path: ".env.local", quiet: true });
 
@@ -266,25 +276,8 @@ function parseCsv(text: string): Result[] {
   });
 }
 
-// Four categories for the paper (owner, 2026-10-24); refusals are never "dead".
-//   resolve      final status 2xx/3xx, except 202
-//   bot-refused  403, 429, 405 (the server refuses this automated client), other 4xx except 404/410,
-//                and 202: the hosts that answer 202 here (courtlistener.com, legislation.govt.nz,
-//                eur-lex.europa.eu, digitallibrary.un.org …) serve an empty bot-challenge page with
-//                that status, not the document (checked by hand with curl, 2026-10-24). PubMed is
-//                not one of them: it answered 203, which counts as resolve. The summary lists the
-//                hosts behind each status from the run's own results.
-//   gone         404, 410
-//   unreachable  timeout, network or TLS error, 5xx
-type Bucket = "resolve" | "bot-refused" | "gone" | "unreachable";
-function bucket(r: Result): Bucket {
-  if (r.status === null || r.status >= 500) return "unreachable";
-  if (r.status === 202) return "bot-refused";
-  if (r.status < 400) return "resolve";
-  if (r.status === 404 || r.status === 410) return "gone";
-  return "bot-refused";
-}
-const BUCKETS: Bucket[] = ["resolve", "bot-refused", "gone", "unreachable"];
+// Four categories for the paper (owner, 2026-10-24); refusals are never "dead". The rule is in liveness-lib.ts.
+// The summary lists the hosts behind each outcome from the run's own results.
 
 function summarise(results: Result[], meta: string) {
   const pct = (n: number, d: number) => (d ? ((100 * n) / d).toFixed(1) : "—");
@@ -304,7 +297,7 @@ function summarise(results: Result[], meta: string) {
     "",
     meta,
     "",
-    "Statuses are final statuses after redirects. Categories: **resolve** = 2xx/3xx except 202; **bot-refused** = 403, 429, 405, another 4xx except 404/410, or 202 (an empty bot-challenge page; the server refused this automated client, and the document may well open in a browser); **gone** = 404/410; **unreachable** = timeout, network or TLS error, or 5xx. HEAD was retried as GET on 400/403/405/501 or a network error.",
+    CATEGORY_NOTE,
     "",
     "## Overall",
     "",
@@ -317,7 +310,7 @@ function summarise(results: Result[], meta: string) {
     "",
     "## Hosts per category (final host, top 15)",
     "",
-    ...(["bot-refused", "gone", "unreachable"] as Bucket[]).map((b) => {
+    ...BUCKETS.map((b) => {
       const m = new Map<string, number>();
       for (const r of results.filter((x) => bucket(x) === b)) { const h = r.final_host || host(r.url); m.set(h, (m.get(h) ?? 0) + 1); }
       return `- **${b}:** ${[...m].sort((x, y) => y[1] - x[1]).slice(0, 15).map(([h, n]) => `${h} ${n}`).join(", ") || "none"}`;
@@ -368,9 +361,26 @@ async function main() {
   fs.mkdirSync(OUT_DIR, { recursive: true });
   const git = execSync("git rev-parse --short HEAD").toString().trim();
   if (argv.includes("--summary")) {
-    const results = parseCsv(fs.readFileSync(RESULTS, "utf8"));
-    const first = results.map((r) => r.checked_at).sort()[0], last = results.map((r) => r.checked_at).sort().at(-1);
-    summarise(results, `Generated by \`scripts/paper/url-liveness.ts --summary\` from \`${path.basename(RESULTS)}\` (checked ${first} → ${last}; git ${git}).`);
+    const checked = parseCsv(fs.readFileSync(RESULTS, "utf8"));
+    // An importer that the release has left out since the run is not of the release any more: its URLs stay in the
+    // results file and leave the tables.
+    const EXCLUSIONS = "docs/paper/release-exclusions.csv";
+    const out = new Set(RELEASE && fs.existsSync(EXCLUSIONS) ? readExclusions(fs.readFileSync(EXCLUSIONS, "utf8")).map((e) => e.pipeline) : []);
+    const results = checked.filter((r) => !out.has(r.pipeline)), dropped = checked.filter((r) => out.has(r.pipeline));
+    const first = checked.map((r) => r.checked_at).sort()[0], last = checked.map((r) => r.checked_at).sort().at(-1);
+    // What the run said of itself (the command, the client, the basis, the sample) is kept if the summary that is there says it.
+    const REBUILT = " **Rebuilt ";
+    const before = fs.existsSync(SUMMARY) ? (fs.readFileSync(SUMMARY, "utf8").split("\n")[2] ?? "").split(REBUILT)[0] : "";
+    const own = before.startsWith("Generated by `scripts/paper/url-liveness.ts") && before.includes("Sample: ") ? before : `Generated by \`scripts/paper/url-liveness.ts --summary\` from \`${path.basename(RESULTS)}\` (checked ${first} → ${last}; git ${git}).`;
+    const perImporter = [...new Set(dropped.map((r) => r.pipeline))].sort().map((p) => `\`${p}\` ${dropped.filter((r) => r.pipeline === p).length}`);
+    // A rebuild sorts the stored answers by the rule as the code has it now (liveness-lib.ts), which may be
+    // another than the rule of the day of the run; the note says how many answers that concerns.
+    const moved = results.filter((r) => atBlockPage(r.final_host) && r.status !== null && r.status < 400 && r.status !== 202);
+    const note = `${REBUILT}${new Date().toISOString().slice(0, 10)} from \`${path.basename(RESULTS)}\`, with no new request:**`
+      + (dropped.length ? ` ${dropped.length} of the ${checked.length} URLs checked belong to ${perImporter.length === 1 ? "an importer" : "importers"} that the release has left out since the run (${perImporter.join(", ")}; \`${EXCLUSIONS}\`). They stay in the results file and are not in the tables below, which cover the other ${results.length} URLs.` : ` the tables cover all ${results.length} URLs checked.`)
+      + (moved.length ? ` ${moved.length} answers ended at a site's page for blocked clients with a status of success; the run's own summary counted them as resolve, and they are bot-refused here (\`scripts/paper/liveness-lib.ts\`).` : "");
+    summarise(results, own + note);
+    console.error(`${checked.length} URLs in ${RESULTS}; ${dropped.length} of an importer the release leaves out; ${results.length} in the summary`);
     return;
   }
   let basis = "the corpus in the database (deleted = false)";

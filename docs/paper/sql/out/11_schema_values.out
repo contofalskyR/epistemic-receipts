@@ -1,5 +1,5 @@
 -- query: docs/paper/sql/11_schema_values.sql
--- run:   2026-12-24T02:15:54Z · git 25ceee8 · role app_ro (read-only session)
+-- run:   2026-12-25T00:14:14Z · git bc5b206 · role app_ro (read-only session)
 
 == 11a. ClaimRelation.relationType (all rows) and how many touch deleted claims
        relationType       | relations | touching_deleted_claim | with_followupcontext | with_year 

@@ -239,6 +239,30 @@ describe("the reference list as committed", () => {
   it.runIf(here)("ends no author list in 'and others'", () => {
     expect(entries.filter((e) => /\band others\s*$/.test(e.fields.author ?? "")).map((e) => e.key)).toEqual([]);
   });
+  it.runIf(here)("has no entry of the kind @misc: every entry says what kind of work it is", () => {
+    expect(entries.filter((e) => !["article", "inproceedings", "unpublished", "dataset", "report", "online"].includes(e.type)).map((e) => `${e.key} @${e.type}`)).toEqual([]);
+  });
+  it.runIf(here && fs.existsSync("CITATION.cff"))("CITATION.cff cites the dataset as the reference list does, and the author as the manuscript does", () => {
+    // The file was validated once against the schema of the Citation File Format 1.2.0 (decisions.md). Here: the
+    // facts it shares with the reference `er_zenodo` and with the manuscript, so that the three change together.
+    const cff = fs.readFileSync("CITATION.cff", "utf8");
+    const preferred = cff.slice(cff.indexOf("\npreferred-citation:"));
+    const value = (text: string, key: string) => text.match(new RegExp(`^\\s*${key}: "?([^"\\n]*)"?$`, "m"))?.[1];
+    const er = entries.find((e) => e.key === "er_zenodo")!;
+    expect(cff).toMatch(/^cff-version: 1\.2\.0$/m);
+    expect(value(preferred, "type")).toBe("data");
+    expect(value(preferred, "title")).toBe(plain(er.fields.title));
+    expect(value(preferred, "doi")).toBe(er.fields.doi);
+    expect(value(preferred, "url")).toBe(`https://doi.org/${er.fields.doi}`);
+    expect(value(preferred, "version")).toBe(er.fields.version);
+    expect(value(preferred, "year")).toBe(er.fields.year);
+    expect(value(preferred, "name")).toBe(er.fields.publisher);
+    const orcid = fs.readFileSync(texts[0], "utf8").match(/ORCID (\d{4}-\d{4}-\d{4}-\d{3}[\dX])/)?.[1];
+    expect(orcid).toBeTruthy();
+    expect(cff.match(/orcid: "https:\/\/orcid\.org\/([^"]+)"/g)?.every((l) => l.includes(orcid!))).toBe(true);
+    expect(value(cff.slice(0, cff.indexOf("\npreferred-citation:")), "license")).toBe("MIT");
+    expect(value(preferred, "license")).toBe("CC-BY-4.0");
+  });
 });
 
 describe("the supplement as committed", () => {

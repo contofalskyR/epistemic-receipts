@@ -10,7 +10,7 @@ import * as path from "path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { placeholders, profileExport, renderTemplate, stable, type Profile } from "../../scripts/paper/export-profile";
 import { createHash } from "crypto";
-import { citationLine, fillCitation, reservedDoi, withCitation } from "../../scripts/paper/zenodo-citation";
+import { citationLine, documentOf, fillCitation, reservedDoi, withCitation } from "../../scripts/paper/zenodo-citation";
 
 const duckdb = await import("@duckdb/node-api").catch(() => null);
 
@@ -143,6 +143,28 @@ describe("fillCitation", () => {
       expect(m.files[0]).toEqual(before.files[0]);
       expect(m.profile).toEqual({ kept: true });
       expect(m.zenodo).toEqual({ version: "2.0.0", doi: "10.5281/zenodo.24000001", conceptDoi: "10.5281/zenodo.23049991", draft: "https://zenodo.org/uploads/24000001" });
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("lists a document of the record, such as the supplement, in the zenodo block and not among the files", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "er-citation-"));
+    try {
+      fs.writeFileSync(path.join(dir, "README_DATA.md"), "(version <VERSION>). Zenodo. https://doi.org/<VERSION DOI>\n");
+      fs.writeFileSync(path.join(dir, "MANIFEST.json"), JSON.stringify({ files: [{ path: "claims.parquet", bytes: 5, sha256: "aa" }, { path: "README_DATA.md", bytes: 1, sha256: "stale" }] }));
+      const pdf = path.join(dir, "Supplement.pdf");
+      fs.writeFileSync(pdf, "%PDF-1.7 test");
+      const doc = documentOf(pdf, "the supplement");
+      expect(doc).toEqual({ name: "Supplement.pdf", bytes: 13, sha256: createHash("sha256").update("%PDF-1.7 test").digest("hex"), what: "the supplement" });
+      fillCitation(dir, "2.0.0", "10.5281/zenodo.24000001", "10.5281/zenodo.23049991", "https://zenodo.org/uploads/24000001", [doc]);
+      const m = JSON.parse(fs.readFileSync(path.join(dir, "MANIFEST.json"), "utf8"));
+      expect(m.zenodo.documents).toEqual([doc]);
+      expect(m.files.map((f: { path: string }) => f.path)).toEqual(["claims.parquet", "README_DATA.md"]);
+      // A document may not take the name of a file of the export; nothing is written when it does.
+      const before = fs.readFileSync(path.join(dir, "MANIFEST.json"), "utf8");
+      expect(() => fillCitation(dir, "2.0.0", "10.5281/zenodo.24000001", "c", "u", [{ ...doc, name: "claims.parquet" }])).toThrow(/name of a file of the export/);
+      expect(fs.readFileSync(path.join(dir, "MANIFEST.json"), "utf8")).toBe(before);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

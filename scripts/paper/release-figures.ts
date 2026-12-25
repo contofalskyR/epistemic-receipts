@@ -20,7 +20,9 @@
  *             web access (docs/paper/enrichment-check/), the entries of the five lists held in scripts
  *             (docs/paper/list-check/), the validator's output on the release files
  *             (docs/paper/sql/out/validate-export.out), the annotation sample's manifest. The run stops if a
- *             check is not complete
+ *             check is not complete. Both checks were made on the release files of 2026-12-24; what the release
+ *             described here carries of them (the columns sourceCheck, unverifiedEnrichment, listCheck) is
+ *             counted from its files, basis release, and the run stops where the two disagree
  * Nothing is typed in by hand: a census row whose text is no longer in its source stops the run.
  *
  * The script rewrites only the part of figures-for-paper.md between the GENERATED markers; the
@@ -28,11 +30,15 @@
  * docs/paper/release-figures.json (id → value) for the figure scripts. No database access.
  */
 import { execFileSync } from "child_process";
+import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 import { DuckDBInstance } from "@duckdb/node-api";
 import { LABEL_DIFFERS, TABLES } from "./export-profile";
 import { ENRICHMENT_DIR, enrichmentSourceTag, scanEnrichmentScripts } from "./enrichment-claims";
+import { isUnverified, listChecks, readExclusions, sourceChecks, tally, TEXT_FORM_MEANING, textForms, URL_PATTERN } from "./release-inputs";
+import { parseCsv } from "./list-lib";
+import { atBlockPage, bucket, resolvedHosts } from "./liveness-lib";
 
 const argv = process.argv.slice(2);
 const dirArg = argv.find((a) => !a.startsWith("--"));
@@ -46,11 +52,12 @@ const SUPPLEMENT = "docs/paper/supplement.md";
 const SUP_BEGIN = "<!-- BEGIN GENERATED: importers (scripts/paper/release-figures.ts writes the table; do not edit it) -->";
 const SUP_END = "<!-- END GENERATED: importers -->";
 const TITLE = "A cross-domain corpus of 1.7 million source-linked claims with dated epistemic-status transitions";
-const URL_RE = "^https?://[a-z0-9.-]+\\.[a-z]{2,}";
+const URL_RE = URL_PATTERN;
 const HOST = (col: string) => `nullif(lower(regexp_replace(regexp_extract(${col}, '^https?://([^/?#:]+)', 1), '^www\\.', '')), '')`;
 
 type Row = { id: string; figure: string; value: string; basis: "release" | "census" | "liveness" | "journal" | "code" | "git" | "check"; source: string; section: string };
 const fmt = (n: number) => n.toLocaleString("en-US");
+const sha256Of = (file: string) => crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 const pct = (n: number, d: number, digits = 1) => (d ? ((100 * n) / d).toFixed(digits) : "—");
 const withPct = (n: number, d: number, digits = 1) => `${fmt(n)} (${pct(n, d, digits)} %)`;
 
@@ -141,9 +148,20 @@ async function main() {
     rows.push({ id, figure, value: typeof value === "number" ? fmt(value) : value, basis, source, section });
 
   const claims = await one(`SELECT count(*) FROM claims`);
-  const k = manifest.census as { claimRows: number | null; corpusClaims: number; excludedPipelineClaims: number; excludedDeprecatedClaims: number; releasedClaims: number };
+  const k = manifest.census as { claimRows: number | null; corpusClaims: number; excludedPipelineClaims: number; excludedPipelineClaimsByGround: { licence: number; verification: number }; excludedDeprecatedClaims: number; releasedClaims: number };
   if (k.releasedClaims !== claims) throw new Error(`MANIFEST.census.releasedClaims ${k.releasedClaims} ≠ rows of claims ${claims}`);
-  const excl = manifest.excludedPipelines as { pipeline: string; claims: number }[];
+  if (!k.excludedPipelineClaimsByGround) throw new Error("this export predates the exclusion on verification grounds (MANIFEST.census.excludedPipelineClaimsByGround); export again");
+  type Excluded = { pipeline: string; claims: number; ground: string; reason?: string; decidedOn?: string; check?: { name: string; entries: number; entriesByResult: Record<string, number>; entriesComparedWithAnotherPage: number; entriesByOtherPageResult: Record<string, number>; results: { claimId: string; result: string; otherPage: string | null }[] } };
+  const exclAll = manifest.excludedPipelines as Excluded[];
+  const excl = exclAll.filter((e) => e.ground === "licence"), withdrawn = exclAll.filter((e) => e.ground === "verification");
+  if (excl.length + withdrawn.length !== exclAll.length) throw new Error("MANIFEST.excludedPipelines: an importer is excluded on a ground this table does not know");
+  const sumOf = (l: { claims: number }[]) => l.reduce((a, e) => a + e.claims, 0);
+  if (sumOf(excl) !== k.excludedPipelineClaimsByGround.licence || sumOf(withdrawn) !== k.excludedPipelineClaimsByGround.verification || sumOf(exclAll) !== k.excludedPipelineClaims) throw new Error("MANIFEST: the excluded importers do not add up to the census by ground");
+  if (k.corpusClaims - k.excludedPipelineClaims - k.excludedDeprecatedClaims !== claims) throw new Error("MANIFEST.census: corpus − excluded importers − deprecated claims is not the released claims");
+  // The committed list of importers withdrawn on verification grounds must be the one the export applied.
+  const EXCLUSIONS = "docs/paper/release-exclusions.csv";
+  const committed = readExclusions(code(EXCLUSIONS));
+  if (committed.map((e) => e.pipeline).sort().join() !== withdrawn.map((e) => e.pipeline).sort().join()) throw new Error(`${EXCLUSIONS} lists ${committed.map((e) => e.pipeline).join(", ") || "nothing"}; the export left out ${withdrawn.map((e) => e.pipeline).join(", ") || "nothing"} on verification grounds`);
   const snapshot = String(manifest.snapshot.at);
 
   // ── A. Accounting ────────────────────────────────────────────────────────────
@@ -152,13 +170,40 @@ async function main() {
     add("ACC-2", "Claims marked deleted (duplicates retired by correction batches), not released", k.claimRows - k.corpusClaims, "release", "MANIFEST.json → census.claimRows − census.corpusClaims", "Methods");
   }
   add("ACC-3", "Corpus: claims with deleted = false, at the export snapshot", k.corpusClaims, "release", "MANIFEST.json → census.corpusClaims", "Methods");
-  add("ACC-4", "Pipelines left out on licence grounds", excl.length, "release", "MANIFEST.json → excludedPipelines", "Methods");
-  add("ACC-5", "Claims in those pipelines", k.excludedPipelineClaims, "release", "MANIFEST.json → census.excludedPipelineClaims", "Methods");
-  add("ACC-6", "The excluded pipelines and their claims", [...excl].sort((a, b) => b.claims - a.claims).map((e) => `${e.pipeline} ${fmt(e.claims)}`).join(" · "), "release", "MANIFEST.json → excludedPipelines[].claims", "Methods");
+  add("ACC-4", "Importers left out on licence grounds", excl.length, "release", "MANIFEST.json → excludedPipelines, ground = licence", "Methods");
+  add("ACC-5", "Claims of those importers", k.excludedPipelineClaimsByGround.licence, "release", "MANIFEST.json → census.excludedPipelineClaimsByGround.licence", "Methods");
+  add("ACC-6", "The importers left out on licence grounds and their claims", [...excl].sort((a, b) => b.claims - a.claims).map((e) => `${e.pipeline} ${fmt(e.claims)}`).join(" · "), "release", "MANIFEST.json → excludedPipelines[].claims, ground = licence", "Methods");
+  add("ACC-11", "Importers left out on verification grounds (the importer's records failed a check against its own sources; owner's decision), and their claims", `${fmt(withdrawn.length)}: ${withdrawn.map((e) => `${e.pipeline} ${fmt(e.claims)} (decided ${e.decidedOn}; ${e.reason})`).join(" · ")}`, "release", `MANIFEST.json → excludedPipelines, ground = verification; ${EXCLUSIONS}`, "Methods; Data Records; Technical Validation");
+  add("ACC-12", "Claims of all importers left out of the release (ACC-5 + ACC-11), and the importers", `${fmt(k.excludedPipelineClaims)} in ${fmt(exclAll.length)} importers`, "release", "MANIFEST.json → census.excludedPipelineClaims", "Methods");
+  add("ACC-13", "The accounting: corpus − claims of importers left out on licence grounds − on verification grounds − deprecated claims = released claims", `${fmt(k.corpusClaims)} − ${fmt(k.excludedPipelineClaimsByGround.licence)} − ${fmt(k.excludedPipelineClaimsByGround.verification)} − ${fmt(k.excludedDeprecatedClaims)} = ${fmt(claims)}`, "release", "MANIFEST.json → census", "Methods");
   add("ACC-7", "Claims left out because verificationStatus = DEPRECATED (the retired patent ingester)", `${fmt(k.excludedDeprecatedClaims)} (${Object.entries(manifest.excludedClaims[0].byPipeline as Record<string, number>).map(([p, n]) => `${p} ${fmt(n)}`).join(", ")})`, "release", "MANIFEST.json → excludedClaims", "Methods");
   add("ACC-8", "**Released claims**", claims, "release", "MANIFEST.json → census.releasedClaims = profile.tables.claims.rows", "Abstract; Background & Summary; Methods; Data Records");
   add("ACC-9", "Released claims as written in the title", `${(claims / 1e6).toFixed(1)} million`, "release", "ACC-8, rounded to one decimal", "Title");
   add("ACC-10", "Export snapshot (one REPEATABLE READ transaction)", snapshot, "release", "MANIFEST.json → snapshot.at", "Methods; Data Records");
+
+  // The export of the day before, on whose files the link check, the two checks of rows against their sources and
+  // the draw of the annotation sample were made, against this one (scripts/paper/diff-exports.py).
+  {
+    const DIFF = "docs/paper/sql/out/export-diff.out";
+    const diff = fs.readFileSync(DIFF, "utf8");
+    const head = diff.match(/^old: (\S+) \(snapshot (\S+), export code (\w+)\)\nnew: (\S+) \(snapshot (\S+), export code (\w+)\)$/m);
+    if (!head) throw new Error(`${DIFF} does not name the two exports`);
+    if (head[5] !== snapshot || head[4] !== path.basename(dir)) throw new Error(`${DIFF} compares with ${head[4]} (snapshot ${head[5]}), not with this release; run scripts/paper/diff-exports.py again`);
+    const line = (table: string) => {
+      const m = diff.match(new RegExp(`^${table}: (\\d+) -> (\\d+) rows; left (\\d+); came (\\d+); columns only in the new file: (.*?); columns only in the old file: (.*?); columns that differ on the rows both hold: (.*)$`, "m"));
+      if (!m) throw new Error(`${DIFF} has no line for ${table}`);
+      return { before: Number(m[1]), after: Number(m[2]), left: Number(m[3]), came: Number(m[4]), added: m[5], dropped: m[6], differ: m[7] };
+    };
+    const TABLES = ["claims", "status_history", "sources", "edges", "claim_relations", "claim_relations_context", "pipelines"];
+    const d = Object.fromEntries(TABLES.map((t) => [t, line(t)]));
+    const leftBy = diff.match(/^claims that left, by importer: (.*)$/m)?.[1] ?? "";
+    if (d.claims.after !== claims) throw new Error(`${DIFF} counts ${d.claims.after} claims in this release; the release has ${claims}`);
+    const came = TABLES.filter((t) => d[t].came > 0), dropped = TABLES.filter((t) => d[t].dropped !== "none");
+    if (came.length || dropped.length) throw new Error(`${DIFF}: rows came in ${came.join(", ") || "no file"} and columns were dropped in ${dropped.join(", ") || "no file"}; the sentence on what differs between the two exports must be written again`);
+    add("ACC-14", `The export of the day before (${head[1]}, snapshot ${head[2]}), on whose files the link check, the two checks of rows against their sources and the draw of the annotation sample were made, against this release, file by file: rows that left · columns that this release adds · columns that differ on the rows both hold (no row came and no column was dropped in any file)`,
+      TABLES.map((t) => `${t}: ${d[t].left ? `${fmt(d[t].left)} left${t === "claims" ? ` (${leftBy.replace(/ (\d+)/g, (_, n) => ` ${fmt(Number(n))}`)})` : ""}` : "none left"} · ${d[t].added === "none" ? "no new column" : `new ${d[t].added}`} · ${d[t].differ === "none" ? "none differs" : `differ: ${d[t].differ.replace(/ (\d+)/g, (_, n) => ` on ${fmt(Number(n))} rows`)}`}`).join("; "),
+      "check", `${DIFF} (scripts/paper/diff-exports.py on the two export folders)`, "Technical Validation");
+  }
 
   // ── B. Record layer ──────────────────────────────────────────────────────────
   const pipelines = await one(`SELECT count(*) FROM pipelines`);
@@ -212,7 +257,7 @@ async function main() {
   // ── C. Trajectory layer ──────────────────────────────────────────────────────
   const t1 = await one(`SELECT count(*) FROM claims WHERE trajectoryT1`), t2 = await one(`SELECT count(*) FROM claims WHERE trajectoryT2`);
   add("TRJ-1", "**T2: claims with a documented status change** (always quoted with TRJ-2)", withPct(t2, claims, 2), "release", "claims.trajectoryT2", "Abstract; Background & Summary; Methods; Data Overview");
-  add("TRJ-2", "**T1: of those, claims with a change whose row names a dated source of its own** (the handoff's \"independent dated source\"; what kind of document that is, and how it was found, differs by origin: TRJ-17 to TRJ-21, MTH-25)", withPct(t1, claims, 2), "release", "claims.trajectoryT1", "Abstract; Background & Summary; Methods; Data Overview");
+  add("TRJ-2", "**T1: of those, claims with a change whose row names a dated source of its own** (the row carries the date of the change and names a document; what kind of document that is, and how it was found, differs by origin: TRJ-17 to TRJ-21, MTH-25; rows the enrichment check did not support are set aside first: CHK-14, CHK-15)", withPct(t1, claims, 2), "release", "claims.trajectoryT1", "Abstract; Background & Summary; Methods; Data Overview");
   add("TRJ-3", "T2 only: retraction or repeal documented by the claim's own source link, no separate source on the row", t2 - t1, "release", "trajectoryT2 and not trajectoryT1", "Methods");
   add("TRJ-4", "T2 claims by pipeline (T1 / T2)", (await all(`SELECT ingestedBy, count(*) FILTER (WHERE trajectoryT1), count(*) FROM claims WHERE trajectoryT2 GROUP BY 1 ORDER BY 3 DESC, 1`)).map(([p, a, b]) => `${p} ${fmt(Number(a))} / ${fmt(Number(b))}`).join(" · "), "release", "claims.trajectoryT1, trajectoryT2 by ingestedBy", "Methods; Technical Validation");
   const curated = await one(`SELECT count(*) FROM claims WHERE curatedTrajectory`);
@@ -256,6 +301,24 @@ async function main() {
   add("TRJ-15", "Claims of bulk importers for which a language model drafted a per-claim enrichment script (one script, one claim), and what the scripts left in the release", `${fmt(enrIn + byTag)}: ${fmt(enrIn)} named by one of the ${fmt(scripts.length)} committed scripts and ${fmt(byTag)} with no script in the folder but a row whose source carries an enrichment tag (${await byPipeline(ENR)}); ${fmt(enrRows)} of them have a row after the first that carries a source (rowKind row_sourced) and ${fmt(enrUnsourced)} a later row without one; ${fmt(enrRelabelOnly + enrFirstOnly)} carry no row from their script (${fmt(enrFirstOnly)} have only the first row, ${fmt(enrRelabelOnly)} the first row and the importer's same-day relabel); T1 ${fmt(enrT1)} / T2 ${fmt(await one(`SELECT count(*) FROM claims c WHERE c.trajectoryT2 AND ${ENR}`))}`, "release", `claims.enrichedTrajectory (derived by export.ts from ${ENRICHMENT_DIR}/*.ts and from status_history rows whose source has ingestedBy enrich* or *enrichment; MANIFEST.enrichment)`, "Methods; Data Records; Usage Notes");
   add("TRJ-16", "Labels other than RECORDED and SETTLED outside the curated set (claims / of which claims of TRJ-15)", (await all(`SELECT c.epistemicAxis, count(*), count(*) FILTER (WHERE ${ENR}) FROM claims c WHERE NOT c.curatedTrajectory AND c.epistemicAxis NOT IN ('RECORDED', 'SETTLED') GROUP BY 1 ORDER BY 2 DESC, 1`)).map(([v, n, e]) => `${v} ${fmt(Number(n))} / ${fmt(Number(e))}`).join(" · "), "release", `claims.epistemicAxis, not curatedTrajectory; claims.enrichedTrajectory`, "Methods; Technical Validation");
   add("TRJ-11", "History rows counted as a change", (await all(`SELECT trajectoryChange, count(*) FROM status_history WHERE trajectoryChange IS NOT NULL GROUP BY 1 ORDER BY 1`)).map(([v, n]) => `${v} ${fmt(Number(n))}`).join(" · "), "release", "status_history.trajectoryChange", "Data Records");
+  // From which status to which. A counted change is compared with the kept row before it: placeholder-dated rows and
+  // rows the enrichment check did not support are set aside first, as they are when changes are counted, so a change
+  // that follows a flagged row counts as a move from the status of the last kept row (decisions.md 2.24, 2.36).
+  if (!(await all(`DESCRIBE status_history`)).some((r) => String(r[0]) === "unverifiedEnrichment")) throw new Error("this export predates status_history.unverifiedEnrichment; export again");
+  await c.run(`CREATE TEMP TABLE moves AS
+    SELECT k.id, k.claimId, k.prevAxis, k.toAxis, k.fromAxis, k.trajectoryChange,
+           CASE WHEN c.curatedTrajectory THEN 'curated' WHEN c.enrichedTrajectory THEN 'enriched' ELSE 'upstream' END AS origin
+    FROM (SELECT id, claimId, toAxis, fromAxis, trajectoryChange,
+                 lag(toAxis) OVER (PARTITION BY claimId ORDER BY seq ASC NULLS LAST, occurredAt, createdAt) AS prevAxis
+          FROM status_history WHERE NOT placeholderDate AND NOT unverifiedEnrichment) k
+    JOIN claims c ON c.id = k.claimId WHERE k.trajectoryChange IS NOT NULL`);
+  if (await one(`SELECT count(*) FROM moves WHERE prevAxis IS NULL OR prevAxis = toAxis`)) throw new Error("TRJ-24: a counted change has no kept row before it, or does not change the status");
+  const movePairs = await all(`SELECT prevAxis, toAxis, count(*), count(*) FILTER (WHERE trajectoryChange = 't1') FROM moves GROUP BY 1, 2 ORDER BY 3 DESC, 1, 2`);
+  add("TRJ-24", "Counted changes by the status before and after (all counted changes / of which with a source of their own). The status before is that of the kept row before the change", movePairs.map(([a, b, n2, own]) => `${a} → ${b} ${fmt(Number(n2))} / ${fmt(Number(own))}`).join(" · "), "release", "status_history.toAxis of a counted row against the toAxis of the row before it, placeholderDate and unverifiedEnrichment rows set aside (order: seq, occurredAt, createdAt)", "Data Overview; Technical Validation");
+  add("TRJ-25", "— counted changes whose stored fromAxis is not the status of the kept row before them", `${fmt(await one(`SELECT count(*) FROM moves WHERE fromAxis IS DISTINCT FROM prevAxis`))} (of which the row before, in the file, is a flagged row: ${fmt(await one(`SELECT count(*) FROM moves m WHERE m.fromAxis IS DISTINCT FROM m.prevAxis AND m.id IN (SELECT id FROM (SELECT id, lag(unverifiedEnrichment) OVER (PARTITION BY claimId ORDER BY seq ASC NULLS LAST, occurredAt, createdAt) AS afterFlagged FROM status_history WHERE NOT placeholderDate) WHERE afterFlagged)`))})`, "release", "status_history.fromAxis against the toAxis of the kept row before", "Data Records; Usage Notes");
+  const ORIGIN_NAME: Record<string, string> = { upstream: "upstream record", enriched: "enrichment script", curated: "curated trajectory" };
+  const movesByOrigin = await all(`SELECT origin, toAxis, count(*) FROM moves GROUP BY 1, 2 ORDER BY 1, 3 DESC, 2`);
+  add("TRJ-26", "Counted changes by origin and by the status they lead to", ["upstream", "enriched", "curated"].map((o) => `${ORIGIN_NAME[o]}: ${movesByOrigin.filter((r) => r[0] === o).map(([, axis, n2]) => `${axis} ${fmt(Number(n2))}`).join(", ") || "none"}`).join(" · "), "release", "as TRJ-24, by claims.curatedTrajectory and enrichedTrajectory", "Data Overview");
   // What kind of document the source on a counted row is. T1 asks only that the row names a source of its own
   // and is dated after the row before it; it does not ask what the document is. The rows below count the
   // changes whose row source is a Wikipedia article (host wikipedia.org or a language subdomain of it).
@@ -300,6 +363,10 @@ async function main() {
   add("HIS-6", "— other later rows without a source", kinds.get("other") ?? 0, "release", "status_history.rowKind = other", "Methods");
   add("HIS-11", "— those other later rows, by importer (a change written from the upstream record without a source on the row, in an importer outside the retraction and repeal ones: in neither T1 nor T2)", (await all(`SELECT c.ingestedBy, count(*) FROM status_history h JOIN claims c ON c.id = h.claimId WHERE h.rowKind = 'other' GROUP BY 1 ORDER BY 2 DESC, 1`)).map(([p, n]) => `${p} ${fmt(Number(n))}`).join(" · "), "release", "status_history.rowKind = other ⋈ claims.ingestedBy", "Methods; Usage Notes");
   add("HIS-7", "Placeholder-dated history rows (1970-01-01 or after the snapshot), dropped before trajectories are counted", `${fmt(await one(`SELECT count(*) FROM status_history WHERE placeholderDate`))} rows on ${fmt(await one(`SELECT count(DISTINCT claimId) FROM status_history WHERE placeholderDate`))} claims`, "release", "status_history.placeholderDate", "Methods; Technical Validation");
+  const flaggedRows = await one(`SELECT count(*) FROM status_history WHERE unverifiedEnrichment`);
+  const flaggedClaims = await one(`SELECT count(DISTINCT claimId) FROM status_history WHERE unverifiedEnrichment`);
+  if (await one(`SELECT count(*) FROM status_history WHERE unverifiedEnrichment AND (trajectoryChange IS NOT NULL OR placeholderDate)`)) throw new Error("a row flagged unverifiedEnrichment is counted as a change, or is placeholder-dated as well");
+  add("HIS-12", "History rows set aside before trajectories are counted because the check of their source did not support them (unverifiedEnrichment; the rows stay in the file)", `${fmt(flaggedRows)} rows on ${fmt(flaggedClaims)} claims`, "release", "status_history.unverifiedEnrichment", "Methods; Data Records; Technical Validation");
   add("HIS-8", "Claims whose claimEmergedAt is a placeholder", await one(`SELECT count(*) FROM claims WHERE claimEmergedPlaceholder`), "release", "claims.claimEmergedPlaceholder", "Technical Validation; Usage Notes");
   add("HIS-10", "Most history rows on one claim", await one(`SELECT max(n) FROM (SELECT count(*) AS n FROM status_history GROUP BY claimId)`), "release", "status_history rows per claimId, maximum", "Data Records");
   add("HIS-9", "History rows that name a marker source", await one(`SELECT count(*) FROM status_history WHERE sourceId IS NOT NULL`), "release", "status_history.sourceId non-null", "Data Records");
@@ -364,7 +431,8 @@ async function main() {
   add("COR-3", "— claims whose only record is the restored-text batch (truncated vote descriptions restored in full)", onlyRestored, "release", `claims whose every corrections entry is ${RESTORED}`, "Technical Validation");
   add("COR-4", "— claims with a correction other than restored text", withPct(corrected - onlyRestored, claims, 3), "release", "COR-1 − COR-3", "Technical Validation");
   // The census side, from the outputs of the export day (scripts/paper/run-sql.sh 08_corrections and
-  // scripts/paper/corrections-counts.ts, with and without --ref main). One date covers the export and the census.
+  // scripts/paper/corrections-counts.ts, with and without --ref origin/main: the published main branch, which the
+  // owner moves by merging). One date covers the export and the census.
   const OUTS = "docs/paper/sql/out";
   const C8 = `${OUTS}/08_corrections.out`, PAGE = `${OUTS}/corrections-counts.out`, PAGE_MAIN = `${OUTS}/corrections-counts-main.out`;
   const day = snapshot.slice(0, 10);
@@ -378,8 +446,8 @@ async function main() {
   const restoredEntry = onBranch.rows.filter((r) => r.records === restoredClaims);
   if (restoredEntry.length !== 1) throw new Error(`${PAGE}: the entry of the restored-text batch (${restoredClaims} claims) was not found by its count`);
   const added = onBranch.rows.filter((r) => !onMain.rows.some((m) => m.date === r.date && m.source === r.source && m.records === r.records));
-  add("COR-5", `Corrections as listed on the public /corrections page, as it is on main (census, ${day}): entries, and the sum of their records`, `${onMain.entries} entries · ${withPct(onMain.sum, onMain.corpus, 3)} of the corpus`, "census", `${PAGE_MAIN}`, "Technical Validation");
-  add("COR-6", `— with the ${added.length} entries added on the paper branch (${added.map((r) => `${r.date} ${fmt(r.records)}`).join(" · ")}); a sum of entries, not of distinct claims`, `${onBranch.entries} entries · ${withPct(onBranch.sum, onBranch.corpus, 3)} of the corpus`, "census", `${PAGE}`, "Technical Validation");
+  add("COR-5", `Corrections as listed on the public /corrections page, as it is on the published main branch (census, ${day}): entries, and the sum of their records`, `${onMain.entries} entries · ${withPct(onMain.sum, onMain.corpus, 3)} of the corpus`, "census", `${PAGE_MAIN}`, "Technical Validation");
+  add("COR-6", `— with ${added.length === 1 ? "the entry" : `the ${added.length} entries`} added on the paper branch and not yet on main (${added.map((r) => `${r.date}, ${r.source}: ${fmt(r.records)}`).join(" · ") || "none"}); a sum of entries, not of distinct claims`, `${onBranch.entries} entries · ${withPct(onBranch.sum, onBranch.corpus, 3)} of the corpus`, "census", `${PAGE}`, "Technical Validation");
   add("COR-7", "— the same without the restored texts", withPct(onBranch.sum - restoredEntry[0].records, onBranch.corpus, 3), "census", `${PAGE}: the sum less the restored-text entry`, "Technical Validation");
   add("COR-8", "Roll-call results listed as under review on that page (no stored field changed)", onBranch.underReview, "census", `${PAGE} → data/vote-results-under-review.json`, "Technical Validation; Usage Notes");
 
@@ -408,14 +476,67 @@ async function main() {
     const release = fs.existsSync(`${LIVE}/summary-release${tag}.md`);
     const file = `${LIVE}/summary${release ? "-release" : ""}${tag}.md`;
     const s = liveness(file);
-    const note = release ? `released set, checked ${s.checked}` : `**corpus basis, checked ${s.checked}: to be replaced by the released-set run**`;
+    const note = release ? `drawn from the release files of ${s.checked} and checked on that day; URLs of importers in this release` : `**corpus basis, checked ${s.checked}: to be replaced by the released-set run**`;
     add(`URL-${n}0`, `Sample ${n}: ${label} checked (${note})`, s.total, "liveness", `${file} → Overall`, "Technical Validation");
+    if (release) {
+      // The run was made on the release files of 2026-12-24. Its rows must be of importers of this release, weighted
+      // by the claim counts of this release; the rows of an importer left out since then are not in the summary.
+      const results = `${LIVE}/results-release${tag}.csv`;
+      const perImporter = await all(`SELECT r.pipeline, count(*), any_value(CAST(r.pipeline_claims AS BIGINT)), any_value(p.claims) FROM read_csv('${results}', header = true, all_varchar = true) r LEFT JOIN pipelines p ON p.pipeline = r.pipeline GROUP BY 1 ORDER BY 1`);
+      const gone = perImporter.filter((r) => r[3] === null);
+      const stray = gone.filter((r) => !exclAll.some((e) => e.pipeline === r[0]));
+      const reweighted = perImporter.filter((r) => r[3] !== null && Number(r[2]) !== Number(r[3]));
+      if (stray.length || reweighted.length) throw new Error(`${results}: importers that are neither in the release nor left out by rule: ${stray.map((r) => r[0]).join(", ") || "none"}; importers whose claim count differs from this release: ${reweighted.map((r) => r[0]).join(", ") || "none"}`);
+      const checkedUrls = perImporter.reduce((a, r) => a + Number(r[1]), 0), goneUrls = gone.reduce((a, r) => a + Number(r[1]), 0);
+      if (checkedUrls - goneUrls !== s.total) throw new Error(`${file}: the summary covers ${s.total} URLs; ${results} holds ${checkedUrls}, ${goneUrls} of them of importers this release leaves out (rebuild it: url-liveness.ts --release --summary${tag ? " --markers" : ""})`);
+      add(`URL-${n}-RUN`, `Sample ${n}: URLs drawn and checked in the run · of which of an importer this release leaves out, and so not in the summary · importers in the summary, each weighted by its claim count in this release`, `${fmt(checkedUrls)} · ${fmt(goneUrls)}${gone.length ? ` (${gone.map((r) => `${r[0]} ${fmt(Number(r[1]))}`).join(", ")})` : ""} · ${fmt(perImporter.length - gone.length)}`, "liveness", `${results}; pipelines.claims`, "Technical Validation");
+    }
     for (const [i, b] of (["resolve", "bot-refused", "gone", "unreachable"] as const).entries()) {
       const [urls, unweighted, weighted] = s.overall.get(b)!;
       add(`URL-${n}${i + 1}`, `Sample ${n}: ${b}`, `${fmt(urls)} · ${unweighted} % unweighted · ${weighted} % weighted by pipeline claim count`, "liveness", `${file} → Overall`, "Technical Validation");
     }
     for (const status of ["202", "403", "429"]) {
       if (s.hosts.has(status)) add(`URL-${n}-${status}`, `Sample ${n}: hosts that answered ${status}`, s.hosts.get(status)!, "liveness", `${file} → Refusing hosts`, "Technical Validation");
+    }
+    // A refusal with status 200 is an answer that ended at a site's page for blocked clients (liveness-lib.ts).
+    if (release) {
+      // What the resolved answers are made of: the check records the host of the final answer and does not read the page.
+      const stored = parseCsv(fs.readFileSync(`${LIVE}/results-release${tag}.csv`, "utf8")).filter((r) => !exclAll.some((e) => e.pipeline === r.pipeline))
+        .map((r) => ({ pipeline: r.pipeline, source: r.source_id, url: r.url, final_host: r.final_host, checkedAt: r.checked_at, claims: Number(r.pipeline_claims), status: r.status === "" ? null : Number(r.status) }));
+      // How the weight of the weighted shares is spread: an importer's share of the claims of the importers sampled.
+      const weightOf = new Map<string, { claims: number; rows: number }>();
+      for (const r of stored) weightOf.set(r.pipeline, { claims: r.claims, rows: (weightOf.get(r.pipeline)?.rows ?? 0) + 1 });
+      const allClaims = [...weightOf.values()].reduce((a, w) => a + w.claims, 0);
+      const heaviest = [...weightOf].sort((a, b) => b[1].claims - a[1].claims || a[0].localeCompare(b[0])).slice(0, 3);
+      add(`URL-${n}-W`, `Sample ${n}: importers in the summary · the three with the largest weight in the weighted shares (an importer's released claims as a share of the released claims of all importers in the sample), each with its sampled source rows · the three together`,
+        `${fmt(weightOf.size)} · ${heaviest.map(([p, w]) => `${p} ${pct(w.claims, allClaims)} % (${fmt(w.rows)} ${w.rows === 1 ? "row" : "rows"})`).join(", ")} · ${pct(heaviest.reduce((a, [, w]) => a + w.claims, 0), allClaims)} %`, "liveness", `${LIVE}/results-release${tag}.csv (pipeline_claims)`, "Technical Validation");
+      // The unit of a sample is a source row. Sources that share an address were each requested on their own, which
+      // the stored times show; the row says so only because this is checked here.
+      const rowsAt = new Map<string, typeof stored>();
+      for (const r of stored) rowsAt.set(r.url, [...(rowsAt.get(r.url) ?? []), r]);
+      const shared = [...rowsAt.values()].filter((g) => g.length > 1);
+      if (new Set(stored.map((r) => r.source)).size !== stored.length) throw new Error(`${LIVE}/results-release${tag}.csv: a source is in the sample twice`);
+      if (shared.some((g) => new Set(g.map((r) => r.checkedAt)).size !== g.length)) throw new Error(`${LIVE}/results-release${tag}.csv: two sources with one address carry the same time of request, so they were not requested apart`);
+      const addressesOf = (rows: typeof stored) => new Set(rows.map((r) => r.url)).size;
+      add(`URL-${n}-UNIT`, `Sample ${n}: the unit is a source row that carries an address, and each was requested on its own (source rows in the summary) · distinct addresses among them · source rows whose address another sampled row also carries, and those addresses`,
+        `${fmt(stored.length)} · ${fmt(rowsAt.size)} · ${fmt(shared.reduce((a, g) => a + g.length, 0))} rows on ${fmt(shared.length)} addresses`, "liveness", `${LIVE}/results-release${tag}.csv (source_id, url, checked_at)`, "Technical Validation");
+      // A refusal with a status of success is an answer that ended at a site's page for blocked clients (liveness-lib.ts).
+      const blocked = stored.filter((r) => atBlockPage(r.final_host) && r.status !== null && r.status < 400 && r.status !== 202);
+      if (blocked.length) {
+        if (!s.hosts.has("200") || !s.hosts.get("200")!.startsWith(`${blocked.length} URLs: `) || blocked.some((r) => r.status !== 200)) throw new Error(`${file}: the answers at a page for blocked clients are not the ${blocked.length} that the stored results hold with status 200 (rebuild it: url-liveness.ts --release --summary${tag ? " --markers" : ""})`);
+        const siteOf = (u: string) => u.replace(/^https?:\/\/(?:www\.)?([^/?#:]+).*$/, "$1");
+        const sites = [...new Set(blocked.map((r) => siteOf(r.url)))].sort().map((site) => [site, blocked.filter((r) => siteOf(r.url) === site).length, stored.filter((r) => siteOf(r.url) === site).length] as const);
+        const byImporter = [...new Set(blocked.map((r) => r.pipeline))].map((p) => [p, blocked.filter((r) => r.pipeline === p), stored.filter((r) => r.pipeline === p).length] as const).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+        add(`URL-${n}-200`, `Sample ${n}: answers that ended at a site's page for blocked clients, served with status 200 and counted as refusals (the run's own summary of 2026-12-24 counted them as resolved) · distinct addresses among them · the sites that sent the client there, each with its sampled source rows that ended at the page of all its sampled source rows · by importer, of the source rows sampled for it, with the distinct addresses`,
+          `${s.hosts.get("200")!} · ${fmt(addressesOf(blocked))} distinct addresses · ${sites.map(([site, k, of]) => `${site} ${k} of ${of}`).join(", ")} · ${byImporter.map(([p, rows, of]) => `${p} ${rows.length} of ${of} (${addressesOf(rows)} ${addressesOf(rows) === 1 ? "address" : "addresses"})`).join(", ")}`, "liveness", `${file} → Refusing hosts; ${LIVE}/results-release${tag}.csv`, "Technical Validation");
+      }
+      const made = resolvedHosts(stored, 5);
+      if (stored.length !== s.total || made.resolved !== s.overall.get("resolve")![0]) throw new Error(`${file}: the summary has ${s.overall.get("resolve")![0]} resolved of ${s.total}; the stored results sort to ${made.resolved} of ${stored.length} (rebuild it: url-liveness.ts --release --summary${tag ? " --markers" : ""})`);
+      const s203 = stored.filter((r) => bucket(r) === "resolve" && r.status === 203);
+      const hosts203 = [...new Set(s203.map((r) => (r.final_host || "").replace(/^www\./, "")))].sort();
+      add(`URL-${n}-RES`, `Sample ${n}: the resolved answers by the host that gave the final answer (hosts with 5 or more) · at all other hosts · resolved answers of status 203`,
+        `${made.hosts.map(([h, k]) => `${h} ${fmt(k)}`).join(", ")} · ${fmt(made.others)} · ${fmt(s203.length)}${s203.length ? ` (${hosts203.join(", ")})` : ""}`,
+        "liveness", `${LIVE}/results-release${tag}.csv, sorted by scripts/paper/liveness-lib.ts`, "Technical Validation");
     }
   }
 
@@ -571,6 +692,8 @@ async function main() {
   add("MTH-14", "Tables of the database that are not in the release", `${fmt((manifest.excludedTables as unknown[]).length)} (listed in the manifest with the columns that look personal)`, "release", "MANIFEST.json → excludedTables", "Methods; Data Records");
   add("MTH-15", "Day the upstream licence terms were read", quoted("docs/paper/licence-review.md", "checked 2026-10-24").replace("checked ", ""), "census", "docs/paper/licence-review.md; docs/paper/upstream-licences.csv gives the page each statement came from", "Methods");
   add("MTH-16", "The export: isolation level, database role, time the files were finished", `${manifest.snapshot.isolation} · role ${manifest.snapshot.role} · ${manifest.exportedAt}`, "release", "MANIFEST.json → snapshot.isolation, snapshot.role, exportedAt", "Methods");
+  if (!/^[0-9a-f]{40}$/.test(String(manifest.git?.commit ?? ""))) throw new Error("MANIFEST.json records no commit of the export code");
+  add("MTH-33", "The commit of the code that exported the release, and whether every input of the export was committed when it ran", `${String(manifest.git.commit).slice(0, 7)} · ${manifest.git.uncommittedExportInputs ? "NO: the export ran with uncommitted inputs" : "yes"}`, "release", "MANIFEST.json → git.commit, git.uncommittedExportInputs", "Methods; Code Availability");
 
   // The claims tagged manual. `manual` is the default of Claim.ingestedBy, not a record of how a claim was entered:
   // the row says in which script of the repository each claim's text stands (seed scripts are looked at first).
@@ -626,18 +749,21 @@ async function main() {
   }
   // What the marked scripts hold, read in each script (the run stops if a script no longer says so).
   const HELD: Record<string, [string, string]> = {
-    nuclear_tests_v1: ["scripts/ingest-nuclear-tests.ts", "Hardcoded curated list of nuclear weapons tests"],
     iau_constellations_v1: ["scripts/ingest-astronomy.ts", "Solar system + IAU + Constellations: hardcoded"],
     solar_system_v1: ["scripts/ingest-astronomy.ts", "Solar system + IAU + Constellations: hardcoded"],
     iau_v1: ["scripts/ingest-astronomy.ts", "Solar system + IAU + Constellations: hardcoded"],
     stasi_v1: ["scripts/ingest-stasi.ts", "const CURATED_RECORDS: StasiRecord[] = ["],
   };
+  // A fifth list of the same kind, the nuclear tests, is left out of the release on verification grounds (ACC-11).
+  // The test below reads released claims, so it no longer sees that importer; its script still says what it holds.
+  const HELD_WITHDRAWN: Record<string, [string, string]> = { nuclear_tests_v1: ["scripts/ingest-nuclear-tests.ts", "Hardcoded curated list of nuclear weapons tests"] };
+  if (Object.keys(HELD_WITHDRAWN).sort().join() !== withdrawn.map((e) => e.pipeline).sort().join()) throw new Error(`MTH-32 was written for the withdrawal of ${Object.keys(HELD_WITHDRAWN).join(", ")}; the export left out ${withdrawn.map((e) => e.pipeline).join(", ") || "nothing"} on verification grounds`);
   const FETCHES_VALUES: Record<string, [string, string]> = { nist_webbook_v1: ["scripts/ingest-nist.ts", "Curated list of common elements / compounds, each with a verifiable CAS"] };
-  for (const [f, needle] of [...Object.values(HELD), ...Object.values(FETCHES_VALUES)]) quoted(f, needle);
+  for (const [f, needle] of [...Object.values(HELD), ...Object.values(HELD_WITHDRAWN), ...Object.values(FETCHES_VALUES)]) quoted(f, needle);
   const expected = [...Object.keys(HELD), ...Object.keys(FETCHES_VALUES), "manual"].sort().join(",");
   if (marked.map((m) => m[0]).sort().join(",") !== expected) throw new Error(`MTH-32: the test marks ${marked.map((m) => `${m[0]} ${m[1]}/${m[2]}`).join(", ")}; the row was written for ${expected}`);
   const heldClaims = await all(`SELECT pipeline, claims FROM pipelines WHERE pipeline IN (${Object.keys(HELD).map((t) => `'${t}'`).join(", ")}) ORDER BY claims DESC, pipeline`);
-  const heldScripts = [...new Set(Object.values(HELD).map(([f]) => f))].map((f) => {
+  const heldScripts = [...new Set([...Object.values(HELD_WITHDRAWN), ...Object.values(HELD)].map(([f]) => f))].map((f) => {
     const trailer = git("log", "--diff-filter=A", "--format=%(trailers:key=Co-Authored-By,valueonly,separator=%x2C)", "--", f).map((t) => t.replace(/\s*<[^>]*>/g, "")).filter(Boolean);
     return `${path.basename(f)}, added ${firstAdded(f)}, ${trailer.length ? `co-author trailer ${trailer[trailer.length - 1]}` : "no co-author trailer"}`;
   });
@@ -647,7 +773,7 @@ async function main() {
   const tooLong = longest.filter((x) => x.lines >= x.claims);
   if (tooLong.length) throw new Error(`MTH-32: a script of a larger importer has as many lines as the importer has claims: ${tooLong.map((x) => `${x.f} (${x.tag})`).join(", ")}`);
   const marks = (t: string) => { const m = marked.find((x) => x[0] === t)!; return `${m[1]} of ${m[2]}`; };
-  add("MTH-32", `Importers whose records are a list written into the importer's script and are not downloaded when it runs. Found by a test on every claim of the ${byImporter.size} importers with ${fmt(SMALL)} or fewer released claims (curated trajectories apart): a string value of the claim's metadata that no other claim of the importer has, or the opening of its text, stands in the script, for at least half of the importer's claims. The script of every larger importer has fewer lines than the importer has claims`, `${heldClaims.length} importers, ${fmt(heldClaims.reduce((a, r) => a + Number(r[1]), 0))} claims: ${heldClaims.map(([t, n]) => `${t} ${fmt(Number(n))} (the test finds ${marks(String(t))})`).join(" · ")}; their scripts: ${heldScripts.join(" · ")}; the test also marks nist_webbook_v1 (${marks("nist_webbook_v1")}: the script holds names and registry numbers and fetches the values from the source) and manual (${marks("manual")}; MTH-24)`, "code", "claims.text, claims.metadata of the release against the scripts that docs/paper/sources.md names; the scripts' own comments; git log --diff-filter=A", "Methods; AI Declaration");
+  add("MTH-32", `Importers whose records are a list written into the importer's script and are not downloaded when it runs. Found by a test on every claim of the ${byImporter.size} importers with ${fmt(SMALL)} or fewer released claims (curated trajectories apart; importers the release leaves out are not tested): a string value of the claim's metadata that no other claim of the importer has, or the opening of its text, stands in the script, for at least half of the importer's claims. The script of every larger importer has fewer lines than the importer has claims`, `${heldClaims.length} importers, ${fmt(heldClaims.reduce((a, r) => a + Number(r[1]), 0))} claims: ${heldClaims.map(([t, n]) => `${t} ${fmt(Number(n))} (the test finds ${marks(String(t))})`).join(" · ")}; a fifth such list is not in the release: ${withdrawn.map((e) => `${e.pipeline}, ${fmt(e.claims)} claims in the database, left out on verification grounds (ACC-11)`).join("; ")}; the scripts: ${heldScripts.join(" · ")}; the test also marks nist_webbook_v1 (${marks("nist_webbook_v1")}: the script holds names and registry numbers and fetches the values from the source) and manual (${marks("manual")}; MTH-24)`, "code", "claims.text, claims.metadata of the release against the scripts that docs/paper/sources.md names; the scripts' own comments; git log --diff-filter=A", "Methods; AI Declaration");
   // What the text of a claim is. No column says it, so the importers were sorted into docs/paper/claim-text-forms.csv
   // by reading, for each, two sampled claims (the two with the lowest md5 of the claim id) and the line of its
   // script that builds the text. The AI assistant that prepared this table did the sorting, not a rule; the counts
@@ -655,22 +781,17 @@ async function main() {
   // 2.12, 2.21), and for echr_judgments_v1, which has no script, the importer was sorted from its claims alone.
   // MTH-31 is a check of the sorting that needs no reading.
   const FORMS_CSV = "docs/paper/claim-text-forms.csv";
-  const formRows = fs.readFileSync(FORMS_CSV, "utf8").trim().split("\n").slice(1).map((l) => l.split(","));
-  const FORM_NAMES: Record<string, string> = {
-    sentence: "a sentence or labelled statement that the importer builds from fields of the record",
-    title: "the record's own title or name, alone",
-    title_with_fields: "the record's title with other fields of the record before or after it (an archive, a creator, a number, a date)",
-    title_or_abstract: "the opening of the work's abstract, or its title",
-    mixed: "claims of both kinds (a title; a built sentence)",
-    drafted: "a sentence written for the claim (curated trajectories, the book extraction, the earliest case studies)",
-  };
-  if (formRows.some((r) => r.length !== 2 || !(r[1] in FORM_NAMES))) throw new Error(`${FORMS_CSV}: every row is pipeline,textForm with a known form`);
+  const formOf = textForms(code(FORMS_CSV));
+  const FORM_NAMES: Record<string, string> = TEXT_FORM_MEANING;
   await c.run(`CREATE TEMP TABLE text_forms (pipeline VARCHAR, form VARCHAR)`);
-  await c.run(`INSERT INTO text_forms VALUES ${formRows.map(([pl, f]) => `('${pl.replace(/'/g, "''")}', '${f}')`).join(", ")}`);
-  const uncovered = await one(`SELECT count(*) FROM (SELECT pipeline FROM pipelines EXCEPT SELECT pipeline FROM text_forms) u`) + await one(`SELECT count(*) FROM (SELECT pipeline FROM text_forms EXCEPT SELECT pipeline FROM pipelines) u`);
-  if (uncovered || formRows.length !== await one(`SELECT count(*) FROM pipelines`)) throw new Error(`${FORMS_CSV} does not list exactly the importers of the pipelines file (${uncovered} differ)`);
+  await c.run(`INSERT INTO text_forms VALUES ${[...formOf].map(([pl, f]) => `('${pl}', '${f}')`).join(", ")}`);
+  // Every released importer has a form. A line for an importer the release leaves out may stay (the nuclear tests).
+  const unsorted = (await all(`SELECT pipeline FROM pipelines EXCEPT SELECT pipeline FROM text_forms ORDER BY 1`)).map((r) => String(r[0]));
+  const strayForms = (await all(`SELECT pipeline FROM text_forms EXCEPT SELECT pipeline FROM pipelines ORDER BY 1`)).map((r) => String(r[0])).filter((pl) => !exclAll.some((e) => e.pipeline === pl));
+  if (unsorted.length || strayForms.length) throw new Error(`${FORMS_CSV}: no form for ${unsorted.join(", ") || "none"}; a form for an importer that is neither released nor left out: ${strayForms.join(", ") || "none"}`);
+  if (await one(`SELECT count(*) FROM pipelines p JOIN text_forms f USING (pipeline) WHERE p.textForm IS DISTINCT FROM f.form`)) throw new Error(`pipelines.textForm of the release is not the form ${FORMS_CSV} gives`);
   const forms = await all(`SELECT f.form, count(*), sum(p.claims) FROM text_forms f JOIN pipelines p USING (pipeline) GROUP BY 1 ORDER BY 3 DESC`);
-  add("MTH-27", "Claims by the form of their text. The importers were sorted by reading two sampled claims of each and the line of its script that builds the text; the AI assistant that prepared this table did the sorting, and the table is docs/paper/claim-text-forms.csv", forms.map(([f, n, k]) => `${FORM_NAMES[String(f)]}: ${fmt(Number(n))} ${Number(n) === 1 ? "importer" : "importers"}, ${withPct(Number(k), claims)} of the claims`).join(" · "), "release", `${FORMS_CSV} ⋈ pipelines.claims`, "Methods; Data Overview; Usage Notes");
+  add("MTH-27", "Claims by the form of their text. The importers were sorted by reading two sampled claims of each and the line of its script that builds the text; the AI assistant that prepared this table did the sorting, and the table is docs/paper/claim-text-forms.csv", forms.map(([f, n, k]) => `${FORM_NAMES[String(f)]}: ${fmt(Number(n))} ${Number(n) === 1 ? "importer" : "importers"}, ${withPct(Number(k), claims)} of the claims`).join(" · "), "release", `pipelines.textForm (from ${FORMS_CSV}) and pipelines.claims`, "Methods; Data Records; Data Overview; Usage Notes");
   const formsByDomain = await all(`SELECT p.domain, f.form, count(*), sum(p.claims) FROM text_forms f JOIN pipelines p USING (pipeline) GROUP BY 1, 2 ORDER BY 1, 4 DESC`);
   add("MTH-28", "The form of the claim text by domain (form: importers, claims)", [...new Set(formsByDomain.map((r) => String(r[0])))].map((d) => `${d}: ${formsByDomain.filter((r) => r[0] === d).map(([, f, n, k]) => `${String(f).replace(/_/g, " ")} ${fmt(Number(n))}, ${fmt(Number(k))}`).join("; ")}`).join(" · "), "release", `${FORMS_CSV} ⋈ pipelines.domain, pipelines.claims`, "Methods");
   // One row per importer, for the supplement: what the pipelines file of the release says, with the form of the
@@ -742,8 +863,11 @@ async function main() {
   add("CHK-4", "— of the counted changes among them", tallyText(chk.outcomesOfCountedChanges), "check", `${CHK} → outcomesOfCountedChanges`, "Technical Validation");
   add("CHK-5", "Rows that are not supported, and the counted changes among them", `${fmt(chk.failedRows)} rows (${pct(chk.failedRows, chk.rows)} % of ${fmt(chk.rows)}) · ${fmt(chk.failedCountedChanges)} counted changes (${pct(chk.failedCountedChanges, chk.countedChanges)} % of ${fmt(chk.countedChanges)})`, "check", `${CHK} → failedRows, failedCountedChanges`, "Technical Validation");
   add("CHK-6", "Claims with a counted change among the rows checked: those that keep at least one supported change · those that lose every one", `${fmt(chk.claimsKeepingACheckedChange)} · ${fmt(chk.claimsLosingEveryCheckedChange)} (of ${fmt(chk.claimsWithCountedChange)})`, "check", `${CHK} → claimsKeepingACheckedChange, claimsLosingEveryCheckedChange`, "Technical Validation");
-  if (chk.recount.t1Before !== t1 || chk.recount.t2Before !== t2) throw new Error(`${CHK}: the recount starts from T1 ${chk.recount.t1Before} and T2 ${chk.recount.t2Before}, the export has ${t1} and ${t2}`);
-  add("CHK-7", "T1 and T2 recounted on the release files with the unsupported rows set aside before changes are counted (what the next export does; T2 and T1 are always quoted together)", `T1 ${fmt(chk.recount.t1Before)} → ${fmt(chk.recount.t1After)} · T2 ${fmt(chk.recount.t2Before)} → ${fmt(chk.recount.t2After)} · counted changes with a source of their own ${fmt(chk.recount.changesBefore)} → ${fmt(chk.recount.changesAfter)}`, "check", `${CHK} → recount (scripts/paper/enrichment-check.ts verify)`, "Technical Validation");
+  // The check was made on the release files of 2026-12-24, which still counted these rows, and it recounted T1 and
+  // T2 there with the unsupported rows set aside. This release sets them aside itself: the two must agree.
+  const changesT1 = await one(`SELECT count(*) FROM status_history WHERE trajectoryChange = 't1'`);
+  if (chk.recount.t1After !== t1 || chk.recount.t2After !== t2 || chk.recount.changesAfter !== changesT1) throw new Error(`${CHK}: the check's recount gives T1 ${chk.recount.t1After}, T2 ${chk.recount.t2After} and ${chk.recount.changesAfter} counted changes with a source of their own; this export has ${t1}, ${t2} and ${changesT1}`);
+  add("CHK-7", "T1 and T2 before and after the unsupported rows were set aside: the release files of 2026-12-24, which counted them, against this release (the check's own recount on the earlier files gives the figures of this release; T2 and T1 are always quoted together)", `T1 ${fmt(chk.recount.t1Before)} → ${fmt(t1)} · T2 ${fmt(chk.recount.t2Before)} → ${fmt(t2)} · counted changes with a source of their own ${fmt(chk.recount.changesBefore)} → ${fmt(changesT1)}`, "check", `${CHK} → recount (scripts/paper/enrichment-check.ts verify); claims.trajectoryT1, trajectoryT2 and status_history.trajectoryChange of this release`, "Technical Validation");
   add("CHK-8", "Rows checked and rows supported, by importer", Object.entries(chk.outcomesByImporter as Record<string, Record<string, number>>).map(([imp, o]) => [imp, Object.values(o).reduce((a, b) => a + b, 0), o.supported ?? 0] as const).sort((a, b) => b[1] - a[1]).map(([imp, n, ok]) => `${imp} ${fmt(n)} / ${fmt(ok)}`).join(" · "), "check", `${CHK} → outcomesByImporter`, "Technical Validation");
   add("CHK-9", "Rows on which the event was not found: the whole text of the document was read · only a record or an abstract could be read", `${fmt(chk.eventNotInTextRead.wholeTextRead)} · ${fmt(chk.eventNotInTextRead.fullTextUnread)}`, "check", `${CHK} → eventNotInTextRead`, "Technical Validation");
   const deadHosts = new Map<string, number>();
@@ -753,6 +877,26 @@ async function main() {
   add("CHK-11", "Supported rows: where the code found the row's date", tallyText(chk.supportedDateFoundIn), "check", `${CHK} → supportedDateFoundIn`, "Technical Validation");
   add("CHK-12", "Supported rows that follow an unsupported row of the same claim (their stored from-status rests on a row that failed)", (chk.supportedRowsAfterAFailedRow as number[]).length, "check", `${CHK} → supportedRowsAfterAFailedRow`, "Technical Validation");
   add("CHK-13", "Client name sent with the requests of the two checks", String(chk.userAgent), "check", `${CHK} → userAgent`, "Technical Validation");
+  // What the release carries of the check: one verdict per row in status_history.sourceCheck, and the flag.
+  const verdicts = sourceChecks(code("docs/paper/enrichment-check/results.csv"));
+  const wantVerdicts = tally(verdicts.map((v) => v.value));
+  const gotVerdicts = await all(`SELECT sourceCheck, count(*), count(*) FILTER (WHERE unverifiedEnrichment) FROM status_history WHERE sourceCheck IS NOT NULL GROUP BY 1 ORDER BY 2 DESC, 1`);
+  const sameVerdicts = gotVerdicts.length === Object.keys(wantVerdicts).length && gotVerdicts.every(([v, n2, f]) => wantVerdicts[String(v)] === Number(n2) && Number(f) === (isUnverified(String(v) as Parameters<typeof isUnverified>[0]) ? Number(n2) : 0));
+  if (!sameVerdicts || verdicts.filter((v) => isUnverified(v.value)).length !== flaggedRows) throw new Error("status_history.sourceCheck and unverifiedEnrichment of the release are not the verdicts of docs/paper/enrichment-check/results.csv");
+  const pf = manifest.profile.figures as Record<string, number>;
+  const profiled = (key: string) => { const v = pf[key]; if (typeof v !== "number") throw new Error(`MANIFEST.profile.figures has no ${key}`); return v; };
+  if (profiled("claims.withUnverifiedEnrichmentRow") !== flaggedClaims) throw new Error("MANIFEST.profile: the claims with a flagged row are not those of the file");
+  add("CHK-14", "The verdicts as the release carries them (status_history.sourceCheck): rows by value. A row is flagged unverifiedEnrichment unless its value is supported", gotVerdicts.map(([v, n2]) => `${String(v)} ${fmt(Number(n2))}`).join(" · "), "release", "status_history.sourceCheck; equal to docs/paper/enrichment-check/results.csv, where event_not_on_page with fullText = unread is written full_text_unread", "Data Records; Technical Validation");
+  add("CHK-15", "Rows flagged unverifiedEnrichment · the claims they are on · those claims that still meet T1 through another change", `${fmt(flaggedRows)} rows · ${fmt(flaggedClaims)} claims · ${fmt(profiled("claims.withUnverifiedEnrichmentRow.t1"))} still meet T1`, "release", "status_history.unverifiedEnrichment; claims.trajectoryT1; MANIFEST.json → profile.figures", "Data Records; Technical Validation; Usage Notes");
+  add("CHK-16", "Claims whose current label is the status of a flagged row (the latest dated row of the claim is flagged and the label equals its toAxis): the label was not changed", profiled("claims.labelFromUnverifiedRow"), "release", "MANIFEST.json → profile.figures → claims.labelFromUnverifiedRow (claims.epistemicAxis against the latest row by date)", "Technical Validation; Usage Notes");
+  if (profiled("history.countedAfterUnverifiedRow") !== (chk.supportedRowsAfterAFailedRow as number[]).length) throw new Error("the counted changes that follow a flagged row are not the supported rows after a failed row of the check (CHK-12)");
+  add("CHK-17", "Counted changes whose row directly follows a flagged row of the same claim: the stored fromAxis is the status of the flagged row (CHK-12 in the files of this release)", profiled("history.countedAfterUnverifiedRow"), "release", "MANIFEST.json → profile.figures → history.countedAfterUnverifiedRow", "Data Records; Usage Notes");
+  const unread = verdicts.filter((v) => v.value === "full_text_unread").length;
+  if (unread !== chk.eventNotInTextRead.fullTextUnread) throw new Error("the rows whose full text was not read differ between results.csv and the summary");
+  add("CHK-18", "Rows that fail because the document could not be read in full: the publisher refused the check's client, a title and an abstract were read, and the event is not in them. Not verified and not refuted; flagged by the owner's decision of 2026-12-24", `${fmt(unread)} rows (sourceCheck = full_text_unread)`, "release", "status_history.sourceCheck = full_text_unread", "Technical Validation; Usage Notes");
+  const regOnly = chk.supportedOnRegistrationDateOnly as number[];
+  if (regOnly.length !== (chk.supportedDateFoundIn["crossref: DOI registered"] ?? -1)) throw new Error(`${CHK}: supportedOnRegistrationDateOnly and supportedDateFoundIn disagree`);
+  add("CHK-19", "Supported rows whose date agrees only with the day the DOI was registered at Crossref (rule 13 of the check, kept by the owner's decision of 2026-12-24); the rows of results.csv", `${fmt(regOnly.length)} rows (${regOnly.join(", ")})`, "check", `${CHK} → supportedOnRegistrationDateOnly`, "Technical Validation");
 
   // ── P. The entries of the five lists held in scripts, compared with their pages ──
   const LST = "docs/paper/list-check/summary.json";
@@ -779,6 +923,31 @@ async function main() {
   add("LST-13", "The addresses the claims name, by what they answer; and the claims at an address that answers 404, by importer", `${fmt(lst.addresses)} addresses: ${Object.entries(lst.addressStatus as Record<string, number>).map(([k, v]) => `${k} ${fmt(v)}`).join(" · ")}; claims at a 404 address: ${at404.join(" · ")}`, "check", `${LST} → addressStatus, entriesByAddressStatusAndImporter`, "Technical Validation");
   const byFact = lst.otherPages.particularsByFactAndOutcome as Record<string, Record<string, number>>;
   add("LST-14", "Second comparison: the particulars that differ from the row of Wikipedia's table, by kind", Object.entries(byFact).filter(([, v]) => v.differs).sort((a, b) => b[1].differs - a[1].differs).map(([k, v]) => `${k} ${fmt(v.differs)}`).join(" · "), "check", `${LST} → otherPages.particularsByFactAndOutcome`, "Technical Validation");
+  // What the release carries of the comparison: a result on each claim of the four lists that stay, and the
+  // results of the withdrawn importer's entries in the manifest.
+  const entries = listChecks(code("docs/paper/list-check/results.csv"));
+  const releasedEntries = await all(`SELECT id, ingestedBy, listCheck, listCheckOtherPage FROM claims WHERE listCheck IS NOT NULL OR listCheckOtherPage IS NOT NULL OR listCheckParticulars IS NOT NULL`);
+  const entryOf = new Map(entries.map((e) => [e.claimId, e]));
+  const wrongEntry = releasedEntries.filter(([id, imp, own, other]) => { const e = entryOf.get(String(id)); return !e || e.importer !== imp || e.own !== own || (e.other ?? null) !== (other ?? null); });
+  const keptEntries = entries.filter((e) => !withdrawn.some((w) => w.pipeline === e.importer));
+  if (wrongEntry.length || releasedEntries.length !== keptEntries.length) throw new Error(`claims.listCheck of the release is not docs/paper/list-check/results.csv for the importers that stay (${wrongEntry.length} differ; ${releasedEntries.length} claims carry a result, ${keptEntries.length} entries are of importers in the release)`);
+  const byImp = (l: typeof entries, f: (e: (typeof entries)[number]) => string | null) => [...new Set(l.map((e) => e.importer))].map((imp) => `${imp} ${Object.entries(tally(l.filter((e) => e.importer === imp && f(e) !== null).map((e) => f(e)!))).map(([k2, n2]) => `${k2.replace(/_/g, " ")} ${fmt(n2)}`).join(", ")}`).join(" · ");
+  // An entry was compared with its page unless it names no page that can be read (no_page) or no address at all (no_address).
+  const NO_PAGE = ["no_page", "no_address"];
+  const ownSummary = (l: typeof entries) => {
+    const t = tally(l.map((e) => e.own)), without = NO_PAGE.reduce((a, k2) => a + (t[k2] ?? 0), 0);
+    return `without a page to compare with ${fmt(without)} (${NO_PAGE.filter((k2) => t[k2]).map((k2) => `${k2.replace(/_/g, " ")} ${fmt(t[k2])}`).join(", ") || "none"}) · compared with their page ${fmt(l.length - without)}: ${["agrees", "agrees_when_rounded", "not_given", "differs"].map((k2) => `${k2.replace(/_/g, " ")} ${fmt(t[k2] ?? 0)}`).join(", ")}`;
+  };
+  add("LST-16", "Claims of the release that carry the result of the comparison with the page they cite (claims.listCheck): all four lists, then by importer and result", `${fmt(keptEntries.length)} claims: ${ownSummary(keptEntries)}; by importer: ${byImp(keptEntries, (e) => e.own)}`, "release", "claims.listCheck; equal to docs/paper/list-check/results.csv (an entry's result is the worst of its particulars)", "Data Records; Technical Validation; Usage Notes");
+  const keptOther = keptEntries.filter((e) => e.other !== null);
+  add("LST-17", "— of which with a result of the second comparison (claims.listCheckOtherPage), by importer and result", `${fmt(keptOther.length)} claims: ${byImp(keptOther, (e) => e.other)}`, "release", "claims.listCheckOtherPage", "Data Records; Technical Validation");
+  const tallyOf = (o: Record<string, number>) => Object.entries(o).map(([k2, n2]) => `${k2.replace(/_/g, " ")} ${fmt(n2)}`).join(" · ");
+  for (const w of withdrawn) {
+    const mine = entries.filter((e) => e.importer === w.pipeline);
+    const listed = new Map((w.check?.results ?? []).map((r) => [r.claimId, r]));
+    if (!w.check || w.check.entries !== mine.length || mine.length !== w.claims || mine.some((e) => listed.get(e.claimId)?.result !== e.own || (listed.get(e.claimId)?.otherPage ?? null) !== (e.other ?? null))) throw new Error(`MANIFEST.excludedPipelines: the entry of ${w.pipeline} does not carry the committed results of the list check`);
+    add("LST-18", `The importer left out on verification grounds (${w.pipeline}): entries with a result in MANIFEST.json, by result of the comparison with the page the claim cites; and of the second comparison`, `${fmt(w.check.entries)} entries: ${ownSummary(mine)}; second comparison, ${fmt(w.check.entriesComparedWithAnotherPage)} entries: ${tallyOf(w.check.entriesByOtherPageResult)}`, "release", "MANIFEST.json → excludedPipelines[ground = verification].check", "Methods; Data Records; Technical Validation");
+  }
   add("LST-15", "Second comparison: pages of Wikipedia read, by list", Object.entries(lst.otherPages.pagesRead as Record<string, number>).map(([k, v]) => `${k} ${fmt(v)}`).join(" · "), "check", `${LST} → otherPages.pagesRead`, "Technical Validation");
 
   // ── Q. The validator's run on the release, and the design of the annotation sample ──
@@ -787,10 +956,13 @@ async function main() {
   if (!val.includes(`snapshot ${snapshot}`) || !/^all hard checks passed$/m.test(val)) throw new Error(`${VAL} is not the log of a passed run on this export`);
   const okLines = val.split("\n").filter((l) => l.startsWith("ok  ")), failLines = val.split("\n").filter((l) => l.startsWith("FAIL"));
   const okOf = (re: RegExp) => okLines.filter((l) => re.test(l)).length;
-  add("VAL-1", "Hard checks of the validator (scripts/paper/validate-export.ts) on the release files: passed of run", `${okLines.length} of ${okLines.length + failLines.length}`, "check", `${VAL} (run 2026-12-24 on the export folder; no database access)`, "Technical Validation");
+  add("VAL-1", "Hard checks of the validator (scripts/paper/validate-export.ts) on the release files: passed of run", `${okLines.length} of ${okLines.length + failLines.length}`, "check", `${VAL} (run on the export folder; no database access)`, "Technical Validation");
   add("VAL-2", "— files whose SHA-256 checksum equals the manifest's · tables with the same number of rows in Parquet and in CSV", `${okOf(/^ok {3}sha256 /)} files · ${okOf(/parquet [\d,]+ rows = csv\.gz/)} tables`, "check", `${VAL} → Checksums and row counts`, "Technical Validation");
   add("VAL-3", "— foreign keys checked, each with no orphan row · sources not referenced by a link or a history row", `${okOf(/→ (?:claims|sources): 0 orphans/)} keys, 0 orphans · ${inCode(VAL, /sources not referenced by an edge or history row: (\d+)/)}`, "check", `${VAL} → Referential integrity`, "Technical Validation");
   add("VAL-4", "— text columns searched for strings that look like an email address, and strings found", `${okOf(/: 0 email-like strings/)} columns · 0`, "check", `${VAL} → Personal data`, "Technical Validation");
+  const sectionOk = (heading: string) => { const at = val.indexOf(`## ${heading}`); if (at < 0) throw new Error(`${VAL}: no section "${heading}"`); const body = val.slice(at).split("\n## ")[0].split("\n"); if (body.some((l) => l.startsWith("FAIL"))) throw new Error(`${VAL}: a check failed in "${heading}"`); return body.filter((l) => l.startsWith("ok  ")).length; };
+  add("VAL-6", "— checks of the release rule (both grounds of exclusion, the accounting) · of the verdicts of the enrichment check in the files, with a recount of every counted change over the kept rows · of the results of the list check in the files and in the manifest · of the form of the claim text", `${sectionOk("Release rule")} · ${sectionOk("The enrichment check in the files")} · ${sectionOk("The list check in the files")} · ${sectionOk("The form of the claim text")}`, "check", `${VAL} → Release rule; The enrichment check in the files; The list check in the files; The form of the claim text`, "Technical Validation");
+  add("VAL-7", "— history rows whose trajectoryChange differs from a recount made from the files alone (placeholder-dated and flagged rows set aside, each kept row compared with the kept row before it)", `${inCode(VAL, /trajectoryChange equals a recount over the kept rows: (\d+) of [\d,]+ rows differ/)} of ${inCode(VAL, /trajectoryChange equals a recount over the kept rows: \d+ of ([\d,]+) rows differ/)}`, "check", `${VAL} → The enrichment check in the files`, "Technical Validation");
   const beside = [...val.matchAll(/^- (.+?): ([\d,]+) \(census ([\d,]+)\)$/gm)];
   if (!beside.length) throw new Error(`${VAL}: the figures beside the census were not found`);
   add("VAL-5", "Counts of the export set beside the census of the same day (two separate computations of the same definitions): compared · equal", `${beside.length} · ${beside.filter((m2) => m2[2] === m2[3]).length}`, "check", `${VAL} → Figures: export beside the release-basis census`, "Technical Validation");
@@ -806,6 +978,16 @@ async function main() {
   add("ANN-2", "— the frame: released claims a sample item could be, and the claims left out of it", `${fmt(ann.frame.inFrame)} of ${fmt(ann.frame.claims)}: left out ${fmt(ann.excluded.noLabel)} with no label · ${fmt(ann.excluded.reviewedByPerson)} whose reviewedBy names a person · ${fmt(ann.excluded.guidelineExamples)} used as examples in the guidelines`, "check", `${ANN} → frame, excluded`, "Technical Validation");
   add("ANN-3", "— strata and allocation", `${strata.length} strata: ${part("bulk").length} of the bulk records (domain by label) · ${part("curated").length} of the curated trajectories (seed script by label) · allocation in proportion to the square root of a stratum's size · at least ${ann.options.floor} items per stratum and ${ann.options.rareMin} per rare status value, or all there are · seed ${ann.options.seed}`, "check", `${ANN} → strata, options`, "Technical Validation");
   add("ANN-4", "— items on claims with an enrichment script (enrichedTrajectory)", ann.enrichedItems, "check", `${ANN} → enrichedItems`, "Technical Validation");
+  add("ANN-7", "— of which on a claim with a status row flagged unverifiedEnrichment (they keep their place in the sample; the score lists them apart)", ann.unverifiedEnrichmentItems, "check", `${ANN} → unverifiedEnrichmentItems; docs/paper/annotation/key.csv → unverified_enrichment`, "Technical Validation");
+  {
+    // The sample was drawn from the release files of 2026-12-24 and stays as drawn: the draw from this release gives
+    // the annotator's file byte for byte. The manifest records the re-basing; the checksums are compared here.
+    const rebased = (ann.rebased ?? []) as { from: { dir: string; snapshot: string }; fromFiles: { sha256: string; file: string }[]; strataResized: { stratum: string; sizeBefore: number; sizeAfter: number }[]; itemsMarkedUnverified: { before: number; after: number } }[];
+    const shaOf = (l: { sha256: string; file: string }[] | undefined, f: string) => l?.find((x) => x.file === f)?.sha256;
+    if (rebased.some((r) => shaOf(r.fromFiles, "sample.csv") !== shaOf(ann.files, "sample.csv"))) throw new Error(`${ANN}: sample.csv is not the file of the first draw`);
+    if (shaOf(ann.files, "sample.csv") !== sha256Of("docs/paper/annotation/sample.csv")) throw new Error(`${ANN}: sample.csv is not the file the manifest names`);
+    add("ANN-8", "The sample as drawn: the export it was first drawn from · whether the draw from this release gives the same sample.csv · strata whose number of claims changed · items dropped", rebased.length ? `${rebased[0].from.dir} (snapshot ${rebased[0].from.snapshot}) · the same file, byte for byte · ${rebased.flatMap((r) => r.strataResized).map((x) => `${x.stratum}: ${fmt(x.sizeBefore)} → ${fmt(x.sizeAfter)}`).join("; ") || "none"} · 0` : "this release · n/a · none · 0", "check", `${ANN} → rebased; scripts/paper/annotation-sample.ts --rebase`, "Technical Validation");
+  }
   const prefix = (n: number) => { const p = (ann.order.prefixes as { n: number; halfWidth50: Record<string, number>; halfWidth90: Record<string, number> }[]).find((x) => x.n === n); if (!p) throw new Error(`${ANN}: no prefix of ${n} items`); return `n = ${n}: bulk ${p.halfWidth50.bulk} (${p.halfWidth90.bulk}), curated ${p.halfWidth50.curated} (${p.halfWidth90.curated})`; };
   add("ANN-5", "Design margin if the first n items are labelled: half-width of a 95 % interval, in percentage points, for a share of 50 % (and of 90 %) in every stratum; from the design alone, no label enters it", [200, 400, 600, ann.items].map(prefix).join(" · "), "check", `${ANN} → order.prefixes`, "Technical Validation");
   add("ANN-6", "Items labelled so far", fs.existsSync("docs/paper/annotation/labels.csv") ? "labels.csv exists: read the size of the sample from annotation/results.json once it is scored" : "0 (docs/paper/annotation/labels.csv does not exist yet)", "check", "docs/paper/annotation/", "Technical Validation");
@@ -819,7 +1001,7 @@ async function main() {
   if (!printed.every((x) => run.includes(x))) throw new Error(`${RUN}: the snippets did not print the release's counts (${printed.join(" / ")})`);
   add("USE-1", "The load snippets of Usage Notes (docs/paper/usage-notes/load.sql, load.py) were run on the release files with", ranWith, "check", `${RUN} (the output of both snippets; they print ${fmt(claims)} claims, ${fmt(t2)} in T2 and ${fmt(t1)} in T1)`, "Usage Notes");
   const LIVE_TS = "scripts/paper/url-liveness.ts";
-  add("URL-UA", "The link check: client name as sent, request rule, time limit, and how the samples were drawn", `${inCode(LIVE_TS, /const UA = opt\("user-agent", "([^"]+)"\)/)} · one request at a time per host, at least ${Number(inCode(LIVE_TS, /const HOST_GAP_MS = ([\d_]+);/).replace(/_/g, "")) / 1000} s apart · ${Number(inCode(LIVE_TS, /const TIMEOUT_MS = ([\d_]+);/).replace(/_/g, "")) / 1000} s · sample: by importer, every importer ${inCode(LIVE_TS, /a\.set\(p, Math\.min\((\d+), s\)\)/)} addresses or all it has, the rest in proportion to its number of addresses; order by a hash of the source id and the seed ${inCode(LIVE_TS, /const SEED = opt\("seed", "([^"]+)"\)/)}`, "code", `${LIVE_TS} → UA, HOST_GAP_MS, TIMEOUT_MS, the allocation, SEED`, "Technical Validation");
+  add("URL-UA", "The link check: client name as sent, request rule, time limit, and how the samples were drawn", `${inCode(LIVE_TS, /const UA = opt\("user-agent", "([^"]+)"\)/)} · one request at a time per host, at least ${Number(inCode(LIVE_TS, /const HOST_GAP_MS = ([\d_]+);/).replace(/_/g, "")) / 1000} s apart · ${Number(inCode(LIVE_TS, /const TIMEOUT_MS = ([\d_]+);/).replace(/_/g, "")) / 1000} s · sample: by importer, every importer ${inCode(LIVE_TS, /a\.set\(p, Math\.min\((\d+), s\)\)/)} sources with an address or all it has, the rest in proportion to its number of such sources (the unit is a source row; one address can stand on several); order by a hash of the source id and the seed ${inCode(LIVE_TS, /const SEED = opt\("seed", "([^"]+)"\)/)}`, "code", `${LIVE_TS} → UA, HOST_GAP_MS, TIMEOUT_MS, the allocation, SEED`, "Technical Validation");
   {
     // The categories of the link check, as the summary of the run states them.
     const summary = code("docs/paper/url-liveness/summary-release.md");
@@ -866,6 +1048,109 @@ async function main() {
     add(id, `Example claim: ${form} (${importer}, id ${claimId})`, `${shown} · ${Number(len)} characters · dated ${day} · labelled ${axis}${id === "EX-5" ? ` · the work's title: ${title}` : ""}`, "release", `claims where id = '${claimId}'`, "Methods");
   }
 
+  // ── The figures ──────────────────────────────────────────────────────────────
+  // What the legends say about the four figures. Each value is counted here from the release and compared with
+  // the table that the figure's script wrote beside the figure; the run stops if a figure was drawn from another
+  // export or shows other numbers (draw again: scripts/paper/figures/make-all.sh).
+  const FIG_DIR = "docs/paper/figures";
+  const figTable = (name: string) => {
+    const f = path.join(FIG_DIR, name);
+    if (!fs.existsSync(f)) throw new Error(`${f} is missing: draw the figures (scripts/paper/figures/make-all.sh)`);
+    const text = fs.readFileSync(f, "utf8");
+    const first = text.slice(0, text.indexOf("\n"));
+    if (!first.startsWith("# ") || !first.includes(`release ${path.basename(dir)}, snapshot ${snapshot},`)) throw new Error(`${f} was not drawn from this export: draw the figures again`);
+    return parseCsv(text.slice(text.indexOf("\n") + 1));
+  };
+  const same = (what: string, release: number, figure: number) => { if (release !== figure) throw new Error(`${what}: the figure's table has ${figure}, the release ${release}; draw the figures again`); };
+  const sumOfCol = (t: Record<string, string>[], col: string) => t.reduce((s, r) => { if (!(col in r)) throw new Error(`a figure's table has no column ${col}`); return s + Number(r[col]); }, 0);
+
+  // Figure 1: the files, the references between them, the layers.
+  const f1 = figTable("fig1-structure.csv");
+  const f1v = (kind: string, file: string, what: string) => { const r = f1.find((x) => x.kind === kind && x.file === file && x.column_or_layer === what); if (!r) throw new Error(`fig1-structure.csv: no row ${kind} / ${file} / ${what}`); return Number(r.rows_or_claims); };
+  const profileRows = manifest.profile.tables as Record<string, { rows: number }>;
+  for (const t of TABLES) same(`Figure 1, rows of ${t}`, profileRows[t].rows, f1v("file", t, ""));
+  const refs = f1.filter((r) => r.kind === "reference"), partly = refs.filter((r) => Number(r.rows_with_the_column_empty) > 0);
+  if (partly.length !== 1 || partly[0].file !== "status_history" || partly[0].column_or_layer !== "sourceId") throw new Error("fig1-structure.csv: the references that are empty on some rows are not the one the legend names");
+  const histWithSource = await one(`SELECT count(sourceId) FROM status_history`), firstRows = await one(`SELECT count(*) FROM status_history WHERE rowKind = 'first'`);
+  const rowsT1 = await one(`SELECT count(*) FROM status_history WHERE trajectoryChange = 't1'`), rowsT2only = await one(`SELECT count(*) FROM status_history WHERE trajectoryChange = 't2_only'`);
+  const [t1Upstream, t1Enriched, t1Curated] = (await all(`SELECT count(*) FILTER (WHERE NOT curatedTrajectory AND NOT enrichedTrajectory), count(*) FILTER (WHERE enrichedTrajectory), count(*) FILTER (WHERE curatedTrajectory) FROM claims WHERE trajectoryT1`))[0].map(Number);
+  same("Figure 1, rows of status_history that name a source", histWithSource, Number(partly[0].rows_or_claims));
+  same("Figure 1, T2 claims", t2, f1v("layer", "claims", "trajectory layer (T2)"));
+  same("Figure 1, T1 claims", t1, f1v("layer", "claims", "trajectory layer (T1)"));
+  same("Figure 1, T1 claims from an upstream record", t1Upstream, f1v("origin", "claims", "upstream record"));
+  same("Figure 1, T1 claims from a per-claim script", t1Enriched, f1v("origin", "claims", "per-claim script drafted by a language model"));
+  same("Figure 1, T1 curated trajectories", t1Curated, f1v("origin", "claims", "LLM-drafted curated trajectory"));
+  same("Figure 1, first rows", firstRows, f1v("rows", "status_history", "status assigned at ingest"));
+  same("Figure 1, counted changes", rowsT1 + rowsT2only, f1v("rows", "status_history", "counted change"));
+  add("FIG-1", "Figure 1 — what the diagram states: files · references between files · the two layers · origin of the change of the T1 claims · rows of the history file", `${TABLES.length} files · ${refs.length} references, ${partly.length} of them empty on some rows (status_history.sourceId, filled on ${fmt(histWithSource)} rows) · record layer: ${fmt(claims)} claims · trajectory layer: ${fmt(t2)} claims in T2, ${fmt(t1)} of them in T1 · of the T1 claims: an upstream record ${fmt(t1Upstream)}, a per-claim script drafted by a language model ${fmt(t1Enriched)}, an LLM-drafted curated trajectory ${fmt(t1Curated)} · first rows ${fmt(firstRows)} · counted changes ${fmt(rowsT1 + rowsT2only)} (t1 ${fmt(rowsT1)}, t2_only ${fmt(rowsT2only)})`, "release", "the files of the release and MANIFEST.json → profile.tables; compared with docs/paper/figures/fig1-structure.csv", "Figure 1");
+
+  // Figure 2: the examples, chosen by scripts/paper/figures/choose-examples.ts.
+  const F2 = path.join(FIG_DIR, "fig2-examples.json");
+  if (!fs.existsSync(F2)) throw new Error(`${F2} is missing: run scripts/paper/figures/choose-examples.ts`);
+  const sel = JSON.parse(fs.readFileSync(F2, "utf8")) as { release: string; snapshot: string; requestedOn: string; limits: { rows: number[]; textCharacters: number; examples: number; candidatesTriedPerSeedScript: number }; steps: { test: string; left: number }[]; seedScripts: { ingestedBy: string; curatedTrajectories: number; candidates: number; tried: number; chosen: string | null }[]; chosen: { claimId: string; ingestedBy: string }[] };
+  if (sel.release !== path.basename(dir) || sel.snapshot !== snapshot) throw new Error(`${F2} was made on another export: run scripts/paper/figures/choose-examples.ts on this one`);
+  same("Figure 2, curated trajectories that meet T1", t1Curated, sel.steps[0].left);
+  const f2 = figTable("fig2-examples.csv");
+  const chosenIds = sel.chosen.map((x) => x.claimId);
+  if (!chosenIds.length || chosenIds.some((id) => !/^[a-z0-9]+$/.test(id))) throw new Error(`${F2}: no example, or an id of another shape`);
+  const shown = await all(`SELECT h.claimId, h.rowKind, h.trajectoryChange, regexp_replace(regexp_extract(s.url, '^https?://([^/?#:]+)', 1), '^www\\.', '') FROM status_history h JOIN claims c ON c.id = h.claimId LEFT JOIN sources s ON s.id = h.sourceId WHERE c.curatedTrajectory AND c.trajectoryT1 AND h.claimId IN (${chosenIds.map((id) => `'${id}'`).join(", ")})`);
+  same("Figure 2, claims shown", new Set(shown.map((r) => String(r[0]))).size, chosenIds.length);
+  same("Figure 2, rows shown", shown.length, f2.length);
+  same("Figure 2, counted changes shown", shown.filter((r) => r[2] === "t1").length, f2.filter((r) => r.trajectoryChange === "t1").length);
+  if (new Set(f2.map((r) => r.claimId)).size !== chosenIds.length || f2.some((r) => !chosenIds.includes(r.claimId))) throw new Error("fig2-examples.csv shows other claims than fig2-examples.json names: draw the figures again");
+  const passed = sel.seedScripts.filter((s) => s.chosen), failed = sel.seedScripts.filter((s) => !s.chosen && s.tried > 0), none = sel.seedScripts.filter((s) => s.candidates === 0);
+  const untried = sel.seedScripts.filter((s) => !s.chosen && s.tried === 0 && s.candidates > 0);
+  add("FIG-2", "Figure 2 — the choice of the examples: examples · the day their sources were asked for · candidates left after each test · candidates tried by seed script", `${sel.chosen.length} examples (at most ${sel.limits.examples}) · ${sel.requestedOn} · ${sel.steps.map((s) => `${s.test} ${fmt(s.left)}`).join(" → ")} · tried until one passed: ${passed.map((s) => `${s.ingestedBy} ${s.tried} of ${fmt(s.candidates)} candidates`).join(", ")}${failed.length ? ` · none passed: ${failed.map((s) => `${s.ingestedBy} ${s.tried} of ${fmt(s.candidates)}`).join(", ")}` : ""}${none.length ? ` · no candidate: ${none.map((s) => s.ingestedBy).join(", ")}` : ""}${untried.length ? ` · not reached: ${untried.map((s) => s.ingestedBy).join(", ")}` : ""} · at most ${sel.limits.candidatesTriedPerSeedScript} candidates are tried per seed script · the last test, made on that day: every address of the candidate's rows answers HTTP 200 with a document of its own`, "check", `${F2}, written by scripts/paper/figures/choose-examples.ts (the log of every address asked for is fig2-examples-selection.csv)`, "Figure 2");
+  const hostsShown = new Set(shown.map((r) => String(r[3])));
+  // The addresses asked for while the examples were chosen (the log of choose-examples.ts). They are sources of
+  // curated trajectories and no sample of anything; the row is here because two of the answers show what an
+  // answer of status 200 can be, which bears on how the link check of Technical Validation is read.
+  const F2LOG = path.join(FIG_DIR, "fig2-examples-selection.csv");
+  if (!fs.existsSync(F2LOG)) throw new Error(`${F2LOG} is missing: run scripts/paper/figures/choose-examples.ts`);
+  const asked = parseCsv(fs.readFileSync(F2LOG, "utf8"));
+  if (asked.filter((r) => r.chosen === "yes").length !== shown.length) throw new Error(`${F2LOG} does not mark the ${shown.length} rows of the chosen claims: it is the log of another run`);
+  const ok200 = asked.filter((r) => r.status === "200"), otherDoc = ok200.filter((r) => r.addressPasses !== "passes");
+  if (otherDoc.some((r) => !/^names a PDF file, answered with another kind of document$/.test(r.addressPasses))) throw new Error(`${F2LOG}: an answer of status 200 failed for a reason this row does not describe`);
+  // An answer that the script's test lets pass and whose page, by its title, asks the client to prove that it is a browser.
+  const browserCheck = ok200.filter((r) => r.addressPasses === "passes" && /checking your browser|captcha|just a moment|are you a robot/i.test(r.pageTitle));
+  if ([...otherDoc, ...browserCheck].some((r) => r.chosen === "yes")) throw new Error(`${F2LOG}: an address of a chosen claim was answered with another page than the document it names: draw the examples again`);
+  const byStatus = new Map<string, number>();
+  for (const r of asked) byStatus.set(r.status || "no answer", (byStatus.get(r.status || "no answer") ?? 0) + 1);
+  const host = (u: string) => u.replace(/^https?:\/\/(?:www\.)?([^/?#:]+).*$/, "$1");
+  add("FIG-2A", "— the addresses asked for while the examples were chosen: addresses · candidate claims · answers by status · answers of status 200 that were another page than the document the address names", `${asked.length} addresses of ${new Set(asked.map((r) => r.claimId)).size} candidates · ${[...byStatus].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([st, n]) => `status ${st}: ${n}`).join(", ")} · of the ${ok200.length} answers of status 200: ${otherDoc.length} were an HTML page for an address that names a PDF file (at ${[...new Set(otherDoc.map((r) => host(r.url)))].join(", ")}, redirected to ${new Set(otherDoc.map((r) => r.finalUrl)).size} page at ${[...new Set(otherDoc.map((r) => host(r.finalUrl)))].join(", ")}), which the script's test refuses, and ${browserCheck.length} carry the title of a browser check (${[...new Set(browserCheck.map((r) => `"${r.pageTitle}"`))].join(", ")}; ${[...new Set(browserCheck.map((r) => host(r.finalUrl || r.url)))].join(", ")}), which the test lets pass · none of the ${otherDoc.length + browserCheck.length} is an address of a chosen claim`, "check", "docs/paper/figures/fig2-examples-selection.csv (written by scripts/paper/figures/choose-examples.ts)", "Technical Validation; Figure 2");
+  add("FIG-2R", "— the rows the figure prints: history rows · claims · first rows · counted changes · rows not counted · hosts of the sources", `${shown.length} rows of ${chosenIds.length} claims (${sel.chosen.map((x, i) => `${"abcdefgh"[i]} ${x.claimId}`).join(", ")}) · first rows ${shown.filter((r) => r[1] === "first").length} · counted changes (t1) ${shown.filter((r) => r[2] === "t1").length} · later rows that are not counted ${shown.filter((r) => r[1] !== "first" && r[2] === null).length} · hosts ${hostsShown.size} (${[...hostsShown].sort().join(", ")})`, "release", "status_history and sources for the claims of FIG-2; compared with docs/paper/figures/fig2-examples.csv", "Figure 2");
+
+  // Figure 3: status label by domain.
+  const f3 = figTable("fig3-axis.csv");
+  const byDomainAxis = await all(`SELECT domain, count(*), count(*) FILTER (WHERE epistemicAxis = 'ABANDONED'), count(*) FILTER (WHERE epistemicAxis = 'OPEN'), count(*) FILTER (WHERE epistemicAxis = 'UNRESOLVABLE'), count(*) FILTER (WHERE epistemicAxis IS NULL) FROM claims GROUP BY 1`);
+  same("Figure 3, domains", byDomainAxis.length, f3.length);
+  let foldedWorst = { domain: "", share: 0 };
+  const foldedTotals = [0, 0, 0, 0];
+  for (const [d, n, a, o, u, nil] of byDomainAxis) {
+    const row = f3.find((r) => r.domain === d);
+    if (!row) throw new Error(`fig3-axis.csv has no row for ${d}`);
+    same(`Figure 3, claims of ${d}`, Number(n), Number(row.claims));
+    same(`Figure 3, folded claims of ${d}`, Number(a) + Number(o) + Number(u) + Number(nil), Number(row.ABANDONED) + Number(row.OPEN) + Number(row.UNRESOLVABLE) + Number(row.no_label));
+    [a, o, u, nil].forEach((v, i) => { foldedTotals[i] += Number(v); });
+    const share = (Number(a) + Number(o) + Number(u) + Number(nil)) / Number(n);
+    if (share > foldedWorst.share) foldedWorst = { domain: String(d), share };
+  }
+  add("FIG-3", "Figure 3 — the values drawn as one class (ABANDONED, OPEN, UNRESOLVABLE, and claims without a label): claims · their largest share of a domain; the other values and the domains", `${fmt(foldedTotals.reduce((s, v) => s + v, 0))} claims (ABANDONED ${foldedTotals[0]}, OPEN ${foldedTotals[1]}, UNRESOLVABLE ${foldedTotals[2]}, no label ${foldedTotals[3]}) · ${(100 * foldedWorst.share).toFixed(2)} % of ${foldedWorst.domain}, less in every other domain, and under 1 % everywhere · 4 values drawn as segments of their own (RECORDED, SETTLED, REVERSED, CONTESTED) · ${byDomainAxis.length} domains, in the order of their number of claims`, "release", "claims.domain, epistemicAxis; compared with docs/paper/figures/fig3-axis.csv", "Figure 3");
+  if (foldedWorst.share >= 0.01) throw new Error("Figure 3: the folded values reach 1 % of a domain; the legend says they do not");
+
+  // Figure 4: claims by period, and the trajectory layer on the same periods.
+  const f4 = figTable("fig4-coverage.csv");
+  const [onA, onBt2, onBt1, before1800, lastYear] = (await all(`SELECT count(*), count(*) FILTER (WHERE trajectoryT2), count(*) FILTER (WHERE trajectoryT1), count(*) FILTER (WHERE year(claimEmergedAt) < 1800), max(year(claimEmergedAt)) FROM claims WHERE claimEmergedAt IS NOT NULL AND NOT claimEmergedPlaceholder`))[0].map(Number);
+  const undatedClaims = await one(`SELECT count(*) FROM claims WHERE claimEmergedAt IS NULL`), placeholderClaims = await one(`SELECT count(*) FROM claims WHERE claimEmergedPlaceholder`);
+  same("Figure 4, claims on panel a", onA, sumOfCol(f4, "claims"));
+  same("Figure 4, T2 claims on panel b", onBt2, sumOfCol(f4, "t2"));
+  same("Figure 4, T1 claims on panel b", onBt1, sumOfCol(f4, "t1"));
+  same("Figure 4, claims before 1800", before1800, Number(f4[0].claims));
+  const lastDecade = Math.floor(lastYear / 10) * 10;
+  if (f4[0].period !== "before 1800" || f4[1].period !== "1800s" || f4[f4.length - 1].period !== `${lastDecade}s`) throw new Error("fig4-coverage.csv: the periods are not those the legend names");
+  if (onA + undatedClaims + placeholderClaims !== claims) throw new Error("Figure 4: dated, undated and placeholder-dated claims do not add up to the claims");
+  add("FIG-4", "Figure 4 — periods · claims on panel a · claims on neither panel · claims of the trajectory layer on panel b · domains drawn in panel a", `${f4.length - 1} decades, from the 1800s to the ${lastDecade}s, and one period for every date before 1800 (${fmt(before1800)} claims) · ${fmt(onA)} claims · ${fmt(undatedClaims)} without a date and ${fmt(placeholderClaims)} with a placeholder date · ${fmt(onBt2)} of the ${fmt(t2)} T2 claims and ${fmt(onBt1)} of the ${fmt(t1)} T1 claims · the 5 domains with the most claims, and the other ${domains.length - 5} as one class`, "release", "claims.claimEmergedAt, claimEmergedPlaceholder, domain, trajectoryT1, trajectoryT2; compared with docs/paper/figures/fig4-coverage.csv", "Figure 4");
+
   // ── Output ───────────────────────────────────────────────────────────────────
   const cell = (v: string) => v.replace(/\|/g, "\\|");
   const table = (prefix: string) => [
@@ -910,12 +1195,13 @@ async function main() {
     "## M. Methods: procedures, rules of the code, dates", "", "Basis `code`: read from the repository's files when this table was written. Basis `git`: from the repository history. The run stops if a rule no longer has the shape a row was read from.", "", ...table("MTH-"), "",
     "### M1. Example quoted in the text", "", ...table("EX-"), "",
     "## N. Identifiers, versions and addresses", "", ...table("ID-"), "",
-    "## O. Check of the enrichment rows drafted without web access", "", "Basis `check`: read from the committed summary of the check (`docs/paper/enrichment-check/`). The test, the outcomes and the rules are in its README. CHK-7 is a recount on the release files; the release itself still counts these rows.", "", ...table("CHK-"), "",
+    "## O. Check of the enrichment rows drafted without web access", "", "Basis `check`: read from the committed summary of the check (`docs/paper/enrichment-check/`). The test, the outcomes and the rules are in its README. The check was made on the release files of 2026-12-24, which counted these rows; CHK-1 to CHK-13 are its figures. This release carries the verdicts and sets the unsupported rows aside: CHK-14 to CHK-18 are counted from its files (basis `release`), and CHK-7 sets the two side by side.", "", ...table("CHK-"), "",
     "## Q. The validator's run and the annotation design", "", "Basis `check`: read from the validator's log on the release files and from the manifest of the annotation sample. No annotation result exists yet.", "", ...table("VAL-"), "", ...table("ANN-"), "",
     "### Q1. The load snippets and the reference list", "", ...table("USE-"), "", ...table("REF-"), "",
-    "## P. The five lists held in scripts, compared with their pages", "", "Basis `check`: read from the committed summary (`docs/paper/list-check/`). LST-1 to LST-6 compare a claim with the page it cites. LST-7 to LST-11 compare claims without such a page with pages they do not cite; the two are never added.", "", ...table("LST-"), "",
+    "## P. The five lists held in scripts, compared with their pages", "", "Basis `check`: read from the committed summary (`docs/paper/list-check/`). LST-1 to LST-6 compare a claim with the page it cites. LST-7 to LST-11 compare claims without such a page with pages they do not cite; the two are never added. The comparison covered five importers on the release files of 2026-12-24. One of them, the nuclear tests, is left out of this release (ACC-11): LST-16 and LST-17 count what the claims of the other four carry, LST-18 what the manifest carries for the one left out.", "", ...table("LST-"), "",
     "## R. One row per importer", "", "### R1. The importers of the release (IMP)", "", ...importerTable, "",
     "Source: the `pipelines` and `claims` files of the release, `docs/paper/claim-text-forms.csv`, `PIPELINE_TEMPLATES` in `scripts/ingest-auto-trajectories.ts`, `docs/paper/sql/out/pipeline-scripts.tsv`. Section: Supplementary Information, where the same table is written between two markers by this script.", "",
+    "## S. The figures", "", "What the legends state about the figures. Each value is counted from the release and compared with the table that the figure's script wrote beside the figure (`docs/paper/figures/*.csv`); FIG-2 and FIG-2A are read from the record of the choice of the examples and from its log.", "", ...table("FIG-"), "",
     "## L. Files of the release (FIL)", "",
     "| File | Rows | Size (MB) | sha256 (first 16) |", "|---|---:|---:|---|",
     ...files.map((f) => `| \`${f.path}\` | ${f.rows ? fmt(f.rows) : "—"} | ${(f.bytes / 1e6).toFixed(1)} | \`${f.sha256.slice(0, 16)}\` |`),

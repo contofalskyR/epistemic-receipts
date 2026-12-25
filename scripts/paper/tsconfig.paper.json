@@ -1,6 +1,6 @@
 {
   "extends": "../../tsconfig.json",
   "compilerOptions": { "noEmit": true, "incremental": false },
-  "include": ["./*.ts"],
+  "include": ["./*.ts", "./figures/*.ts"],
   "exclude": []
 }

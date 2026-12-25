@@ -21,26 +21,36 @@ Conventions for all sections:
 - No "first", no "novel", no "hand-curated" or "human-curated". Judgements are Robert's (§5).
 - Length targets are the least a section needs, in words of running text without tables, captions and references.
 
-| Section | Target (words) | Drafted in Build 2 | After Build 3 |
-|---|---:|---:|---:|
-| Abstract | 150 to 170 | | 162 |
-| Background & Summary | 500 | | 629 |
-| Methods | 1,950; under 3,000 (owner, 2026-12-24) | 5,231 | 2,966 |
-| Data Records | 650 | 556 | 558 |
-| Data Overview | 150 | | 180 |
-| Technical Validation | 1,100 | | 2,163 |
-| Usage Notes | 400 | | 542 |
-| Data Availability | 90 | 97 | 97 |
-| Code Availability | 110 | 151 | 178 |
-| Funding, AI Declaration | 60 + 180 | 24 + 327 | 24 + 425 |
-| **Total** | **about 5,400** | | **7,924** |
-| Supplementary Information (`supplement.md`), eleven notes | | | about 5,550 |
+| Section | Target (words) | Drafted in Build 2 | After Build 3 | After Build 4 |
+|---|---:|---:|---:|---:|
+| Abstract | 150 to 170 | | 162 | 162 |
+| Background & Summary | 500 | | 629 | 629 |
+| Methods | 1,950; under 3,000 (owner, 2026-12-24) | 5,231 | 2,966 | 2,991 |
+| Data Records | 650 | 556 | 558 | 627 |
+| Data Overview | 150 | | 180 | 180 |
+| Technical Validation | 1,100 | | 2,163 | 3,074 |
+| Usage Notes | 400 | | 542 | 719 |
+| Data Availability | 90 | 97 | 97 | 122 |
+| Code Availability | 110 | 151 | 178 | 199 |
+| Funding, AI Declaration | 60 + 180 | 24 + 327 | 24 + 425 | 24 + 452 |
+| **Total** | **about 5,400** | | **7,924** | **9,179** |
+| Figure legends (four; at most 350 words each) | | | | 911 |
+| Supplementary Information (`supplement.md`), eleven notes | | | about 5,550 | about 6,620 |
 
 Build 2 left Methods at 5,231 words. On the owner's decision of 2026-12-24 the detail moved to the Supplementary
 Information and Methods is 2,966 words; nothing was cut, and a test fails at 3,000 (`decisions.md` 1c item 5,
 2.27). Technical Validation is twice its target: the two checks the owner asked for in Build 3 are about 600 of
 its words (`decisions.md` 2.30). The counts are those of `scripts/paper/manuscript-check.ts`, which leaves out
 tables, headings, markers and comments.
+
+Build 4 added about 1,260 words to the main text, none of them to Methods beyond the 25 that were made room for
+(`decisions.md` 2.43). Technical Validation grew by 910: what the release does with the rows and entries that
+failed the two checks, the 87 labels that rest on a marked row, the correction of the link check, its unit and
+what a resolved answer shows (`decisions.md` 2.36, 2.46), and the limits that follow. Usage Notes grew with the two
+filters a reader needs for the marked rows and the list entries; Data Records with the six new columns and the
+example row. The journal sets no limit for the main sections; if the owner wants Technical Validation shorter,
+the two checks (896 words) can move to the supplement as the per-importer detail of Methods did, with a
+paragraph left in place.
 
 ## 1. Section skeletons
 

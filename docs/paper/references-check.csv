@@ -13,6 +13,7 @@ src_nara_catalog,,the entry's title stands in the page's source; the page names 
 src_drugsatfda,Drugs@FDA: FDA-Approved Drugs,the entry's title stands in the page's title; it names the author,,2026-12-24,address,https://www.accessdata.fda.gov/scripts/cder/daf/,the address,200,yes
 src_jacar,Japan Center for Asian Historical Records,the entry's title stands in the page's title; it names the author,,2026-12-24,address,https://www.jacar.go.jp/english/,the address,200,yes
 src_infoleg,Infoleg – Información Legislativa y Documental | Ministerio de Justicia de la Nación,the entry's title stands in the page's title; it names the author,,2026-12-24,address,https://www.infoleg.gob.ar/,the address,200,yes
+src_njt_hungary,Nemzeti Jogszabálytár – MKIFK Magyar Közlönykiadó és Igazságügyi Fordítóközpont Zrt.,the entry's title stands in the page's title; it names the author,,2026-12-24,address,https://njt.jog.gov.hu,the address,200,yes
 src_czech_parliament,"Parlament České republiky, Poslanecká sněmovna",the entry's title stands in the page's title; the page names no publisher and the entry no author,,2026-12-24,address,https://www.psp.cz/sqw/hp.sqw,the address,200,yes
 src_ofac_sdn,OFAC - Sanctions List Site,the entry's title stands in the page's title; the page names no publisher and the entry no author,,2026-12-24,address,https://sanctionslist.ofac.treas.gov,the address,200 at https://sanctionslist.ofac.treas.gov/Home/index.html,yes
 src_ofac_recent_actions,Recent Actions | Office of Foreign Assets Control,the entry's title stands in the page's title; it names the author,,2026-12-24,address,https://ofac.treasury.gov/recent-actions,the address,200,yes
@@ -23,7 +24,6 @@ src_legislation_gov_uk,Legislation.gov.uk,the entry's title stands in the page's
 src_nih_reporter,RePORT ⟩ RePORTER,the entry's title stands in the page's title; the page names no publisher and the entry no author,,2026-12-24,address,https://reporter.nih.gov,the address,200,yes
 src_legilux,Legilux,the entry's title stands in the page's title; the page names no publisher and the entry no author,,2026-12-24,address,https://legilux.public.lu,the address,200,yes
 src_mesh,Medical Subject Headings - Home Page,the entry's title stands in the page's title; it names the author,,2026-12-24,address,https://www.nlm.nih.gov/mesh/meshhome.html,the address,200,yes
-src_hungary_assembly,CAPTCHA Ellen,,"the page does not carry the entry's title; its own: ""CAPTCHA Ellen""",2026-12-24,address,https://www.parlament.hu,the address,200,no
 src_worldbank,,,the address answered 403,2026-12-24,address,https://data.worldbank.org,the address,403,no
 src_romania_legislatie,,,the address answered 520,2026-12-24,address,https://legislatie.just.ro,the address,520,no
 src_planalto,,,the address answered ECONNRESET,2026-12-24,address,https://www.planalto.gov.br,the address,ECONNRESET,no

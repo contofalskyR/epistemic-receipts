@@ -43,21 +43,34 @@ export function reservedDoi(draft: { id?: unknown; doi?: unknown; metadata?: { p
 }
 
 /**
- * Write the citation into the export's README and bring MANIFEST.json up to date: the README's
- * size and checksum, and a "zenodo" block naming the version, its DOI and the draft.
+ * A file that goes into the Zenodo record beside the files of the export and is not one of them: the supplement
+ * to the paper, which is rendered after the export. The manifest lists it in its "zenodo" block, not in "files".
  */
-export function fillCitation(dir: string, version: string, doi: string, conceptDoi: string, draftUrl: string) {
+export type RecordDocument = { name: string; bytes: number; sha256: string; what: string };
+export function documentOf(file: string, what: string): RecordDocument {
+  const body = fs.readFileSync(file);
+  return { name: path.basename(file), bytes: body.length, sha256: createHash("sha256").update(body).digest("hex"), what };
+}
+
+/**
+ * Write the citation into the export's README and bring MANIFEST.json up to date: the README's
+ * size and checksum, and a "zenodo" block naming the version, its DOI, the draft, and the documents
+ * that are uploaded beside the files of the export (name, size, checksum).
+ */
+export function fillCitation(dir: string, version: string, doi: string, conceptDoi: string, draftUrl: string, documents: RecordDocument[] = []) {
   const readmePath = path.join(dir, README), manifestPath = path.join(dir, "MANIFEST.json");
   const text = withCitation(fs.readFileSync(readmePath, "utf8"), version, doi);
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as {
     files: { path: string; bytes: number; sha256: string }[];
-    zenodo?: { version: string; doi: string; conceptDoi: string; draft: string };
+    zenodo?: { version: string; doi: string; conceptDoi: string; draft: string; documents?: RecordDocument[] };
   };
   const entry = manifest.files.find((f) => f.path === README);
   if (!entry) throw new Error(`${README} is not listed in MANIFEST.json`);
+  const clash = documents.find((d) => d.name === "MANIFEST.json" || manifest.files.some((f) => f.path === d.name));
+  if (clash) throw new Error(`${clash.name} is the name of a file of the export; a document of the record needs a name of its own`);
   fs.writeFileSync(readmePath, text);
   entry.bytes = Buffer.byteLength(text);
   entry.sha256 = createHash("sha256").update(text).digest("hex");
-  manifest.zenodo = { version, doi, conceptDoi, draft: draftUrl };
+  manifest.zenodo = { version, doi, conceptDoi, draft: draftUrl, ...(documents.length ? { documents } : {}) };
   fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
 }

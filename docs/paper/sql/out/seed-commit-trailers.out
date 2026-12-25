@@ -1,5 +1,5 @@
 -- script: scripts/paper/seed-commit-trailers.sh
--- run:    2026-12-24T02:27:03Z · git 25ceee8
+-- run:    2026-12-25T00:22:20Z · git bc5b206
 
 commits touching scripts/seed-*.ts: 1134
 commits with a Co-Authored-By: Claude trailer: 745

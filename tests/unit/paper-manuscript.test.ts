@@ -227,4 +227,158 @@ describe("the manuscript as committed", () => {
     expect(md).not.toMatch(/\bindependent(?:ly)? (?:dated )?source/i);
     expect(md).not.toMatch(/names a source of its own/);
   });
+  it.runIf(fs.existsSync(manuscript))("prints in Usage Notes the statements of docs/paper/usage-notes/load.sql and load.py, line for line", () => {
+    // The statements were run from the two files (scripts/paper/usage-notes-run.py → run.out); what the paper prints
+    // must be what was run. Comment lines of the files that the paper leaves out (their headers) are not compared,
+    // but a comment the paper prints must stand in the file.
+    const md = fs.readFileSync(manuscript, "utf8");
+    const fenced = (lang: string) => md.match(new RegExp("```" + lang + "\\n([\\s\\S]*?)```"))?.[1] ?? "";
+    const lines = (text: string) => text.split("\n").map((l) => l.trimEnd()).filter((l) => l.trim());
+    for (const [lang, file, comment] of [["sql", "docs/paper/usage-notes/load.sql", "--"], ["python", "docs/paper/usage-notes/load.py", "#"]] as const) {
+      const printed = lines(fenced(lang)), run = lines(fs.readFileSync(file, "utf8"));
+      const isComment = (l: string) => l.trimStart().startsWith(comment);
+      expect(printed.length, `${lang} block of Usage Notes`).toBeGreaterThan(5);
+      expect(printed.filter((l) => !isComment(l)), file).toEqual(run.filter((l) => !isComment(l)));
+      for (const l of printed.filter(isComment)) expect(run, `${file} has no comment line "${l}"`).toContain(l);
+    }
+  });
+  it.runIf(fs.existsSync(manuscript))("has no marker left for a step that Build 4 was to do", () => {
+    const md = fs.readFileSync(manuscript, "utf8");
+    expect(md).not.toMatch(/\[PENDING: Build 4/);
+    expect(md).not.toMatch(/\[PENDING: the owner's decision/);
+    expect(md).not.toMatch(/\[PENDING: the examples of Figure 2/);
+  });
+  it.runIf(fs.existsSync(manuscript))("has a legend for each figure: under the journal's 350 words, naming the script that drew it and the AI assistant that wrote the script", () => {
+    // Journal: legends of at most 350 words; an AI-assisted figure is disclosed "within the caption or legend",
+    // with model and purpose (docs/paper/journal-requirements.md). A figure is cited in the text before its legend.
+    const md = fs.readFileSync(manuscript, "utf8");
+    const at = md.indexOf("\n## Figure legends");
+    expect(at).toBeGreaterThan(0);
+    const legends = [...md.slice(at).matchAll(/^\*\*Figure (\d+)\. [^\n]*$/gm)];
+    expect(legends.map((m) => Number(m[1]))).toEqual([1, 2, 3, 4]);
+    for (const m of legends) {
+      const n = m[1], text = m[0].replace(/<!--[\s\S]*?-->/g, " ");
+      const words = (text.match(/[A-Za-z0-9][A-Za-z0-9'’.,:/_-]*/g) ?? []).length;
+      expect(words, `legend of Figure ${n}`).toBeLessThanOrEqual(350);
+      expect(text, `legend of Figure ${n}`).toMatch(/written with the AI coding assistant Claude Code \(model Claude [A-Z][a-z]+ \d+\.\d+\)/);
+      const script = text.match(/`(scripts\/paper\/figures\/fig\d_[a-z]+\.py)`/)?.[1];
+      expect(script, `legend of Figure ${n} names its script`).toBeTruthy();
+      expect(fs.existsSync(script!), `${script} exists`).toBe(true);
+      expect(md.slice(0, at), `Figure ${n} is cited in the text`).toMatch(new RegExp(`\\b(?:Figure|Fig\\.) ${n}\\b`));
+    }
+    // Each figure is committed as SVG and PNG with its numbers beside it.
+    for (const stem of ["fig1-structure", "fig2-examples", "fig3-axis", "fig4-coverage"]) {
+      for (const ext of ["svg", "png", "csv"]) expect(fs.existsSync(`docs/paper/figures/${stem}.${ext}`), `docs/paper/figures/${stem}.${ext}`).toBe(true);
+    }
+  });
+  it.runIf(fs.existsSync(manuscript))("cites the figures in the order of their numbers", () => {
+    const body = fs.readFileSync(manuscript, "utf8");
+    const text = body.slice(body.indexOf("\n## Abstract"), body.indexOf("\n## Figure legends")).replace(/<!--[\s\S]*?-->/g, " ");
+    const first = [1, 2, 3, 4].map((n) => text.search(new RegExp(`\\b(?:Figure|Fig\\.) ${n}\\b`)));
+    expect(first.every((i) => i >= 0)).toBe(true);
+    expect([...first].sort((a, b) => a - b)).toEqual(first);
+  });
+});
+
+/**
+ * The tables of the manuscript are written in the text, and the checker holds every number of a table to a
+ * row of the figures table that the block cites. That does not say that a number stands in the right cell.
+ * These tests do, for the tables whose cells are data: each is read from the manuscript and compared, cell by
+ * cell, with what a committed script computed from the files of the release (release-figures.ts), or with the
+ * file of the repository that the table quotes.
+ */
+describe("the tables of the manuscript as committed", () => {
+  const manuscript = "docs/paper/manuscript.md", figs = "docs/paper/figures-for-paper.md", json = "docs/paper/release-figures.json";
+  const supplement = "docs/paper/supplement.md", dictionary = "docs/paper/data-dictionary.md", legend = "components/EpistemicLegend.tsx";
+  const here = [manuscript, figs, json, supplement, dictionary, legend].every((f) => fs.existsSync(f));
+  const md = here ? fs.readFileSync(manuscript, "utf8") : "";
+  /** The rows of the table whose title is "**Table n.**": the cells of each line, without the two header lines. */
+  const table = (n: number): string[][] => {
+    const lines = md.split("\n"), title = lines.findIndex((l) => l.startsWith(`**Table ${n}.**`));
+    expect(title, `the title of Table ${n}`).toBeGreaterThan(0);
+    let end = title - 1;
+    while (end >= 0 && !lines[end].startsWith("|")) end--;
+    let start = end;
+    while (start > 0 && lines[start - 1].startsWith("|")) start--;
+    return lines.slice(start + 2, end + 1).map(cells);
+  };
+  const spans = (cell: string) => [...cell.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+  /** The importers of the release, from the table that release-figures.ts writes into the supplement. */
+  const importers = (): { tag: string; domain: string; claims: number }[] => {
+    const sup = fs.readFileSync(supplement, "utf8");
+    const part = sup.slice(sup.indexOf("<!-- BEGIN GENERATED: importers"), sup.indexOf("<!-- END GENERATED: importers -->"));
+    return part.split("\n").filter((l) => l.startsWith("| `")).map(cells).map((c) => ({ tag: c[0].replace(/`/g, ""), domain: c[1].replace(/`/g, ""), claims: Number(c[2].replace(/,/g, "")) }));
+  };
+
+  it.runIf(here)("has five tables, each with its title under it, cited in the text in the order of their numbers", () => {
+    const titles = [...md.matchAll(/^\*\*Table (\d+)\.\*\*/gm)].map((m) => Number(m[1]));
+    expect(titles).toEqual([1, 2, 3, 4, 5]);
+    const text = md.replace(/<!--[\s\S]*?-->/g, " ").split("\n").filter((l) => !l.startsWith("**Table ") && !l.startsWith("|")).join("\n");
+    const first = titles.map((n) => text.search(new RegExp(`(?<!Supplementary )\\bTable ${n}\\b`)));
+    expect(first.every((i) => i >= 0), "every table is cited").toBe(true);
+    expect([...first].sort((a, b) => a - b)).toEqual(first);
+  });
+
+  it.runIf(here)("Table 1: the ten domains in the order of their size, the number of importers of each, and a source named for every importer of 10,000 or more claims", () => {
+    const domains = JSON.parse(fs.readFileSync(json, "utf8")).domains as { domain: string; pipelines: number; claims: number }[];
+    const rows = table(1), all = importers();
+    expect(rows.map((r) => spans(r[0])[0])).toEqual([...domains].sort((a, b) => b.claims - a.claims).map((d) => d.domain));
+    expect(rows.map((r) => Number(r[3]))).toEqual(domains.map((d) => d.pipelines));
+    expect(rows.reduce((n, r) => n + Number(r[3]), 0)).toBe(all.length);
+    // An entry of the third column stands for one importer, and two entries say that they stand for two.
+    const two = (entry: string) => (/two importers|bills and enacted laws/.test(entry) ? 2 : 1);
+    for (const r of rows) {
+      const domain = spans(r[0])[0], large = all.filter((i) => i.domain === domain && i.claims >= 10_000).length;
+      const entries = r[2] === "none" ? [] : r[2].split(";").map((e) => e.trim());
+      expect(entries.reduce((n, e) => n + two(e), 0), `sources named for ${domain}`).toBe(large);
+      expect(entries.every((e) => /\[@[a-z0-9_]+\]$/.test(e)), `every source of ${domain} carries its reference`).toBe(true);
+    }
+    expect(all.filter((i) => i.claims >= 10_000).length).toBe(Number(JSON.parse(fs.readFileSync(json, "utf8")).figures["MTH-1"]));
+  });
+
+  it.runIf(here)("Table 2: the seven status values, each with the definition that the site's legend prints", () => {
+    const code = fs.readFileSync(legend, "utf8");
+    const printed = new Map([...code.matchAll(/^\s*([A-Z]+):\s+"([^"]+)",?$/gm)].map((m) => [m[1], m[2]]));
+    const rows = table(2);
+    expect(rows.map((r) => r[0]).sort()).toEqual(["ABANDONED", "CONTESTED", "OPEN", "RECORDED", "REVERSED", "SETTLED", "UNRESOLVABLE"]);
+    for (const r of rows) expect(r[1], r[0]).toBe(`"${printed.get(r[0])}"`);
+  });
+
+  it.runIf(here)("Table 3: the rows and the sizes of each table are those of the release's manifest", () => {
+    const section = fs.readFileSync(figs, "utf8").split("## L. Files of the release (FIL)")[1].split("\n## ")[0];
+    const files = new Map(section.split("\n").filter((l) => l.startsWith("| `")).map(cells).map((c) => [c[0].replace(/`/g, ""), { rows: c[1], mb: c[2] }]));
+    const rows = table(3);
+    expect(rows.map((r) => spans(r[0])[0])).toEqual(["claims", "status_history", "sources", "edges", "claim_relations", "claim_relations_context", "pipelines"]);
+    for (const r of rows) {
+      const name = spans(r[0])[0], parquet = files.get(`${name}.parquet`), csv = files.get(`${name}.csv.gz`);
+      expect({ rows: r[2], parquet: r[3], csv: r[4] }, name).toEqual({ rows: parquet?.rows, parquet: parquet?.mb, csv: csv?.mb });
+      expect(csv?.rows, `${name}: the two formats have the same rows`).toBe(parquet?.rows);
+    }
+    const total = section.match(/\*\*(\d+) files \+ MANIFEST\.json\*\* \| \| \*\*([\d.,]+)\*\*/)!;
+    expect(md).toContain(`**Table 3.** Files of version 2.0.0. The ${total[1]} files and the manifest take ${total[2]} MB together.`);
+    expect(files.size).toBe(Number(total[1]));
+  });
+
+  it.runIf(here)("Table 4: every column it names is a column of that file in the data dictionary, and it is called derived where the dictionary says so", () => {
+    const dict = fs.readFileSync(dictionary, "utf8");
+    // The dictionary has one section per table: "## Claim (`claims`: …)", with one row per column or group of
+    // columns. It marks a derived column of a database table; the `pipelines` file is no table of the database
+    // (the export builds all of it from files committed with the code), so every column of it is derived.
+    const sections = new Map<string, Map<string, boolean>>();
+    for (const part of dict.split(/\n(?=## )/)) {
+      const head = part.split("\n")[0], names = spans(head).filter((s) => /^[a-z_]+$/.test(s));
+      const columns = new Map(part.split("\n").filter((l) => l.startsWith("| `")).map(cells).flatMap((c) => spans(c[0]).map((name) => [name, names.includes("pipelines") || /\*\*derived\*\*/.test(c[2] ?? "")] as [string, boolean])));
+      for (const n of names) sections.set(n, columns);
+    }
+    const problems: string[] = [];
+    for (const r of table(4)) {
+      const tables = r[1] === "the relation files" ? ["claim_relations", "claim_relations_context"] : spans(r[1]);
+      for (const column of spans(r[0])) for (const t of tables) {
+        const derived = sections.get(t)?.get(column);
+        if (derived === undefined) problems.push(`${t}.${column}: not in the data dictionary`);
+        else if (/\(derived\)/.test(r[0]) !== derived && t === tables[0]) problems.push(`${t}.${column}: derived in ${derived ? "the dictionary" : "Table 4"} only`);
+      }
+    }
+    expect(problems).toEqual([]);
+  });
 });

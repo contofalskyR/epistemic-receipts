@@ -146,13 +146,30 @@ export function dataciteRecord(attributes: Json): RegistryRecord {
   };
 }
 
+/**
+ * The kind of BibTeX entry for a work, from the type its registry gives it (Crossref: "journal-article",
+ * "proceedings-article", "book-chapter", "posted-content", "report", "dataset"; DataCite: "Preprint", "Dataset",
+ * "Report", …). A type with no kind of its own gives "misc", which the reference list refuses (cslItems): a
+ * person then says what the work is.
+ */
+export function bibKind(registryType: string): string {
+  const t = registryType.toLowerCase();
+  if (t === "journal-article" || t === "journalarticle") return "article";
+  if (/proceedings|conferencepaper/.test(t)) return "inproceedings";
+  if (t === "book-chapter" || t === "bookchapter") return "incollection";
+  if (t === "preprint" || t === "posted-content") return "unpublished";
+  if (t === "dataset") return "dataset";
+  if (t === "report") return "report";
+  return "misc";
+}
+
 /** A registry record written as a BibTeX entry: what `lookup` prints, so that an entry starts from the record and not from memory. */
 export function toBib(key: string, r: RegistryRecord): string {
-  const kind = r.type === "journal-article" ? "article" : /proceedings/.test(r.type) ? "inproceedings" : r.type === "book-chapter" ? "incollection" : "misc";
+  const kind = bibKind(r.type);
   const authors = r.authors.map((a) => (a.given ? `${a.family}, ${a.given}` : `{${a.family}}`)).join(" and ");
   const lines = [
     `  title = {${r.title}}`, `  author = {${authors}}`, `  year = {${r.years[0] ?? ""}}`,
-    ...(r.container ? [`  ${kind === "article" ? "journal" : kind === "misc" ? "howpublished" : "booktitle"} = {${r.container}}`] : []),
+    ...(r.container ? [`  ${kind === "article" ? "journal" : kind === "inproceedings" || kind === "incollection" ? "booktitle" : "howpublished"} = {${r.container}}`] : []),
     ...(r.volume ? [`  volume = {${r.volume}}`] : []), ...(r.issue ? [`  number = {${r.issue}}`] : []), ...(r.pages ? [`  pages = {${r.pages.replace(/-+/g, "--")}}`] : []),
     ...(r.publisher ? [`  publisher = {${r.publisher}}`] : []),
     `  doi = {${r.doi}}`, `  url = {https://doi.org/${r.doi}}`,
@@ -189,3 +206,65 @@ export function charsetOf(contentType: string, head: string): string {
 
 /** The marker an entry carries while it is not verified. */
 export const UNVERIFIED = "[UNVERIFIED — Robert to check]";
+
+// ── The reference list as the citation processor reads it ──────────────────────────────────────────────────
+
+/** CSL type of each kind of entry. The Nature style prints each of them with its address or DOI (see references.bib). */
+const CSL_TYPE: Record<string, string> = {
+  article: "article-journal", inproceedings: "paper-conference", unpublished: "article",
+  dataset: "dataset", report: "webpage", online: "webpage",
+};
+export type CslName = { family: string; given: string } | { literal: string };
+export type CslItem = {
+  id: string; type: string; title: string; author?: CslName[]; issued?: { "date-parts": number[][] };
+  accessed?: { "date-parts": number[][] }; "container-title"?: string; volume?: string; issue?: string; page?: string;
+  publisher?: string; DOI?: string; URL?: string; version?: string;
+};
+
+/**
+ * The entries as CSL items, for pandoc. Why not hand pandoc the .bib file: reading BibTeX, it rewrites every
+ * title in sentence case ("World bank open data", "Apache parquet"), and it gives @misc a type for which the
+ * Nature style prints no address. Here a title is passed as the entry has it, which is as its record has it.
+ *
+ *   - An entry of a kind that the list has no rule for (@misc, @book …) is an error, not a guess.
+ *   - A page or a report is printed with its address; a DOI is left to the address if the address is its link.
+ *   - An entry whose note opens with the UNVERIFIED marker carries the marker after its title, in bold, so that
+ *     the rendered list shows which references are not confirmed.
+ */
+export function cslItems(entries: BibEntry[]): CslItem[] {
+  return entries.map((e) => {
+    const type = CSL_TYPE[e.type];
+    if (!type) throw new Error(`${e.key}: the reference list has no rule for an entry of the kind @${e.type} (it knows ${Object.keys(CSL_TYPE).map((k) => "@" + k).join(", ")})`);
+    // BibTeX writes an en dash as -- and an em dash as ---; page ranges are handled below.
+    const f = (k: string) => plain(e.fields[k] ?? "").replace(/---/g, "—").replace(/--/g, "–");
+    if (!f("title")) throw new Error(`${e.key}: no title`);
+    if (/[<>]/.test(f("title"))) throw new Error(`${e.key}: the title holds < or >, which the citation processor would read as markup`);
+    const date = (v: string) => { const m = v.match(/^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?$/); return m ? { "date-parts": [[m[1], m[2], m[3]].filter(Boolean).map(Number)] } : undefined; };
+    const doi = f("doi"), url = f("url");
+    const byAddress = type === "webpage";
+    if (byAddress && !url) throw new Error(`${e.key}: an entry of the kind @${e.type} needs a url`);
+    if ((type === "dataset" || type === "article") && !doi) throw new Error(`${e.key}: an entry of the kind @${e.type} needs a doi (the Nature style prints nothing else that locates it)`);
+    const unverified = (e.fields.note ?? "").trimStart().startsWith(UNVERIFIED);
+    const item: CslItem = {
+      id: e.key, type,
+      title: f("title") + (unverified ? ` <b>${UNVERIFIED}</b>` : ""),
+    };
+    const names = bibNames(e.fields.author ?? "").filter((n) => n.family);
+    if (names.length) item.author = names.map((n) => (n.given ? { family: n.family, given: n.given } : { literal: n.family }));
+    const issued = date(f("year") || f("date"));
+    if (issued) item.issued = issued;
+    const accessed = date(f("urldate"));
+    if (accessed) item.accessed = accessed;
+    const container = f("journal") || f("booktitle");
+    if (container) item["container-title"] = container;
+    if (f("volume")) item.volume = f("volume");
+    if (f("number")) item.issue = f("number");
+    if (f("pages")) item.page = f("pages").replace(/[–—-]+/g, "-");
+    if (f("publisher")) item.publisher = f("publisher");
+    if (f("version")) item.version = f("version");
+    if (byAddress) item.URL = url;
+    else if (doi) item.DOI = doi;
+    else if (url) item.URL = url;
+    return item;
+  });
+}

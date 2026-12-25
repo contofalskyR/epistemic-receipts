@@ -1,0 +1,12 @@
+# Figure 3: claims by domain and status label (claims.domain, claims.epistemicAxis); shares in % of the domain; release release-2026-12-25, snapshot 2026-12-25T00:00:17.824Z, export code bc5b206
+domain,claims,RECORDED,SETTLED,REVERSED,CONTESTED,ABANDONED,OPEN,UNRESOLVABLE,no_label,share_RECORDED,share_SETTLED,share_REVERSED,share_CONTESTED,share_ABANDONED,share_OPEN,share_UNRESOLVABLE,share_no_label
+legislation_regulation,428688,19043,405266,4372,0,7,0,0,0,4.44,94.54,1.02,0.00,0.00,0.00,0.00,0.00
+history_archives,380790,380790,0,0,0,0,0,0,0,100.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00
+scholarly_literature,373927,332938,2920,38010,59,0,0,0,0,89.04,0.78,10.17,0.02,0.00,0.00,0.00,0.00
+medicine_health,180611,24656,155568,272,115,0,0,0,0,13.65,86.13,0.15,0.06,0.00,0.00,0.00,0.00
+legislative_votes,117658,0,117658,0,0,0,0,0,0,0.00,100.00,0.00,0.00,0.00,0.00,0.00,0.00
+international_governance,98080,98017,0,63,0,0,0,0,0,99.94,0.00,0.06,0.00,0.00,0.00,0.00,0.00
+natural_sciences_technology,83345,82171,1173,1,0,0,0,0,0,98.59,1.41,0.00,0.00,0.00,0.00,0.00,0.00
+courts,15438,35,15375,7,4,0,0,0,17,0.23,99.59,0.05,0.03,0.00,0.00,0.00,0.11
+economics_finance,5997,5997,0,0,0,0,0,0,0,100.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00
+curated_editorial,5736,111,4826,431,333,27,4,4,0,1.94,84.14,7.51,5.81,0.47,0.07,0.07,0.00

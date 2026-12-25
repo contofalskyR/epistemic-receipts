@@ -1,10 +1,10 @@
 {
-  "createdAt": "2026-12-24T04:14:33.955Z",
+  "createdAt": "2026-12-25T00:17:43.803Z",
   "release": true,
   "export": {
-    "dir": "release-2026-12-24",
-    "snapshot": "2026-12-24T01:56:34.264Z",
-    "claimsParquetSha256": "ab67cdadfc08654766d4fffcbd874f31b97db53f16bcc2f47beea00b8d21360d"
+    "dir": "release-2026-12-25",
+    "snapshot": "2026-12-25T00:00:17.824Z",
+    "claimsParquetSha256": "5a74171c8eab1f9618cc3679f5c382e6b6142a04266a4c97ffdefe930e76300b"
   },
   "options": {
     "n": 850,
@@ -21,11 +21,11 @@
     "showPipeline": false
   },
   "frame": {
-    "claims": 1690472,
-    "labelled": 1690455,
-    "inFrame": 1690404,
+    "claims": 1690270,
+    "labelled": 1690253,
+    "inFrame": 1690202,
     "curated": 5672,
-    "bulk": 1684732,
+    "bulk": 1684530,
     "enriched": 603
   },
   "excluded": {
@@ -35,6 +35,7 @@
   },
   "items": 850,
   "enrichedItems": 32,
+  "unverifiedEnrichmentItems": 12,
   "strata": [
     {
       "frame": "bulk",
@@ -95,7 +96,7 @@
       "stratum": "bulk: history_archives × RECORDED",
       "group": "history_archives",
       "axis": "RECORDED",
-      "size": 380991,
+      "size": 380789,
       "enriched": 0,
       "n": 52
     },
@@ -976,13 +977,57 @@
       "note": "the same claims, texts, sources and strata as first drawn; only the item numbers changed"
     }
   },
+  "rebased": [
+    {
+      "at": "2026-12-25T00:17:43.794Z",
+      "from": {
+        "dir": "release-2026-12-24",
+        "snapshot": "2026-12-24T01:56:34.264Z",
+        "claimsParquetSha256": "ab67cdadfc08654766d4fffcbd874f31b97db53f16bcc2f47beea00b8d21360d"
+      },
+      "fromFrame": {
+        "claims": 1690472,
+        "labelled": 1690455,
+        "inFrame": 1690404,
+        "curated": 5672,
+        "bulk": 1684732,
+        "enriched": 603
+      },
+      "fromFiles": [
+        {
+          "sha256": "fe2fcdfbdab008af6efa4da5f925cbad68c70ebebbe1ec5d6c54b7f1f4f52f07",
+          "file": "sample.csv"
+        },
+        {
+          "sha256": "4db9c7e186866b7498cec4d9cec3ef2dc3d7ff9f5d3355233ce515f3dcb651e1",
+          "file": "key.csv"
+        }
+      ],
+      "fromCreatedAt": "2026-12-24T04:14:33.955Z",
+      "sampleCsv": "unchanged (sha256 fe2fcdfbdab008af6efa4da5f925cbad68c70ebebbe1ec5d6c54b7f1f4f52f07): the draw from the new export gives the file byte for byte",
+      "strataResized": [
+        {
+          "stratum": "bulk: history_archives × RECORDED",
+          "sizeBefore": 380991,
+          "sizeAfter": 380789,
+          "enrichedBefore": 0,
+          "enrichedAfter": 0
+        }
+      ],
+      "itemsMarkedUnverified": {
+        "before": 0,
+        "after": 12
+      },
+      "note": "the same items with the same numbers, texts, dates and sources; only the number of claims in the strata listed, and the unverified_enrichment column of the key, changed"
+    }
+  ],
   "files": [
     {
       "sha256": "fe2fcdfbdab008af6efa4da5f925cbad68c70ebebbe1ec5d6c54b7f1f4f52f07",
       "file": "sample.csv"
     },
     {
-      "sha256": "4db9c7e186866b7498cec4d9cec3ef2dc3d7ff9f5d3355233ce515f3dcb651e1",
+      "sha256": "d21a06847e375f3db107bba3ff7f1a1f13506aaa6d8a425c9832fff53e1890ce",
       "file": "key.csv"
     }
   ]

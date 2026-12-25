@@ -1,6 +1,6 @@
 # Sources and pipelines
 
-Generated 2026-12-24 by `scripts/paper/pipeline-scripts.ts --md` (read-only, app_ro). 187 pipelines = distinct `Claim.ingestedBy` values with ≥1 claim where `deleted = false`. Do not edit by hand; rerun the script.
+Generated 2026-12-25 by `scripts/paper/pipeline-scripts.ts --md` (read-only, app_ro). 187 pipelines = distinct `Claim.ingestedBy` values with ≥1 claim where `deleted = false`. Do not edit by hand; rerun the script.
 
 Summary: 187 pipelines; 186 have a registry entry; 175 distinct registry `upstreamName` values among them; 194 `scripts/ingest-*.ts` + `scripts/seed-*.ts` files at the top of `scripts/` (some ingest several tags, some are superseded); 1 pipeline(s) with no writer script found: `echr_judgments_v1`; 1 pipeline(s) whose writer calls an LLM: `book-analysis:cmppvaz700000sal1cnyfutdx`.
 

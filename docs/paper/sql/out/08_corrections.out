@@ -1,5 +1,5 @@
 -- query: docs/paper/sql/08_corrections.sql
--- run:   2026-12-24T02:26:21Z · git 25ceee8 · role app_ro (read-only session)
+-- run:   2026-12-25T00:13:54Z · git bc5b206 · role app_ro (read-only session)
 
 == 8a. DEPRECATED, deleted, duplicateOf, deprecation_reason
  deprecated | deprecated_deleted_false | with_deprecation_reason | deleted_true | deleted_with_duplicateof | claims_with_metadata_corrections 

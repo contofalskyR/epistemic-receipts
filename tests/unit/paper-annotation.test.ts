@@ -13,7 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   ADJUDICATION_COLUMNS, BULK_ENRICHED, BULK_NOT_ENRICHED, AXES, CANNOT_JUDGE, KEY_COLUMNS, RARE_AXES, SINGLE_DESIGN, adjudicationRows, allocate, allocateParts, analyse, analyseSingle, bootstrap, cohenKappa, csvCell, disagreements, guardFormula,
   keyRecord, normaliseLabel, normaliseSupport, plannedHalfWidth, readAdjudication, readAnnotations, readCsv, readKey, render, renderSingle, rng, score, toCsv, type Annotation, type KeyRow, type PartCell,
-  drawRank, nestedOrder, planMargins, planTable, prefixDeviation, prefixState, sha256,
+  drawRank, nestedOrder, planMargins, planTable, prefixDeviation, prefixState, rebaseDifference, sha256,
 } from "../../scripts/paper/annotation-lib";
 import { drawSample } from "../../scripts/paper/annotation-draw";
 
@@ -187,6 +187,30 @@ describe("key and annotator files", () => {
     expect(() => readKey(write("key-bad5.csv", toCsv(KEY_COLUMNS, key4.map((k, i) => keyRecord({ ...k, enriched: i === 0 })))))).toThrow(/1 enriched and 1 other items, from 0 and 100 claims/);
     expect(() => readKey(write("key-bad6.csv", toCsv(KEY_COLUMNS, key4.map((k) => keyRecord({ ...k, stratumEnriched: 101 })))))).toThrow(/stratum_enriched 101 of 100/);
     expect(() => readKey(write("key-bad7.csv", toCsv(KEY_COLUMNS, key4.map((k, i) => keyRecord({ ...k, frame: "curated", enriched: i === 0, stratumEnriched: 5 })))))).toThrow(/enriched_trajectory is yes outside the bulk part/);
+  });
+  it("reads the flag of the enrichment check, and a key written before the release carried it", () => {
+    const flagged: KeyRow[] = key4.map((k, i) => ({ ...k, enriched: i === 0, stratumEnriched: i < 2 ? 20 : 0, ...(i === 0 ? { unverified: true } : {}) }));
+    const file = write("key-flag.csv", toCsv(KEY_COLUMNS, flagged.map(keyRecord)));
+    expect(fs.readFileSync(file, "utf8").split("\r\n").slice(0, 3).map((l) => l.split(",").at(-1))).toEqual(["unverified_enrichment", "yes", "no"]);
+    expect(readKey(file)).toEqual(flagged);
+    // Twelve columns, as the key was written before 2026-12-25: every item reads as not flagged.
+    expect(readKey(write("key-before-flag.csv", toCsv(KEY_COLUMNS.slice(0, 12), key4.map((k) => keyRecord(k).slice(0, 12)))))).toEqual(key4);
+    expect(() => readKey(write("key-bad8.csv", toCsv(KEY_COLUMNS, key4.map((k, i) => [...keyRecord(k).slice(0, 12), i === 0 ? "perhaps" : "no"]))))).toThrow(/unverified_enrichment "perhaps" is not yes or no/);
+    expect(() => readKey(write("key-bad9.csv", toCsv(KEY_COLUMNS, key4.map((k, i) => keyRecord({ ...k, unverified: i === 0 })))))).toThrow(/unverified_enrichment is yes on a claim that is not marked enriched_trajectory/);
+  });
+  it("tells what a new export of the release may change in the key of a sample that is with the annotator", () => {
+    const smaller = key4.map((k) => (k.stratum === "bulk: courts × SETTLED" ? { ...k, stratumSize: 90 } : k));
+    expect(rebaseDifference(key4, smaller)).toEqual({ problems: [], strata: [{ stratum: "bulk: courts × SETTLED", sizeBefore: 100, sizeAfter: 90, enrichedBefore: 0, enrichedAfter: 0 }], unverifiedBefore: 0, unverifiedAfter: 0 });
+    const enriched = key4.map((k, i) => ({ ...k, enriched: i === 0, stratumEnriched: i < 2 ? 20 : 0 }));
+    expect(rebaseDifference(enriched, enriched.map((k, i) => (i === 0 ? { ...k, unverified: true } : k)))).toEqual({ problems: [], strata: [], unverifiedBefore: 0, unverifiedAfter: 1 });
+    expect(rebaseDifference(key4, key4)).toEqual({ problems: [], strata: [], unverifiedBefore: 0, unverifiedAfter: 0 });
+    // Anything else is another sample: an item under another number, another claim, a missing item, another label, another count of sources, another number drawn in a stratum.
+    expect(rebaseDifference(key4, key4.map((k) => ({ ...k, item: 5 - k.item }))).problems).toEqual(["4 item(s) differ in their number, stratum, label, importer, domain or sources (first: item 4)"]);
+    expect(rebaseDifference(key4, key4.map((k, i) => (i === 3 ? { ...k, claimId: "syn-9" } : k))).problems).toEqual(["1 item(s) of the draw are not in the key"]);
+    expect(rebaseDifference(key4, key4.slice(0, 3)).problems).toEqual(["the key holds 4 items, the draw gives 3"]);
+    expect(rebaseDifference(key4, key4.map((k, i) => (i === 0 ? { ...k, modelLabel: "REVERSED" } : k))).problems[0]).toMatch(/^1 item\(s\) differ/);
+    expect(rebaseDifference(key4, key4.map((k, i) => (i === 1 ? { ...k, sourcesTotal: 5 } : k))).problems[0]).toMatch(/^1 item\(s\) differ/);
+    expect(rebaseDifference(key4, key4.map((k) => ({ ...k, stratumSample: 3 }))).problems[0]).toMatch(/^4 item\(s\) differ/);
   });
   it("accepts a complete file in any row order and letter case", () => {
     const got = readAnnotations(annotatorFile("ok.csv", [["syn-3", "recorded"], ["syn-1", "Settled"], ["syn-4", "cannot judge"], ["syn-2", "REVERSED"]]), key4);
@@ -498,7 +522,8 @@ describe("one annotator, one pass", () => {
     expect(single.support.rates).toEqual(twin.support.rates);
     expect(analyseSingle(key4, one, 300, "same-seed")).toEqual(single); // reproducible from its seed
     // No agreement between annotators, no disagreement list, no adjudication: the design has none of them.
-    expect(Object.keys(single).sort()).toEqual(["answers", "comparison", "design", "enrichedBulkItems", "frames", "items", "keyItems", "planning", "replicates", "sample", "seed", "sourceAnswers", "support"]);
+    expect(Object.keys(single).sort()).toEqual(["answers", "comparison", "design", "enrichedBulkItems", "frames", "items", "keyItems", "planning", "replicates", "sample", "seed", "sourceAnswers", "support", "unverified"]);
+    expect(single.unverified).toEqual({ inKey: 0, items: [] });
     expect(Object.keys(single.support).sort()).toEqual(["rates", "withSource", "withoutSource"]);
     expect(JSON.stringify(single)).not.toMatch(/kappa|adjudicat|disagree/i);
   });
@@ -650,6 +675,39 @@ describe("one annotator, one pass", () => {
 });
 
 // ── The nested order and the labelled prefix ────────────────────────────────────
+
+describe("items on a claim with a flagged status row", () => {
+  const one = labels(["SETTLED", "REVERSED", "RECORDED", "RECORDED"]);
+  const flagged: KeyRow[] = key4.map((k, i) => (i < 2 ? { ...k, enriched: true, stratumEnriched: 20, ...(i === 1 ? { unverified: true } : {}) } : k));
+
+  it("says nothing of them when the key marks none", () => {
+    const plain = analyseSingle(key4, one, 50, "s");
+    expect(plain.unverified).toEqual({ inKey: 0, items: [] });
+    expect(renderSingle(plain)).not.toMatch(/## 4\./);
+  });
+  it("lists the labelled ones apart, as plain items, and leaves every other figure as it is", () => {
+    const study = analyseSingle(flagged, one, 50, "s");
+    expect(study.unverified).toEqual({ inKey: 1, items: [{ item: 2, stratum: "bulk: courts × SETTLED", datasetLabel: "SETTLED", annotatorLabel: "REVERSED", sourceSupports: "YES" }] });
+    // The flag moves no item between sets and changes no weight: the analysis without the flag gives the same tables.
+    const unflagged = analyseSingle(flagged.map((k) => ({ ...k, unverified: undefined })), one, 50, "s");
+    expect(study.comparison).toEqual(unflagged.comparison);
+    expect(study.support).toEqual(unflagged.support);
+    const report = renderSingle(study);
+    expect(report).toMatch(/## 4\. Items on a claim with a status row its source did not bear out/);
+    expect(report).toContain("Items of the key on a claim with a status row that the release flags `unverifiedEnrichment`: 1 of 4.");
+    expect(report).toContain("Labelled: 1. Given a status by the annotator: 1; on 0 of them the dataset's label is the annotator's label.");
+    expect(report).toContain("| 2 | bulk: courts × SETTLED | SETTLED | REVERSED | yes |");
+  });
+  it("counts one that is not labelled yet, and lists none", () => {
+    const partial = analyseSingle(flagged, new Map([...one].slice(0, 1)), 50, "s");
+    expect(partial.unverified).toEqual({ inKey: 1, items: [] });
+    expect(renderSingle(partial)).toContain("None of them is among the labelled items.");
+  });
+  it("counts CANNOT_JUDGE as an answer that is not a status", () => {
+    const study = analyseSingle(flagged, labels(["SETTLED", CANNOT_JUDGE, "RECORDED", "RECORDED"]), 50, "s");
+    expect(renderSingle(study)).toContain("Labelled: 1. Given a status by the annotator: 0; on 0 of them the dataset's label is the annotator's label.");
+  });
+});
 
 describe("nested order", () => {
   type Row = { claimId: string; stratum: string; frame: string };
@@ -882,6 +940,46 @@ describe.skipIf(!duckdb)("drawSample and the whole run, on a synthetic export", 
     }
     expect(d.key.filter((k) => k.enriched).length).toBeGreaterThanOrEqual(3); // the all-enriched stratum is sampled at the floor
     expect(d.key.filter((k) => k.enriched && k.frame !== "bulk")).toEqual([]);
+  });
+  it("marks the items on a claim with a flagged status row, and a new export that only shrinks a stratum gives the same sample", async () => {
+    const plain = await drawSample(dir, base);
+    expect(plain.key.some((k) => k.unverified)).toBe(false); // the export of this suite has no unverifiedEnrichment column
+    const c = await (await duckdb!.DuckDBInstance.create(":memory:")).connect();
+    const file = (d: string, t: string) => path.join(d, `${t}.parquet`);
+
+    // The same export with the flag: a status row of every second bulk claim labelled CONTESTED (all of them are enriched).
+    const withFlag = fs.mkdtempSync(path.join(tmp, "export-flag-"));
+    for (const t of ["claims", "sources", "edges"]) fs.copyFileSync(file(dir, t), file(withFlag, t));
+    await c.run(`COPY (SELECT h.*, (k.epistemicAxis = 'CONTESTED' AND NOT k.curatedTrajectory AND CAST(right(k.id, 4) AS INTEGER) % 2 = 0) IS TRUE AS unverifiedEnrichment
+                       FROM read_parquet('${file(dir, "status_history")}') h JOIN read_parquet('${file(dir, "claims")}') k ON k.id = h.claimId) TO '${file(withFlag, "status_history")}' (FORMAT PARQUET)`);
+    const d = await drawSample(withFlag, base);
+    expect(d.sample).toEqual(plain.sample);
+    const marked = d.key.filter((k) => k.unverified);
+    expect(marked.length).toBeGreaterThan(0);
+    for (const k of d.key) expect(k.unverified === true).toBe(k.frame === "bulk" && k.modelLabel === "CONTESTED" && Number(k.claimId.slice(4)) % 2 === 0);
+    expect(marked.every((k) => k.enriched)).toBe(true);
+    expect(rebaseDifference(plain.key, d.key)).toEqual({ problems: [], strata: [], unverifiedBefore: 0, unverifiedAfter: marked.length });
+    expect(readKey(write("key-drawn-flag.csv", toCsv(KEY_COLUMNS, d.key.map(keyRecord))))).toEqual(d.key);
+
+    // A later export leaves out two claims that were not sampled, from the largest bulk stratum: the items, their
+    // numbers and the annotator's file stay; only the size of that stratum changes.
+    const big = [...plain.plan].filter((p) => p.frame === "bulk").sort((a, b) => b.size - a.size)[0];
+    const sampled = new Set(plain.key.map((k) => k.claimId));
+    const stratumOf = (i: number) => `bulk: ${["legislation", "archives", "literature"][i % 3]} × ${["SETTLED", "SETTLED", "RECORDED", "RECORDED", "RECORDED", "REVERSED", "SETTLED", "RECORDED", "CONTESTED"][(i * 7) % 9]}`;
+    const gone = Array.from({ length: 1800 }, (_x, j) => j + 1).filter((i) => i % 50 !== 0 && i !== 3 && stratumOf(i) === big.stratum).map((i) => `syn-${String(i).padStart(4, "0")}`).filter((id) => !sampled.has(id)).slice(0, 2);
+    expect(gone).toHaveLength(2);
+    const smaller = fs.mkdtempSync(path.join(tmp, "export-smaller-"));
+    for (const t of ["sources", "edges", "status_history"]) fs.copyFileSync(file(dir, t), file(smaller, t));
+    await c.run(`COPY (SELECT * FROM read_parquet('${file(dir, "claims")}') WHERE id NOT IN (${gone.map((id) => `'${id}'`).join(", ")})) TO '${file(smaller, "claims")}' (FORMAT PARQUET)`);
+    const s = await drawSample(smaller, base);
+    expect(s.sample).toEqual(plain.sample);
+    expect(rebaseDifference(plain.key, s.key)).toEqual({ problems: [], strata: [{ stratum: big.stratum, sizeBefore: big.size, sizeAfter: big.size - 2, enrichedBefore: big.enriched, enrichedAfter: s.plan.find((p) => p.stratum === big.stratum)!.enriched }], unverifiedBefore: 0, unverifiedAfter: 0 });
+    // Leaving out a claim that was sampled is another sample, and the comparison says so.
+    const lost = plain.key.find((k) => k.stratum === big.stratum)!.claimId;
+    const other = fs.mkdtempSync(path.join(tmp, "export-other-"));
+    for (const t of ["sources", "edges", "status_history"]) fs.copyFileSync(file(dir, t), file(other, t));
+    await c.run(`COPY (SELECT * FROM read_parquet('${file(dir, "claims")}') WHERE id <> '${lost}') TO '${file(other, "claims")}' (FORMAT PARQUET)`);
+    expect(rebaseDifference(plain.key, (await drawSample(other, base)).key).problems.length).toBeGreaterThan(0);
   });
   it("refuses an export from before the enrichedTrajectory column", async () => {
     const old = fs.mkdtempSync(path.join(tmp, "export-old-"));

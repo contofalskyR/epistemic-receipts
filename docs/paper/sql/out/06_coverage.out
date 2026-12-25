@@ -1,5 +1,5 @@
 -- query: docs/paper/sql/06_coverage.sql
--- run:   2026-12-24T02:14:39Z · git 25ceee8 · role app_ro (read-only session)
+-- run:   2026-12-25T00:12:58Z · git bc5b206 · role app_ro (read-only session)
 
 == 6a. claims by domain
            domain            | pipelines | claims |  pct   

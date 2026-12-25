@@ -37,9 +37,34 @@ interface AuditEntry {
 const reviewCounts = Object.entries(reviewList.counts as Partial<Record<ReviewGroup, number>>).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0));
 const reviewTotal = reviewList.votes.length;
 
-// The links of the two entries of 2026-12-24 name a commit, not `main`: the scripts, their dry runs and the list in
-// LATER.md are on the branch paper/scientific-data until it is merged. Point them at `main` after that.
+// The links of the three entries of 2026-12-24 name a commit, not `main`: the scripts, their dry runs, the check of
+// the nuclear-test list and the list in LATER.md are on the branch paper/scientific-data until it is merged. Point
+// them at `main` after that.
 const ENTRIES: AuditEntry[] = [
+  {
+    date: "2026-12-24",
+    kind: "DIAGNOSTIC",
+    anchor: "nuclear-tests-withdrawn",
+    source: "nuclear_tests_v1 (202 claims)",
+    title: "202 nuclear-test claims withdrawn from the release pending re-verification",
+    description:
+      "The importer of nuclear weapons tests does not download its records. Its 202 tests are a list typed into the importer's script, and a language model wrote that list. The project's notes described the list as sourced to Wikipedia's test pages and as verified; no record of a check exists. On 24 December 2026 every entry was compared with the page its claim names. For 113 of the 202 there is no page to compare with: the address answers 404, or leads to a disambiguation page. Of the 89 that have a page, 10 state something the page gives otherwise and 8 state something the page does not give. The 113 were then compared with Wikipedia's lists of each country's tests, pages the claims do not cite, and 70 of them do not match: a date or a yield differs, or the lists hold no test of that name or date. The whole importer is therefore left out of the data release archived on Zenodo. Nothing has been changed in the database: on this site the 202 claims are still shown, with the status they had. They stay out of the release until the list has been built again from a primary record and checked entry by entry.",
+    details: [
+      "Compared with the page the claim names: no page 113 (an address that answers 404 for 106, a disambiguation page for 7) · every particular agrees 67 · agrees once a figure is rounded 4 · states something the page does not give 8 · differs from the page 10",
+      "Among the 10 that differ from their own page: three tests of Operation Grapple Z whose names and yields are shifted by one place against their dates; Trinity at 20 kt where the page gives 25 kt; Mosaic G2 at 98 kt, a figure the page calls unsubstantiated",
+      "The 113 without a page, compared with Wikipedia's lists of each country's tests: a particular differs 46 · no test of that name or date 24, of which 20 Soviet · every particular agrees 32 · agrees once a figure is rounded 7 · a particular not found 4",
+      "The comparison was made by code and, where the code could not decide, by a language model reading the fetched page; each such reading is recorded with the passage it rests on. No person has reviewed the readings",
+      "Wikipedia is not a primary record of nuclear tests. A mismatch with it is a reason to look, not proof that an entry is wrong, and an entry that agrees has been confirmed against one page only",
+      "In the release: the manifest names the importer as excluded on verification grounds and carries the result for each of the 202 entries",
+      "Not done: no record has been deprecated or corrected. That will be a separate change, with its own entry here",
+    ],
+    recordsAffected: 202,
+    resolutionLinks: [
+      { label: "The check and its rules", href: "https://github.com/contofalskyR/epistemic-receipts/blob/bc5b206cb76dc388e91b49c4be0ed77aada6978e/docs/paper/list-check/README.md" },
+      { label: "Every entry that does not agree", href: "https://github.com/contofalskyR/epistemic-receipts/blob/bc5b206cb76dc388e91b49c4be0ed77aada6978e/docs/paper/list-check/mismatches.md" },
+      { label: "The export rule", href: "https://github.com/contofalskyR/epistemic-receipts/blob/bc5b206cb76dc388e91b49c4be0ed77aada6978e/docs/paper/release-exclusions.csv" },
+    ],
+  },
   {
     date: "2026-12-24",
     kind: "CORRECTED",

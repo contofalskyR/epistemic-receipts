@@ -1,5 +1,5 @@
 -- query: docs/paper/sql/14_relation_heuristics.sql
--- run:   2026-12-24T02:20:41Z · git 25ceee8 · role app_ro (read-only session)
+-- run:   2026-12-25T00:17:56Z · git bc5b206 · role app_ro (read-only session)
 
 == 14a. relationType × followUpContext.heuristic / .method / .via (both claims not deleted)
        relationType       |                  heuristic                  |                      method                       |            via            | relations 

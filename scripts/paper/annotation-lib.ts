@@ -261,27 +261,35 @@ export const sha256 = (file: string) => crypto.createHash("sha256").update(fs.re
  * `enriched`: the claim is marked enrichedTrajectory in the release (a claim of a bulk importer for which a language
  * model drafted a per-claim script; not every script added a status row). `stratumEnriched`: the claims so marked
  * among the `stratumSize` claims of the item's stratum, so that the bulk part can be weighted with and without them.
+ * `unverified`: the claim has a status row that the release flags unverifiedEnrichment (a row an enrichment script
+ * wrote and whose source, when checked, did not bear it out). Such an item keeps its place in the sample; the report
+ * lists these items apart, as plain counts. The field is set only where it is true; a key written before the release
+ * carried the flag has no such column, and every item then reads as not flagged.
  */
-export type KeyRow = { item: number; claimId: string; frame: string; stratum: string; stratumSize: number; stratumSample: number; modelLabel: string; pipeline: string; domain: string; sourcesTotal: number; enriched: boolean; stratumEnriched: number };
-export const KEY_COLUMNS = ["item", "claim_id", "frame", "stratum", "stratum_size", "stratum_sample", "model_label", "pipeline", "domain", "sources_total", "enriched_trajectory", "stratum_enriched"] as const;
-export const keyRecord = (k: KeyRow) => [k.item, k.claimId, k.frame, k.stratum, k.stratumSize, k.stratumSample, k.modelLabel, k.pipeline, k.domain, k.sourcesTotal, k.enriched ? "yes" : "no", k.stratumEnriched];
+export type KeyRow = { item: number; claimId: string; frame: string; stratum: string; stratumSize: number; stratumSample: number; modelLabel: string; pipeline: string; domain: string; sourcesTotal: number; enriched: boolean; stratumEnriched: number; unverified?: boolean };
+export const KEY_COLUMNS = ["item", "claim_id", "frame", "stratum", "stratum_size", "stratum_sample", "model_label", "pipeline", "domain", "sources_total", "enriched_trajectory", "stratum_enriched", "unverified_enrichment"] as const;
+/** The columns a key must have. `unverified_enrichment` came with the release of 2026-12-25 and may be missing in an older key. */
+const KEY_REQUIRED = KEY_COLUMNS.filter((c) => c !== "unverified_enrichment");
+export const keyRecord = (k: KeyRow) => [k.item, k.claimId, k.frame, k.stratum, k.stratumSize, k.stratumSample, k.modelLabel, k.pipeline, k.domain, k.sourcesTotal, k.enriched ? "yes" : "no", k.stratumEnriched, k.unverified ? "yes" : "no"];
 
 export function readKey(file: string): KeyRow[] {
-  const raw = readCsv(file, KEY_COLUMNS);
+  const raw = readCsv(file, KEY_REQUIRED);
   const rows: KeyRow[] = raw.map((r) => ({
     item: Number(r.item), claimId: r.claim_id, frame: r.frame, stratum: r.stratum, stratumSize: Number(r.stratum_size), stratumSample: Number(r.stratum_sample),
     modelLabel: r.model_label, pipeline: r.pipeline, domain: r.domain, sourcesTotal: Number(r.sources_total),
-    enriched: r.enriched_trajectory === "yes", stratumEnriched: Number(r.stratum_enriched),
+    enriched: r.enriched_trajectory === "yes", stratumEnriched: Number(r.stratum_enriched), ...(r.unverified_enrichment === "yes" ? { unverified: true } : {}),
   }));
   const problems: string[] = [];
   if (!rows.length) problems.push("no rows");
   if (new Set(rows.map((r) => r.claimId)).size !== rows.length) problems.push("a claim id occurs twice");
   const perStratum = new Map<string, number>(), enrichedItems = new Map<string, number>();
   raw.forEach((r, i) => { if (r.enriched_trajectory !== "yes" && r.enriched_trajectory !== "no") problems.push(`item ${rows[i].item}: enriched_trajectory "${r.enriched_trajectory}" is not yes or no`); });
+  raw.forEach((r, i) => { if (r.unverified_enrichment !== undefined && r.unverified_enrichment !== "yes" && r.unverified_enrichment !== "no") problems.push(`item ${rows[i].item}: unverified_enrichment "${r.unverified_enrichment}" is not yes or no`); });
   for (const r of rows) {
     perStratum.set(r.stratum, (perStratum.get(r.stratum) ?? 0) + 1);
     if (r.enriched) enrichedItems.set(r.stratum, (enrichedItems.get(r.stratum) ?? 0) + 1);
     if (r.enriched && r.frame !== "bulk") problems.push(`item ${r.item}: enriched_trajectory is yes outside the bulk part`);
+    if (r.unverified && !r.enriched) problems.push(`item ${r.item}: unverified_enrichment is yes on a claim that is not marked enriched_trajectory`);
     if (!(Number.isInteger(r.stratumEnriched) && r.stratumEnriched >= 0 && r.stratumEnriched <= r.stratumSize)) problems.push(`item ${r.item}: stratum_enriched ${r.stratumEnriched} of ${r.stratumSize}`);
     if (!r.claimId) problems.push(`item ${r.item}: no claim id`);
     if (!isAxis(r.modelLabel)) problems.push(`item ${r.item}: model_label "${r.modelLabel}" is not a status value`);
@@ -295,6 +303,33 @@ export function readKey(file: string): KeyRow[] {
   }
   if (problems.length) throw new Error(`${file}: ${problems.slice(0, 8).join("; ")}`);
   return rows;
+}
+
+/**
+ * What a new draw may change in the key of a sample that is already with the annotator, when the release it was
+ * drawn from has been exported again: the number of claims in a stratum (`stratum_size`, `stratum_enriched`) and the
+ * flag of the enrichment check (`unverified_enrichment`). Nothing else: the items, their numbers, their strata, the
+ * number sampled per stratum, the dataset's labels and the source counts must be the ones in the key that is there.
+ * `problems` is empty when that holds; `strata` lists the strata whose size changed.
+ */
+export function rebaseDifference(before: readonly KeyRow[], after: readonly KeyRow[]) {
+  const fixed = (k: KeyRow) => JSON.stringify([k.item, k.claimId, k.frame, k.stratum, k.stratumSample, k.modelLabel, k.pipeline, k.domain, k.sourcesTotal, k.enriched]);
+  const old = new Map(before.map((k) => [k.claimId, k]));
+  const problems: string[] = [];
+  if (before.length !== after.length) problems.push(`the key holds ${before.length} items, the draw gives ${after.length}`);
+  const missing = after.filter((k) => !old.has(k.claimId)).length;
+  if (missing) problems.push(`${missing} item(s) of the draw are not in the key`);
+  const moved = after.filter((k) => old.has(k.claimId) && fixed(old.get(k.claimId)!) !== fixed(k));
+  if (moved.length) problems.push(`${moved.length} item(s) differ in their number, stratum, label, importer, domain or sources (first: item ${moved[0].item})`);
+  const strata = new Map<string, { stratum: string; sizeBefore: number; sizeAfter: number; enrichedBefore: number; enrichedAfter: number }>();
+  for (const k of after) {
+    const o = old.get(k.claimId);
+    if (o && (o.stratumSize !== k.stratumSize || o.stratumEnriched !== k.stratumEnriched)) strata.set(k.stratum, { stratum: k.stratum, sizeBefore: o.stratumSize, sizeAfter: k.stratumSize, enrichedBefore: o.stratumEnriched, enrichedAfter: k.stratumEnriched });
+  }
+  return {
+    problems, strata: [...strata.values()].sort((a, b) => a.stratum.localeCompare(b.stratum)),
+    unverifiedBefore: before.filter((k) => k.unverified).length, unverifiedAfter: after.filter((k) => k.unverified).length,
+  };
 }
 
 /** "settled" → SETTLED, "cannot judge" → CANNOT_JUDGE, blank → "", anything else → null. */
@@ -674,6 +709,11 @@ export type SingleStudy = {
   sourceAnswers: { answer: string; items: number }[];
   comparison: ComparisonRow[];
   support: { withSource: number; withoutSource: number; rates: SupportRateRow[] };
+  /**
+   * Items on a claim with a status row that the release flags unverifiedEnrichment: how many the key marks, and the
+   * labelled ones with what the dataset says and what the annotator answered. Plain items, never weighted.
+   */
+  unverified: { inKey: number; items: { item: number; stratum: string; datasetLabel: string; annotatorLabel: string; sourceSupports: string }[] };
 };
 
 /**
@@ -702,6 +742,10 @@ export function analyseSingle(key: readonly KeyRow[], labels: Map<string, Annota
     sourceAnswers: tally(labelled.filter((k) => k.sourcesTotal > 0).map(supports), [...SUPPORT, ""]).map(({ v, items }) => ({ answer: v, items })),
     comparison: sets.map((d) => compareWithDataset(d.set, rowsOf(d), label, replicates, seed)),
     support: { withSource, withoutSource: labelled.length - withSource, rates: sets.map((d) => supportRate(d.set, rowsOf(d), supports, replicates, seed)) },
+    unverified: {
+      inKey: key.filter((k) => k.unverified).length,
+      items: labelled.filter((k) => k.unverified).sort((a, b) => a.item - b.item).map((k) => ({ item: k.item, stratum: k.stratum, datasetLabel: k.modelLabel, annotatorLabel: label(k), sourceSupports: k.sourcesTotal > 0 ? supports(k) : "" })),
+    },
   };
 }
 
@@ -823,5 +867,13 @@ export function renderSingle(study: SingleStudy, banner: readonly string[] = [])
     "| Set | Items with an answer | Source could not be opened | Share that could not be opened, % (95 % interval) | Source opened | Source supports the claim | Share supported, of the opened, % (95 % interval) | Of the sampled items |",
     "|---|---:|---:|---:|---:|---:|---:|---:|",
     ...study.support.rates.map((r) => `| ${setName(r.set)} | ${r.answered} | ${r.cannotOpen} | ${r.cannotOpenShare === null ? "n/a" : (100 * r.cannotOpenShare).toFixed(1)}${ci(r.cannotOpenCi, true)} | ${r.opened} | ${r.supported} | ${r.rate === null ? "n/a" : (100 * r.rate).toFixed(1)}${ci(r.rateCi, true)} | ${pc(r.rateUnweighted)} |`), "");
+  if (study.unverified.inKey > 0) {
+    const u = study.unverified.items, judged = u.filter((x) => x.annotatorLabel !== CANNOT_JUDGE);
+    out.push("## 4. Items on a claim with a status row its source did not bear out", "",
+      `Items of the key on a claim with a status row that the release flags \`unverifiedEnrichment\`: ${study.unverified.inKey} of ${study.keyItems}. An enrichment script wrote such a row, and the check of its source did not support it (\`unverified_enrichment\` in the key). The release does not count the row as a change, and it leaves the claim's label as the database holds it, also where that label is the status the flagged row gave. These items are enriched claims, so they are in the tables above with the bulk records and with the enriched claims alone. They are listed here apart, as plain items: there are too few for a share with an interval.`, "",
+      u.length ? `Labelled: ${u.length}. Given a status by the annotator: ${judged.length}; on ${judged.filter((x) => x.annotatorLabel === x.datasetLabel).length} of them the dataset's label is the annotator's label.` : "None of them is among the labelled items.", "");
+    if (u.length) out.push("| Item | Stratum | Dataset's label | Annotator's label | Source supports the claim |", "|---:|---|---|---|---|",
+      ...u.map((x) => `| ${x.item} | ${x.stratum} | ${x.datasetLabel} | ${x.annotatorLabel} | ${x.sourceSupports ? x.sourceSupports.toLowerCase().replace(/_/g, " ") : "no source listed"} |`), "");
+  }
   return out.join("\n");
 }

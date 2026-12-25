@@ -72,7 +72,10 @@ async function main() {
   const check = (ok: boolean, msg: string) => { console.log(`${ok ? "ok  " : "FAIL"} ${msg}`); if (!ok) failures.push(msg); };
   const n = (v: number) => v.toLocaleString("en-US");
 
-  console.log(`# Export validation: ${dir}\nsnapshot ${m.snapshot.at} · git ${m.git.commit.slice(0, 7)}${m.git.uncommittedExportInputs ? " (uncommitted export inputs)" : ""} · sample ${m.sample ?? "none"}\n`);
+  // The folder is printed with the home folder as "~": the log is committed, and names no account of the machine.
+  const home = process.env.HOME;
+  const shown = home && dir.startsWith(home + path.sep) ? `~${dir.slice(home.length)}` : dir;
+  console.log(`# Export validation: ${shown}\nsnapshot ${m.snapshot.at} · git ${m.git.commit.slice(0, 7)}${m.git.uncommittedExportInputs ? " (uncommitted export inputs)" : ""} · sample ${m.sample ?? "none"}\n`);
 
   console.log("## Checksums and row counts");
   for (const f of m.files as { path: string; sha256: string; rows: number; table: string; format: string }[]) {
