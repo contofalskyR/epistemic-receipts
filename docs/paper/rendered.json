@@ -8,7 +8,7 @@
   "code": [
     {
       "file": "scripts/paper/build-manuscript.sh",
-      "sha256": "5924bbf9833a1ac06be22da6f3b0552c04f4aba6d01df538f324529b87a337ff"
+      "sha256": "f9a55977985456e0db3960da8716b43e7c07d734703fd931f1c176d098c0c88f"
     },
     {
       "file": "scripts/paper/render-lib.ts",
@@ -30,12 +30,12 @@
   "rendered": [
     {
       "file": "docs/paper/manuscript.docx",
-      "sha256": "ec19e80157340214e3bbaa76fa1c339bc6f4d72e02e5656388fc9c5842a29f24",
-      "bytes": 1566912,
+      "sha256": "db136ff1975546d62c5a43a7291104f1acc6a21fbed518ad8646fba0b802bc89",
+      "bytes": 1566960,
       "from": [
         {
           "file": "docs/paper/manuscript.md",
-          "sha256": "e17d74cc2ba1f20a26740ac738f4775ff0ce9b41afd95476a248dfb7e45937dc"
+          "sha256": "7285743231f533ba5e4de4e49db0c9c67f3812659c326095f806fc15c696d05c"
         },
         {
           "file": "docs/paper/references.bib",
@@ -61,12 +61,12 @@
     },
     {
       "file": "docs/paper/manuscript.pdf",
-      "sha256": "ab397defe56388858e6d3d6b0fc472f06f74f273217a825459ca1f68bd2209e8",
-      "bytes": 1860805,
+      "sha256": "07e0f615ac83df7430f8631020e98f3040ca783e1c77597f9ca45b7fa9c35285",
+      "bytes": 1861010,
       "from": [
         {
           "file": "docs/paper/manuscript.md",
-          "sha256": "e17d74cc2ba1f20a26740ac738f4775ff0ce9b41afd95476a248dfb7e45937dc"
+          "sha256": "7285743231f533ba5e4de4e49db0c9c67f3812659c326095f806fc15c696d05c"
         },
         {
           "file": "docs/paper/references.bib",
@@ -92,12 +92,12 @@
     },
     {
       "file": "docs/paper/Supplement.pdf",
-      "sha256": "b5f1d1f7db24554827746cd80688d1f42b0dfe9169edacf1a9eee48e8b9bcd78",
-      "bytes": 139455,
+      "sha256": "f8bae2920b8c1430ff4c4f16f4ec9ddf0aafd5a54f6710a58aa7f28eea55dfa7",
+      "bytes": 139736,
       "from": [
         {
           "file": "docs/paper/supplement.md",
-          "sha256": "21396bc431069ea8e74e261dc0fb48dce0f612eb5c6773b7c76c10ce8dbbdbcf"
+          "sha256": "ece235679df8206a495d9f182f6e6b3749a0a77c174eb2ce14dd7decf0628bf5"
         },
         {
           "file": "docs/paper/references.bib",

@@ -531,3 +531,16 @@ in `seq` order as `seq date from>to` (`-` = none). Seed names drop the `seed:` p
 | E | `cmqo03myr00vrsa00ovy5p409` | human-history-trajectories | SETTLED | RECORDED | SETTLED | 1 1857-08-26 ->OPEN; 2 1859-01-01 OPEN>RECORDED; 3 1857-08-26 RECORDED>SETTLED |
 
 </details>
+
+### Abstract text and the licence table's notes (2026-12-25; found in Build 5 of the paper; nothing changed)
+
+- For 218,771 claims of `openalex_v1` and `openalex_journals_v1` the claim text is the opening of the work's
+  abstract (500 characters at most). OpenAlex's documentation says it does not distribute abstracts as plain
+  text "for legal reasons" (`docs/paper/decisions.md` 2.66). The owner decides what the release does. Whatever
+  he decides for the release, the site shows the same texts from the database: changing them there is a write
+  with its own dry run, sample and yes. Every claim concerned stores the work's title in `metadata`.
+- `docs/paper/upstream-licences.csv` marks 67 released importers `open`, and 48 of them carry a note. To look
+  at when the licence table is next worked on: `worldbank_v1` ("check indicator-level third-party notes for the
+  indicators used": not recorded as done), `nobel_v1` ("conditions: do not alter data, no endorsement"), and
+  the three importers whose terms page could not be fetched and was read through a search summary
+  (`eec_council_v1`, `eu_legislation_v1`, `luxembourg_legislation_v1`) (`docs/paper/decisions.md` 2.67).

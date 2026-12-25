@@ -202,7 +202,7 @@ One importer, added on 5 May 2026, wrote claims about US patents from a list com
 ### Licence review and exclusions
 
 <!-- DRAFT: agent -->
-The terms of the upstream sources were read on 24 October 2026 and recorded with the page each statement came from (`docs/paper/upstream-licences.csv`). <!-- fig: MTH-15 --> Twelve importers, with 66,949 claims, are left out of the release because the terms of their source restrict reuse or redistribution or, for one, were not found (Supplementary Note 9). <!-- fig: ACC-4, ACC-5 --> Each released claim carries the status of its upstream terms (`upstreamLicenceStatus`): open for 67 importers, share-alike for 2, non-commercial for 15, unclear for 15, and not checked for 74. <!-- fig: REC-13 --> For rows marked share-alike or non-commercial the upstream terms apply beside the licence of the release, and rows marked unclear or not checked are unresolved.
+The terms of the upstream sources were looked up on 24 October 2026 and recorded with their page and how each was read (`docs/paper/upstream-licences.csv`). <!-- fig: MTH-15 --> Twelve importers, with 66,949 claims, are left out of the release because the terms of their source restrict reuse or redistribution or, for one, were not found (Supplementary Note 9). <!-- fig: ACC-4, ACC-5 --> Each released claim carries the status of its upstream terms (`upstreamLicenceStatus`): open for 67 importers, share-alike for 2, non-commercial for 15, unclear for 15, and not checked for 74. <!-- fig: REC-13 --> For rows marked share-alike or non-commercial the upstream terms apply beside the licence of the release, and rows marked unclear or not checked are unresolved.
 
 <!-- DRAFT: agent -->
 A thirteenth importer is left out on other grounds: its 202 claims about nuclear weapons tests are a list held in its script, and the entries failed the comparison with the pages they cite (Technical Validation). <!-- fig: ACC-11 --> The importer is withdrawn from the release until its list is built again from a primary record. Nothing was changed in the database, and the manifest of the release carries the result for each entry.
@@ -419,7 +419,7 @@ Corrections are counted in three places, which count different things and are no
 - 123 claims are entries of four lists held in scripts, and 93 of them name no page that can be read (`listCheck`). <!-- fig: LST-16 -->
 - The link check shows whether a server answered one automated client, not whether the document is at the address: 18 and 21 answers with a status of success were a page for blocked clients, 38 and 115 resolved answers stopped at one publisher's redirect page, and 68 of 997 and 43 of 300 sources had another outcome a day earlier under another kind of request. <!-- fig: URL-A-BLK, URL-B-BLK, URL-A-RES, URL-B-RES, URL-A-CMP, URL-B-CMP -->
 - That a row names a dated source does not show that the source gives the date: by a test in code, the page wrote the row's date to the day for 102 of the 193 rows whose page could be read, among the 119 curated trajectories asked for in the draw of Figure 2. <!-- fig: FIG-2, FIG-2A -->
-- The upstream terms are unclear for 15 importers and were not checked for 74. <!-- fig: REC-13 -->
+- The upstream terms are unclear for 15 importers and were not checked for 74. <!-- fig: REC-13 --> For some importers marked open, the licence table notes that the terms were not read on the page itself or that a part of them was not checked (Supplementary Note 9).
 - 76.7 % of the relation rows are machine-derived context links. <!-- fig: REL-3 -->
 
 <!-- DRAFT: agent -->

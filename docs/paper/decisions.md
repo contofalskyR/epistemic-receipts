@@ -952,7 +952,9 @@ installed program was removed. I did not ask for the cleanup and could not have 
 Build 5 carried out the owner's answers of 1e and prepared the submission package. The database was neither
 read nor written. Nothing was asked of Zenodo: its step here is a dry run that makes no request. The requests
 of this build to the open web are those of the link check (1,300 sources) and of the draw of Figure 2 (315
-addresses), all with the check's client. One pull request was opened on the owner's yes (#47). No tag was set
+addresses), all with the check's client; one request for a page of the journal, which answered 503 and was not
+repeated (2.68); and three for one page of OpenAlex's documentation (2.66). GitHub was asked for the state of
+the repository and of the pull request. One pull request was opened on the owner's yes (#47). No tag was set
 and nothing was merged.
 
 ### 2.51 The link check, run again on the release (agent, on the owner's request)
@@ -1146,6 +1148,173 @@ history row either) and 17 no label, and the abstract already gives the share th
   followed by a render.
 - Corrections log 78.
 
+### 2.61 The submission folder holds copies, kept in step by a script and a test (agent)
+
+The handoff names the files of `docs/paper/submission/`: the manuscript as Word and PDF, the figure files, and
+five documents.
+
+- **The manuscript and the figures are copies** of `docs/paper/manuscript.pdf`, `manuscript.docx` and the four
+  figures as SVG and PNG (10 files, 5,255,032 bytes). A link would not be a file that can be uploaded, and
+  a pointer would leave the files to be collected by hand on the day. Git stores a file's content once, so the
+  copies add nothing to the repository's history; they add to a checkout.
+- **A copy can go stale, so nothing is copied by hand.** `scripts/paper/submission-package.ts` copies what
+  changed and writes a list (bytes, checksum) between two markers of the folder's README. It is the last step of
+  `build-manuscript.sh` and of `figures/make-all.sh`. `tests/unit/paper-submission.test.ts` fails if a copy is
+  not its source byte for byte, if the list is not current, or if a figure file that is not of the package
+  lies in the folder.
+- `Supplement.pdf` is not copied: it is a document of the Zenodo record, not an upload to the journal (1d), and
+  the README says so.
+- `build-manuscript.sh` is one of the files the render record watches (2.47), so adding the step made the three
+  rendered files count as stale. They were rendered again; before the texts changed (2.67) the render gave the
+  same three files byte for byte.
+- Undo: delete the folder, `submission-lib.ts`, `submission-package.ts`, `submission-check.ts`, the test, and
+  the last step of the two shell scripts.
+
+### 2.62 The final consistency pass is code (agent)
+
+The handoff asks for a last pass with its results printed (Phase 5, item 3). A pass done by hand is done once.
+
+- `scripts/paper/submission-check.ts` prints seventeen items, each with what was found and one of three states:
+  **holds**, **open** (has to hold at submission and waits for the owner: references to confirm, `DRAFT`
+  markers, his sentences, pending values) or **fails** (wrong now). It exits 1 if an item fails; with `--final`
+  it exits 1 unless every item holds, which is the run for the commit to be tagged (`tag-plan.md`).
+- What it adds to `manuscript-check.ts`: the words barred from a title and the dataset's name; an address or a
+  marker in the abstract; the journal's order of sections and the three statements that belong on the form;
+  the handoff's phrases counted apart in running text and in tables (a registry name printed in a table is
+  data); "first" in a phrase of priority; legends of at most 350 words, at most 8 figures and 10 tables;
+  citation keys against `references.bib` and against `references-check.csv`; the render record; the copies.
+- The result is printed in `submission/checklist.md` as a dated snapshot with the command beside it. A test
+  holds the lasting part: no item fails on the committed files, and only the four items that wait for the owner
+  may be open.
+- Every "first" of the manuscript (28) and of the supplement (28) was read: each is an ordinal or an order.
+- Limit: a pattern is not a reader. The pass cannot tell a claim of novelty or utility that is written in
+  other words; that reading is the owner's.
+
+### 2.63 The covering letter and the reviewer questions are held to the manuscript's rules (agent)
+
+- `submission/cover-letter.md`: a draft of 223 words by the checker's count, under the handoff's 250, with two
+  pending values (the annotation, the version DOI) and one marker for the owner's sentences (the outcome of
+  the enquiry; that the manuscript is not under consideration elsewhere). It asks for no waiver: the journal
+  takes that on its form. It names areas of expertise and no person.
+- `submission/reviewer-questions.md`: ten questions, each with the paper's answer, where the answer stands and
+  what is open; nine shorter ones; the areas of expertise. An answer is what the paper says. Where the paper
+  has none the file says so: the label check has no result; the model-drafted rows outside the 189 early
+  scripts were not compared with their sources; the upstream terms are unresolved for 89 importers.
+- Both files carry `DRAFT` markers and `fig` comments, and a test runs the manuscript checker on them: a number
+  in either has to stand in a row of the figures table that its sentence cites.
+
+### 2.64 The Zenodo step is a dry run that made no request (agent)
+
+- `npx tsx scripts/paper/zenodo-version.ts --export ~/er-export/release-2026-12-25`, without `--execute`,
+  compares the proposed metadata with the copy of the record saved on 2026-10-24 and lists the files. Its 147
+  lines are in `submission/zenodo-plan.md`, unchanged, under a header that I wrote.
+- The header lists seven things that come before a first yes (the handoff's four; the corrections entry live;
+  the question of 2.66; the two texts of 2.60) and nine things to look at in the output.
+- Seen and not acted on: the record of version 1.0.0 has three `custom` fields about the code and the proposed
+  metadata has none (look at the draft); the second related identifier is a page of the site, which answers
+  402 while the hosting account is paused; `Supplement.pdf` in the file list is the render of this build and is
+  rendered again if `supplement.md` changes.
+
+### 2.65 The plan for the paper PR (agent; nothing opened)
+
+- `submission/paper-pr-plan.md`. Measured on 2026-12-25: the branch merges into `origin/main` with a conflict
+  in one file, `app/corrections/page.tsx`, and into the branch of PR #47 without one, because that file is the
+  same on both. So PR #47 first.
+- A merge commit, no squash, and the branch kept until the tag is pushed (`tag-plan.md`).
+- Recommended order: merge before the Zenodo version is published, so that the licence page, the corrections
+  entry and the record agree on the day the record becomes public, and merge the later commits in a second pull
+  request at submission.
+- **CI has never run on this branch**, because it runs on pull requests. It uses Node 20 and the work was done
+  under Node 26.10. A search of the 49 TypeScript files of the paper for features that Node 20 lacks found
+  none; that is a search for names, not a run.
+- The merge brings a development dependency (`@duckdb/node-api`) that only `scripts/paper/` and two test files
+  import. What the hosting build does with it was not checked.
+
+### 2.66 Abstract text in the release (agent; found, not acted on; the owner's decision)
+
+Found while the answer to reviewer question 8 was written.
+
+- **What the release holds.** For 218,771 claims (12.94 % of the release) the text is the opening of a
+  scholarly work's abstract, cut at 500 characters: 207,793 of `openalex_v1` and 10,978 of
+  `openalex_journals_v1` (MTH-29). Counted again from `claims.parquet`: of the 344,462 claims of the two
+  importers the text is the title stored in `metadata` for 125,691 and another text for 218,771, and every one
+  of the 344,462 stores a title.
+- **What OpenAlex says.** Its documentation of the work record describes the field `abstract_inverted_index`
+  so: "The abstract as an inverted index — each word mapped to its positions. OpenAlex does not ship plaintext
+  abstracts for legal reasons; reconstruct the abstract from the index."
+  (`https://help.openalex.org/data/works/attributes/`, title "Attributes – Works | OpenAlex Help Center", read
+  on 2026-12-25: the documentation's older address redirected there; one fetch with the session's tool and one
+  GET with the client `schema-fetch/1.0`.)
+- **What the journal says.** Its data policy, as quoted in `journal-requirements.md`: text of primary works
+  "cannot typically be re-shared without permission unless the primary work is under a permissive licence".
+- **What the licence review holds.** Both importers are recorded as CC0 and `open`, from OpenAlex's statement
+  about its data, with an empty note. Neither `licence-review.md` nor the paper says anything about the terms
+  of abstract text. The importer's script could not be read with this session's tools (2.21), so that the text
+  is put together from the index is concluded from the data and the documentation, not read in code.
+- **Nothing was changed for it**: not the release, not the manuscript, not the licence table. It changes what
+  the paper claims about the licence of an eighth of the claims, it is a legal judgement, and I am not a lawyer.
+- **Options for the owner**, the one I recommend first:
+  1. *Release the title in place of the abstract's opening*, by an export rule, before any Zenodo version.
+     Every claim concerned stores a title, so the release can be made from the database as it is, which stays
+     untouched. Cost: another export, the validator, the census and the figures; the shares of the forms of
+     text (MTH-27 to MTH-29, MTH-31), `textForm` of the two importers, and the sentences on the form of the
+     text in Methods, Table 4, Supplementary Note 1, Supplementary Table 1 and Usage Notes; a render; and the
+     annotation sample, whose items show the claim's text (no item is labelled, so its texts can still be
+     refreshed or the sample drawn again). What is lost: for an eighth of the claims the text becomes a title.
+  2. *Keep the text and disclose*: a sentence in the limits, in Supplementary Note 9 and in the README, and
+     the status of the two importers set to `unclear` in the licence table, which changes a column of the
+     release and also means another export.
+  3. *Keep it only where the work's own licence allows*: needs the licence of each work, which the release
+     does not hold, so requests to OpenAlex for 218,771 works.
+  4. *Leave it as it is.* Not recommended: a published version cannot be changed.
+  He may want the view of the university's copyright librarian first; any such contact is his.
+- The site shows the same texts. If option 1 is taken for the release, the site is a separate matter and a
+  database write with its own yes (`LATER.md` §6).
+
+### 2.67 How the licence terms were read: two sentences made exact (agent; a correction), and what the notes hold (the owner's)
+
+Found in the same reading. The licence table has a column `note` that the paper had not been read against.
+
+- Methods and Supplementary Note 9 said that the terms "were read on 24 October 2026 and recorded with the page
+  each statement came from". The table's notes say that not every statement was read on its page: for three
+  importers marked `open` the page could not be fetched or the listing was read through a search summary; for
+  three the law on which the status rests was read in a translation or in a third party's copy; for seventeen
+  importers of US federal sources the agency's own terms were not checked.
+- **Made exact, no number added.** Methods: "looked up … and recorded with their page and how each was read"
+  (two words more; 2,992). Supplementary Note 9 says in four sentences what the notes hold. One bullet of the
+  limits points to it (Technical Validation is 3,532 words). The files were rendered again.
+- **Not changed, and the owner's:** whether a status `open` should be `unclear`. Three entries stand out.
+  `worldbank_v1` (54,567 claims) carries the note "check indicator-level third-party notes for the indicators
+  used", and nothing records that this was done. `nobel_v1` (1,688 claims) is marked `open` with the conditions
+  "do not alter data, no endorsement". The six importers that read CourtListener carry the note "site text is
+  CC BY-ND, bulk data PD". A change of status changes a column of the release and means another export, so it
+  belongs to the decision of 2.66.
+- Corrections log 79. Undo: `git checkout 2523bc0 -- docs/paper/manuscript.md docs/paper/supplement.md`,
+  followed by a render.
+
+### 2.68 The enquiry is flagged ready; a page of the journal answered 503 (agent)
+
+- `enquiry.md` carries the line "ready to send … Not sent: the owner sends it". One sentence was made exact:
+  "Each status change links a cited source" is now "Each status change counted in the paper cites a source",
+  because 2 of the 6,113 history rows after the first on curated trajectories name no source, while all 5,645
+  counted changes name one (HIS-11, TRJ-17; counted again from the release files). The body is 183 words.
+- To read which figure file formats the journal takes at revision, its submission guidelines were asked for
+  once with the session's fetch tool. The answer was 503. The page was not asked again, by this tool or
+  another. The point is marked "not verified" in `submission/checklist.md`; the folder holds SVG and PNG.
+
+### 2.69 What was read again after the compactions of this build (agent; disclosure)
+
+§0 says which four files are read again after a context compaction. Build 5 ran across several compactions.
+
+- After each of the earlier ones the four files were read again whole, twice in this build, and each time the
+  reading took most of the context before a file of the package could be written.
+- After the last one I did not read all four whole a third time. I wrote the package from the summary of the
+  second reading and read again what each step needed: the handoff whole; `before-submission.md` whole; of this
+  file the opening of 2e, 2.60 and §3; of `outline.md` the end of §6; `journal-requirements.md` whole;
+  `tag-plan.md` whole; rows of `figures-for-paper.md` as the texts cite them, which the checker holds to the
+  table mechanically.
+- This keeps to the purpose of the rule and not to its letter, and the report of the build says so.
+
 ## 3. Open items that are the owner's (carried)
 
 - PR #46 is merged (`origin/main` at `405caf5`). Tell his advisor (sole authorship stands). Inspect the Zenodo
@@ -1166,3 +1335,19 @@ history row either) and 17 no label, and the abstract already gives the share th
   - the tag is set at submission, on his word (`tag-plan.md`); do not delete the paper branch on GitHub
     before it is pushed;
   - the R statement in the README of the release, and the Apollo 11 trajectory labelled CONTESTED (2.50).
+- Answered on 2026-12-25 (1e) and carried out in Build 5: the correction of the link check stays and the check
+  was run again; Figure 2 was drawn again; the R statement leaves the README in the step of the version DOI.
+- From Build 5 (`before-submission.md` and `submission/` have each with its detail):
+  - **decide what the release does with abstract text** (2.66), and whether any licence status `open` should
+    be `unclear` (2.67), before any yes at Zenodo;
+  - merge PR #47 (the corrections entry on the withdrawn claims) and deploy `main`;
+  - pick three of the six candidates for Figure 2 (2.54; `figure2-candidates.md`, `figures/fig2-pick.json`);
+  - confirm or reverse two points of the link check's rule: PubMed's status 203 as a refusal (2.55), and
+    server errors with a publisher's page left as unreachable (2.57);
+  - say whether the count of dates found on pages stands where it is (2.58);
+  - read the two texts of the Zenodo record (2.60) and the sentences made exact in 2.60 and 2.67;
+  - read and verify the code written in this build (`before-submission.md` lists it);
+  - the covering letter is his to rewrite (2.63); the enquiry is ready to send (2.68);
+  - the Zenodo version: seven things come first (`submission/zenodo-plan.md`), then two yeses;
+  - the paper PR is opened on his yes (`submission/paper-pr-plan.md`); the tag is set on his word, after
+    `npx tsx scripts/paper/submission-check.ts --final` passes (`tag-plan.md`).

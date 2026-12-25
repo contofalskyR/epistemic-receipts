@@ -1,7 +1,8 @@
 # Tag plan: `v1.0-paper`
 
-Written in Build 4 (2026-12-25 UTC). Nothing here has been run: no tag exists yet and none was pushed. Setting
-and pushing the tag needs the owner's word in the session that does it.
+Written in Build 4 (2026-12-25 UTC); "State now" and the commands were brought up to date at the end of Build 5.
+Nothing here has been run: no tag exists yet and none was pushed. Setting and pushing the tag needs the owner's
+word in the session that does it.
 
 ## What the tag is for
 
@@ -31,13 +32,18 @@ tag reaches it, so the links work as long as the branch exists there or the tag 
   file, `app/corrections/page.tsx`. The branch's version of that file is `origin/main`'s plus the entry
   `nuclear-tests-withdrawn` and three lines of comment (`git diff origin/main -- app/corrections/page.tsx`:
   27 lines added, 2 removed), so the conflict is resolved by taking the branch's version whole.
+- Since Build 5 that change is PR #47 (`corrections/2026-12-nuclear-tests`, one file, open). A trial merge of
+  the paper branch into the branch of PR #47 is clean: once the owner has merged PR #47, the paper branch
+  merges into `main` without a conflict (`submission/paper-pr-plan.md`).
 
 ## When to tag
 
 At submission, not before. The manuscript still changes: the owner's sentences, the annotation results, the
 version DOI. The order that leaves nothing circular:
 
-1. The owner's review and edits; the annotation results; Build 5.
+1. The owner's review and edits; the annotation results; Build 5 (done; `submission/`). Before step 2: the
+   seven things of `submission/zenodo-plan.md`, among them the decision on abstract text, which can mean
+   another export.
 2. The Zenodo version (each step on the owner's yes): the draft reserves the version DOI; `zenodo-version.ts`
    writes it into the README and the manifest of the export and uploads the files with `Supplement.pdf`.
    The supplement holds no placeholder for the DOI, so it can be rendered before the draft exists; the script
@@ -67,6 +73,7 @@ git status --short                                   # prints nothing
 git merge-base --is-ancestor 797233c HEAD && git merge-base --is-ancestor bc5b206 HEAD && echo reachable
 npx tsx scripts/paper/render-prep.ts state           # the three rendered files are in step with their sources
 npx tsx scripts/paper/manuscript-check.ts            # 0 errors, 0 DRAFT blocks, no [PENDING]
+npx tsx scripts/paper/submission-check.ts --final    # every item of the final consistency pass holds
 npm test
 git tag -a v1.0-paper -m "Code of the Data Descriptor as submitted to Scientific Data; dataset version 2.0.0, exported by bc5b206"
 git push origin v1.0-paper

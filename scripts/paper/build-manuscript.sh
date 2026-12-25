@@ -5,7 +5,8 @@
 #
 # Writes docs/paper/manuscript.docx, docs/paper/manuscript.pdf (from manuscript.md) and docs/paper/Supplement.pdf
 # (from supplement.md; the document that goes into the dataset's Zenodo record), and docs/paper/rendered.json,
-# which records what each of them was made from.
+# which records what each of them was made from. Its last step copies the two manuscript files into the
+# submission folder (docs/paper/submission/; scripts/paper/submission-package.ts), so that no older copy stays there.
 #
 # What is rendered is the text of the two Markdown files and nothing else:
 #   - the manuscript checker has to pass on both files first (scripts/paper/manuscript-check.ts);
@@ -101,3 +102,6 @@ echo "$TOOLS"
 for f in manuscript.docx manuscript.pdf Supplement.pdf; do
   printf '%s  %s bytes  sha256 %s\n' "$PAPER/$f" "$(wc -c < "$PAPER/$f" | tr -d ' ')" "$(sha256 "$PAPER/$f")"
 done
+
+# 7. The copies of the manuscript files in the submission folder, and the list of them in its README.
+tsx scripts/paper/submission-package.ts

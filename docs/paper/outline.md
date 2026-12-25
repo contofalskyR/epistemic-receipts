@@ -560,8 +560,9 @@ Found in Build 5 (`decisions.md` 2e):
     curated trajectories asked for in the draw of Figure 2, the page writes the row's date to the day; for 91 it
     does not, by a test in code. It stands in V4 and in the limits. Whether it stands there, and so worded, is
     his (`decisions.md` 2.58; corrections log 76).
-27. **Technical Validation is 3,501 words**, 427 more than after Build 4: the link check he asked to be run
-    again, and the count of item 26 (`decisions.md` 2.56).
+27. **Technical Validation is 3,532 words**, 458 more than after Build 4: the link check he asked to be run
+    again, the count of item 26, and one sentence of the limits on the notes of the licence table
+    (`decisions.md` 2.56, 2.67).
 28. **The README of the release still prints a statement in R** until the step that writes the version DOI
     renders it again from its template; the dry run of that step shows the lines that go and come
     (`decisions.md` 2.59).
@@ -570,3 +571,21 @@ Found in Build 5 (`decisions.md` 2e):
     (`decisions.md` 2.60; corrections log 78; `submission/zenodo-plan.md`). Three sentences of the manuscript
     said the same of labels and were made exact: the abstract ("A claim stands for …"), Methods and
     Supplementary Note 2.
+30. **Abstract text in the release.** For 218,771 claims of the two OpenAlex importers the text is the
+    opening of the work's abstract, and OpenAlex says that it does not distribute abstracts as plain text "for
+    legal reasons". The licence table marks both importers open. Nothing was changed. He decides before any
+    yes at Zenodo; the recommended option releases the stored title in place of the abstract's opening and
+    means another export (`decisions.md` 2.66; `submission/reviewer-questions.md`, question 8).
+31. **Entries of the licence table marked open with a caveat in their note.** Methods and Supplementary Note 9
+    said that the terms "were read … with the page each statement came from"; for some importers the table's
+    note says otherwise, and the two sentences were made exact. Whether any status changes is his: the World
+    Bank entry has a check that was noted and not done, and the Nobel Prize entry records the condition "do
+    not alter data" (`decisions.md` 2.67; corrections log 79).
+32. **Inputs cited by the address of the service.** The journal asks that input data be described so that a
+    reader can source the exact data, and not by "non-specific URLs or just homepages". The reference list
+    cites many sources by the address of the service; the identifier and the link of each record are in the
+    data, and the endpoints and queries in the scripts. A reviewer may ask for more in the paper
+    (`submission/checklist.md`, row 6).
+33. **The submission package** is in `submission/`: the covering letter is his to rewrite, the reviewer
+    questions are for his reading, and the Zenodo plan and the plan for the paper PR each wait for his yes
+    (`decisions.md` 2.61 to 2.65).

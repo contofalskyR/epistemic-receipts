@@ -97,10 +97,10 @@ const BANNED: [RegExp, string][] = [
 const PLURAL = /\b(?:we|our|ours|us)\b/i;
 
 /** Text a reader sees: comments and markers out, code spans kept. */
-function visible(text: string): string {
+export function visible(text: string): string {
   return text.replace(ANY_COMMENT, " ").replace(/\[(?:ROBERT WRITES|PENDING|UNVERIFIED|Build)[^\]]*\]/g, " ");
 }
-function wordCount(text: string): number {
+export function wordCount(text: string): number {
   return (visible(text).replace(/\[@[^\]]*\]/g, " ").match(/[A-Za-z0-9][A-Za-z0-9'’.,:/_-]*/g) ?? []).length;
 }
 function stripNotNumbers(text: string): string {

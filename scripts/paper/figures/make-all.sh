@@ -9,6 +9,9 @@
 # what it requests; "verify" makes no request and writes the file again from the readings and the owner's pick).
 #
 # Each script reads only the files of the export folder and writes docs/paper/figures/figN-*.svg, .png and .csv.
+# The last step copies the figure files into the submission folder (docs/paper/submission/figures;
+# scripts/paper/submission-package.ts). The rendered manuscript holds the pictures as they were when it was
+# rendered: after a figure is drawn again, render again (scripts/paper/build-manuscript.sh).
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 dir="${1:?usage: make-all.sh <export dir> [python]}"
@@ -18,3 +21,4 @@ export PYTHONDONTWRITEBYTECODE=1
 for script in fig1_structure fig2_examples fig3_axis fig4_coverage; do
   "$py" -I "scripts/paper/figures/$script.py" "$dir"
 done
+npx tsx scripts/paper/submission-package.ts 2> >(grep -v 'DEP0205\|trace-dep' >&2)
