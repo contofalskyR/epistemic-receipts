@@ -14,10 +14,10 @@ Each script changes `epistemicAxis`, appends one entry to `metadata.corrections`
 `updatedAt`. Nothing else: no `ClaimStatusHistory` row is created, changed or deleted, and the
 scripts check the row count before and after inside the transaction.
 
-**A third batch, on the text of the OpenAlex claims, is prepared and not applied**
-(`2026-12-openalex-title.sql`, decided by the owner on 2026-12-25). It has a section of its own
-at the end of this file; sections 1 to 3 and the entries below them are about the two batches of
-2026-12-24.
+**A third batch, on the text of the OpenAlex claims, was applied by the owner on 2026-12-25 (UTC)**
+(`2026-12-openalex-title.sql`, decided by him the same day). It has a section of its own at the
+end of this file, with what was applied and the check afterwards; sections 1 to 3 and the entries
+below them are about the two batches of 2026-12-24.
 
 ## Parts and switches
 
@@ -170,9 +170,9 @@ entries of the 271 papers were drafted by a language model. They go live when th
 
 ---
 
-## The third batch: `openalex-title-2026-12` (prepared 2026-12-25; **not applied**)
+## The third batch: `openalex-title-2026-12` (prepared and **applied by the owner on 2026-12-25**, 15:45 UTC)
 
-| Script | Batch id | What it changes | Claims to change (dry run of 2026-12-25) |
+| Script | Batch id | What it changes | Claims changed on 2026-12-25 |
 |---|---|---|---|
 | `2026-12-openalex-title.sql` | `openalex-title-2026-12` | `Claim.text` becomes the title stored in `metadata.title` | 218,771: `openalex_v1` 207,793 · `openalex_journals_v1` 10,978 |
 
@@ -222,7 +222,8 @@ the same way. For 38 the record OpenAlex serves today holds no abstract; for 2 i
 abstract where the record had one, cut at 500 characters, and the title where it had none.
 
 All 140 requests answered 200. The answers of OpenAlex hold the abstracts' words; they were
-written outside the repository and are deleted after the write.
+written outside the repository and were deleted after the write, on 2026-12-25, with the folder
+that held them.
 
 ### What the script changes
 
@@ -320,7 +321,8 @@ scripts/paper/corrections/openalex-title-sample.sh ~/er-export/corrections-2026-
 
 It reads the 50 ids of the committed dry run, reads id, text and title through `app_ro`, and
 writes `openalex-title-sample.pdf` there (it refuses a folder inside the repository). Delete the
-folder after the write.
+folder after the write. (Done on 2026-12-25, on the owner's word: the folder with the PDF and
+the 140 answers of OpenAlex is gone. The tool cannot make the sample again: the texts are gone.)
 
 ### The write (owner only, by hand, role `app`)
 
@@ -354,6 +356,42 @@ After the write the agent checks read-only (`DRYRUN_LABEL=after`, which writes
 `out/2026-12-openalex-title.after.out`): no claim left to change, 218,771 claims carrying the
 batch, the row count of `ClaimStatusHistory`, and that no other claim was updated.
 
+### What was applied, and the check afterwards
+
+The owner ran the write by hand with role `app` on 2026-12-25 (UTC). His log of the run ends with
+`COMMITTED.` and the state of section 7; the log is on his machine and holds no former text.
+
+| Run | Claims updated | `ClaimStatusHistory` rows before / after | Checksum of everything the write must not touch, before / after |
+|---|---:|---|---|
+| `2026-12-openalex-title.sql`, 15:45 | 218,771 (`openalex_v1` 207,793 · `openalex_journals_v1` 10,978) | 1,822,644 / 1,822,644 | equal (`7bd87d0d…`) |
+
+His machine lost power after the run. The transaction had committed on the server before that:
+the checks below read the database, not the log.
+
+Checked afterwards through `app_ro`, read-only (17:07 UTC), by queries of their own and not by
+the script's counters:
+
+- the dry run finds nothing left to change (`out/2026-12-openalex-title.after.out`: `this run: 0
+  claims to change`, `claims carrying the batch now: 218771`);
+- the text equals the stored title on all 344,462 claims of the two importers (318,775 and 25,687);
+- 218,771 claims carry `openalex-title-2026-12`, every one a claim of the two importers, every
+  one with exactly one entry of the batch, 204 of them beside an earlier correction entry;
+- on every entry `before.text` is null and `before.kept` is false; `form` is `title_opening` on 32
+  and `other_text` on 218,739; `characters` is 500 on 204,093 and fewer on 14,678; the date is
+  2026-12-25 on all;
+- all 218,771 carry one transaction time in `updatedAt`, 2026-12-25 15:45:04 UTC; 218,771 claims
+  were updated since 2026-12-24 01:40 UTC, which is this batch and nothing else, and no claim was
+  created;
+- `ClaimStatusHistory` holds 1,822,644 rows, the newest created on 2026-09-03;
+- one claim text in the whole table still holds an email address, the `mesh_v1` claim named in
+  `LATER.md`;
+- the 218,771 embeddings are still those of 2026-07-15, and 17,113 of the claims still carry
+  method tags: both as the dry run said they would be left;
+- the server's autovacuum ran on the table at 15:49 UTC and counts no dead row versions on it
+  since. A vacuum frees the space of superseded row versions for reuse and does not overwrite it,
+  so pieces of former texts can remain in the table's files until that space is used again.
+  Backups and the write-ahead log are the server's and were not looked at.
+
 ### Tested
 
 In `test/test-local.sh`, on a database of its own in the throwaway cluster (39 checks of the 85):
@@ -369,10 +407,15 @@ identifiers and dates are as before; `updatedAt` is set on the changed claims on
 embeddings, book matches and the claims not to change are byte-identical; a second run does
 nothing.
 
-### Draft `/corrections` entry (for `ENTRIES` in `app/corrections/page.tsx`, after the write)
+### The `/corrections` entry (in `ENTRIES` in `app/corrections/page.tsx` since 2026-12-25)
 
-The date, the three links' commit and the counts are set from the write. The owner reads it in
-the report of Build 6a; it moves to the page in Build 6b.
+The owner read the draft below in the report of Build 6a and answered on 2026-12-25: titles are
+taken as stored, with a later item on cleaning them (`LATER.md` §6); the entry in the metadata
+keeps the length and the form of the former text; the 16 history reasons and the 3 book-match
+reasons stay as they are; the entry goes to `main` by a pull request of one file; its last line,
+on version 1.0.0 at Zenodo, is kept; the importer's fix is a later item. The entry on the page is
+the draft with the date of the write (2026-12-25) and, in its three links, the commit that holds
+this file as it reads now. Kept here as the record of what he read:
 
 ```ts
   {
@@ -402,5 +445,5 @@ the report of Build 6a; it moves to the page in Build 6b.
   },
 ```
 
-The last detail line states something that was not inspected (the file at Zenodo was not
-opened, and no request was made to Zenodo): the owner confirms it, rewords it or drops it.
+The last detail line states something that the agent did not inspect (the file at Zenodo was not
+opened, and no request was made to Zenodo). It stays on the owner's word ("keep", 2026-12-25).
