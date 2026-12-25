@@ -110,6 +110,44 @@ Build 4 accepted. His words are quoted.
 
 "Build 5."
 
+## 1f. Owner's answers to the Build 5 report (2026-12-25), and the review format
+
+Build 5 accepted. His words are quoted. The protocol of §0 gains a sixth build in two parts: 6a ends with a STOP
+for his yes to a database write that he runs himself; 6b follows his confirmation.
+
+| # | Matter | Answer | Where it lands |
+|---|---|---|---|
+| 1 | Abstract text (2.66) | "yes, replace with the stored title, but as a database correction, not an export special case. Build 6a: prepare a guarded correction script for the 218,771 OpenAlex claims (text := stored title; the abstract opening is not retained anywhere; metadata records the batch), dry run through app_ro, 50-row sample (id, current text, title), draft /corrections entry, same protocol as the December batches. STOP for my yes; I run the write. Build 6b after my confirmation: re-export, validator, census, figures-for-paper.md, the text-form sentences and figures, annotation sample texts refreshed (same ids, same order), render, submission copies, submission-check." | Build 6a: `scripts/paper/corrections/2026-12-openalex-title.sql` and what belongs to it (2f). Build 6b: not started |
+| 2 | Licence status of two importers (2.67) | "worldbank_v1 and nobel_v1 to unclear in the re-export, per-row licence column as for the others." | Build 6b |
+| 3 | Figure 2 | "I will pick three from figure2-candidates.md and write fig2-pick.json before 6b." Changed by his second message: he replies with three numbers and the agent writes `fig2-pick.json` | Build 6b |
+| 4 | The link check (2.55, 2.57, 2.58) | "keep all three as they are." | Nothing to change |
+| 5 | The paper PR | "open it after 6b, once #47 is merged (merging it now). Merge commit, not squash, before the Zenodo version is published." | After Build 6b; `submission/paper-pr-plan.md` |
+| — | `before-submission.md` | "Also for 6b: add the 'do not alter data' Nobel condition and the World Bank check to before-submission.md as mine." | Build 6b |
+
+"Start Build 6a."
+
+**The review format** (his second message of the same day, quoted whole):
+
+> Review format: I read and edit nothing until 6b is complete, and I never open .md, .csv or .json files. Build 6b
+> ends with a review packet in docs/paper/review/:
+> - manuscript.docx with Word comments at every [ROBERT WRITES] and [PENDING] marker saying what is needed in one
+>   line; DRAFT markers invisible in the docx.
+> - supplement.pdf.
+> - figure2-candidates.pdf: the six candidates, each with the quoted passages and clickable links; I reply with
+>   three numbers and you write fig2-pick.json.
+> - references-to-check.pdf: the eight unverified references with clickable links; I reply "all good" or list the
+>   ones that are wrong.
+> - annotation.xlsx: the 850 items in nested order, one row each, with dropdown columns for label and
+>   source-supports-claim, the guidelines as a second sheet, and the claim's source as a clickable link. I return
+>   the filled .xlsx; your scoring script reads it.
+> - a one-page decisions.pdf listing the choices still mine, each with your recommendation, so I can answer them
+>   in one chat message.
+>
+> I return manuscript.docx with my edits made directly in Word (tracked changes on). You merge them back into
+> manuscript.md and re-render.
+
+What follows from it for Build 6a is in 2.79.
+
 ## 2. Decisions taken by the agent in Build 1
 
 ### 2.1 Links on the corrections page name a commit (agent)
@@ -1315,6 +1353,177 @@ Found in the same reading. The licence table has a column `note` that the paper 
   table mechanically.
 - This keeps to the purpose of the rule and not to its letter, and the report of the build says so.
 
+## 2f. Decisions taken by the agent in Build 6a (2026-12-25 UTC)
+
+Build 6a prepares one correction batch and stops. Nothing was written to the database, nothing was asked of
+Zenodo, no number of the paper changed, and the manuscript was not touched. Everything of the batch is in
+`scripts/paper/corrections/`; its README has a section for it.
+
+### 2.70 The batch follows the December protocol; where it differs, and why (agent, on the owner's answer 1)
+
+- **Same**: one psql script, `2026-12-openalex-title.sql`, dry run by default, the count of the committed dry run
+  recorded in the script (`\set expected 218771`), one transaction with `-v apply=1` that stops if the count
+  differs and rolls back if a check fails, an entry appended to `metadata.corrections`, `updatedAt` set, no
+  `ClaimStatusHistory` row touched (Option A), `dry-run.sh` through `app_ro` with its output committed, the
+  write included in `test/test-local.sh`, the owner's command in the README. The agent does not run the write.
+- **Different, because the former value must not be kept**: the December entries hold `before` and `after`,
+  and a batch can be undone from them. Here `before` holds no text, so the batch cannot be undone from the
+  database. That is what was asked for; the README says it in bold.
+- **Different, because a text is larger than a label**: the write compares a checksum of everything it must not
+  touch, taken before and after inside the transaction: every other column of the 344,462 claims of the two
+  importers, the rest of their metadata, and their earlier correction entries. It also checks every entry it
+  wrote: the seven keys and no other, no text, on a claim whose text is its title. The test makes both fail on
+  purpose (a trigger that changes another column, a trigger that adds a history row) and sees the rollback.
+- The script has no switch that prints a present text. The test puts a marker word into every text to be
+  replaced and finds it in no output and, after the write, nowhere in the table.
+
+### 2.71 The title is taken character for character (agent; the owner may want cleaning)
+
+- "text := stored title" is done literally: nothing is trimmed, cut at 500 characters or cleaned.
+- What that gives: 6,850 of the 218,771 titles carry markup (`<i>`, `<sub>`, MathML), 918 an HTML entity, 63 are
+  longer than 500 characters (the longest 2,306), 112 have 8 characters or fewer, and 1,753 titles are shared
+  by 4,138 of the claims ("Retraction" on 317, "Statement of Retraction" on 106).
+- Why not clean in the same batch: the 125,691 claims whose text already is the title have the same kinds of
+  title (223 with markup, 263 with an entity). A cleaning rule would have to cover all 344,462, is a second
+  decision about what a claim's text is, and can be made later from `metadata.title`, which this batch does not
+  change. Taking the title as stored is also what can be checked by one comparison.
+- To change it before the write: the expression `c.metadata->>'title'` in the `UPDATE`, the same expression in
+  the check that follows, and a new dry run.
+
+### 2.72 Scope, and what an entry records (agent)
+
+- **Scope**: every claim of `openalex_v1` and `openalex_journals_v1` whose text is not its stored title, deleted
+  or not, whatever its `verificationStatus`. None of the 344,462 is deleted or DEPRECATED, so the scope equals
+  the 218,771 of 2.66. No other importer stores an OpenAlex identifier, and no metadata key of the corpus
+  contains the word "abstract" (read through `app_ro`).
+- **The entry**: `batch`, `date`, `field: "text"`, `before: { text: null, kept: false, characters, form }`,
+  `after: { textFrom: "metadata.title" }`, `rule`, `by`. `characters` is the length of the former text and
+  `form` says whether it was the opening of the title (`title_opening`, 32 claims) or another text. A length and
+  a class are not text. They let a reader of the release see what kind of text a claim had. If the owner
+  wants an entry without them, two lines of the script go, and one line of its check.
+- The write stops, before it begins, if a claim of the two importers has no usable title, or if a claim to change
+  holds a `corrections` value that is not a list. Neither occurs today.
+
+### 2.73 What the texts are was checked against OpenAlex, twice (agent)
+
+- The importer's script cannot be read with this session's tools (2.21), so "the opening of the abstract" was an
+  inference from the claims. Before a public entry says it, it was compared with OpenAlex's own records:
+  `scripts/paper/corrections/openalex-text-check.py`, 140 requests to `api.openalex.org`, one at a time, 1.5 s
+  apart, client `abstract-check/1.0 (research data audit; one request at a time)`, no key and no address; all
+  answered 200.
+- **Of 100 claims to change** (seeded draw, 90 and 10): the text is exactly the abstract's opening 500
+  characters on 70, exactly the whole of a shorter abstract on 4, that opening with small differences (at least
+  95 % alike) on 17; on 8 the record holds another abstract today, and on 1 none.
+- **Of 40 claims whose text already is the title** (36 and 4): the record holds no abstract today on 38, and
+  holds one on 2.
+- So the cause is stated as: the importer took the abstract where the record had one, cut at 500 characters,
+  and the title where it had none. It is stated as read from the records and the two comparisons, not from the
+  code.
+- The result tables are committed and hold no text. OpenAlex's answers hold the abstracts' words: they are in
+  `~/er-export/corrections-2026-12-openalex-title/openalex-answers/`, outside the repository, and I delete that
+  folder at the start of Build 6b.
+
+### 2.74 The sample with the present texts is a PDF outside the repository (agent, on the review format)
+
+- He asked for a 50-row sample with id, current text and title. The December samples printed the opening of 50
+  texts into a committed file. That cannot be done here: the committed dry run would then keep 50 of the texts
+  that the batch removes.
+- The committed dry run therefore shows the 50 claims with their titles and the length of the present text.
+  `openalex-title-sample.sh` reads the same 50 ids, reads text and title through `app_ro`, and writes one PDF
+  to a folder that it refuses to accept inside the repository:
+  `~/er-export/corrections-2026-12-openalex-title/openalex-title-sample.pdf` (15 pages).
+- The draw is fixed (md5 of the id) and stratified so that the odd cases are in it: 3 claims whose text is the
+  opening of the title, 3 with a title longer than 500 characters, 4 with markup in the title, 3 with a text
+  of fewer than 20 characters, 4 of `openalex_journals_v1`, 33 others.
+
+### 2.75 What the write leaves; found, none of it acted on (agent; each is the owner's)
+
+The dry run lists these while the texts still stand (its section 4). Recommendation first.
+
+- **Embeddings**: all 218,771 claims have a vector computed from the former text on 2026-07-15. *Recommended:
+  embed them again after the write* (`scripts/backfill-embeddings.ts`; an estimate from the lengths of the
+  titles is 8 million tokens, under US$0.25). It is a write with his key and his yes; the release ships no
+  embeddings, so Build 6b does not wait for it. `LATER.md` §6.
+- **Quotations in reasons**: 16 `ClaimStatusHistory` rows on 15 claims, and 3 `BookClaimMatch` rows, quote a
+  passage of a former text in their `reason` (40 to about 240 characters; the rows are named in the dry run).
+  *Recommended: leave them.* A correction never changes a history row (Option A), and the passages are short
+  quotations inside a stated reason. The rows were written between 2026-07-02 and 2026-07-16 by the per-claim
+  enrichment scripts, which a language model drafted; each of the 15 claims is named by a committed script of
+  `scripts/enrichments/`, and the reasons stand in those scripts too. The release ships the `reason` of history
+  rows (`status_history`), so these passages stay in it.
+- **Tags of statistical methods**: 17,113 of the claims carry tags that `scripts/enrich-stat-methods.ts` derived
+  from the title and the former text. *Recommended: leave them*; they are names of methods. That script leaves
+  a tagged claim alone unless it is forced; forced, it would see the title only. The page
+  `/statistics/explorer` says "Detection is regex over title + abstract". `LATER.md` §6.
+- **Email addresses**: 133 of the former texts hold an address (160 addresses); no title holds one. They are 133
+  of the 134 claim texts with an address in the database, the item "redact on the site" of
+  `before-submission.md`. One is left, a `mesh_v1` claim.
+- **Copies the script cannot reach**: version 1.0.0 at Zenodo (one dump of the database, published
+  2026-09-30, after all these claims were imported; not inspected, no request made); the two export folders on
+  his machine; the server's backups, its write-ahead log, and the superseded row versions until a vacuum; and
+  files of the repository that quote claim texts. A scan (40-character passages at three places of each text)
+  of the tracked files outside `scripts/` and of `scripts/paper/` finds a passage of 211 of the claims: on
+  `main` an audit worksheet (55 claims), an archived prompt (37) and a search test's review file (30); on the
+  paper branch the annotation sample, the two dry-run samples of December (33), and the paper's example. The
+  same scan of the subfolders of `scripts/` finds a passage of 20 claims in the enrichment scripts. The top
+  level of `scripts/` and `scripts/event-pipelines/` were not scanned: they hold the files the guard refuses
+  (2.21). *The first is his to raise with Zenodo if he wants it raised* (the handoff already makes the
+  inspection of that file a condition of the Zenodo step). *Recommended for the repository: refresh in Build 6b
+  what the paper regenerates anyway, and leave the rest*, which is on `main` and in the history whatever is
+  done now.
+
+### 2.76 The importer is not fixed, and nothing scheduled writes these claims (agent)
+
+- The import script was not read and not changed. Run again as it is, it would presumably write abstract
+  openings again. `LATER.md` §6 has the item: change what it takes as the text before any run. That needs
+  either the owner's hand or the guard lifted for that file.
+- The three scheduled jobs of `vercel.json` were read: none writes a claim's text (one counts, one mails, one
+  embeds). The database shows no claim created or updated since 2026-12-24 01:39 UTC, so it is still the state
+  the release of 2026-12-25 was exported from.
+
+### 2.77 What Build 6b has to move, as far as it is known now (agent; a list, not figures)
+
+- The form of the text of the two importers becomes "the title": MTH-27 to MTH-29, MTH-31, `textForm` in
+  `pipelines`, Table 4, the sentences of Methods and Usage Notes, Supplementary Note 1 and Supplementary Table 1.
+- The example EX-5 is an abstract opening and is replaced. The annotation sample shows a former text on 46 of
+  its 850 items (45 of `openalex_v1`, 1 of `openalex_journals_v1`; 68 items are of the two importers); they are
+  refreshed with the same ids in the same order.
+- Claims with a correction record (COR-1 to COR-4, COR-7, COR-9 to COR-11): 204 of the 218,771 already carry an
+  entry, so about 466,000 claims of the release will carry one. The corrections page gains an entry (COR-5,
+  COR-6): **whether it reaches `main` before the snapshot of the re-export is a question for the owner** (a
+  pull request of one file, as #46 and #47 were, opened after the write).
+- The count of email addresses that the export redacts falls by the 133 texts and 160 addresses that go; the
+  sentences that give the count move with it.
+- The licence table: `worldbank_v1` and `nobel_v1` to `unclear` (REC-13), by his answer 2.
+
+### 2.78 Two small things changed on the way (agent)
+
+- `dry-run.sh` now marks a run of a script that is not committed. It marked only a script that differs from its
+  commit, and an untracked script passed as if it were the commit's. The dry run that is committed for this
+  batch was made after the script was committed, so its first lines name the commit that holds the script.
+- The test `test/test-local.sh` gained a database of its own for this script. The 46 checks of the two December
+  scripts are unchanged and pass.
+
+### 2.79 What the review format means for this build (agent, on the owner's second message)
+
+- He reads nothing before 6b is complete and opens no `.md`, `.csv` or `.json`. A yes to a database write still
+  needs him to see what he says yes to. So the report of Build 6a carries it in the chat itself: the counts of
+  the dry run, the guards, the command, the draft entry in full, and a few rows of the sample; and the one file
+  he is pointed to is the PDF of 2.74.
+- The packet of `docs/paper/review/` is Build 6b's. Answer 3 of §1f is replaced by its third item: he replies
+  with three numbers and the agent writes `fig2-pick.json`.
+- His message was saved to the agent's memory as his standing format for review, with a note that it came from
+  a pasted message of his.
+
+### 2.80 What was read again after the compactions of this build (agent; disclosure)
+
+Build 6a ran across two compactions. After the first I read again, whole: the handoff, this file, the data
+doctrine (`specs/OPENCLAW-DATA-DOCTRINE.md`), and the December scripts, their wrapper, README, test and fixture.
+After the second: the handoff whole; of this file §0 to §1e, 2.66 to 2.69 and §3. `outline.md` was not read
+again in this build, and of `figures-for-paper.md` only the rows that the batch will move (MTH-27 to MTH-31,
+EX-3 to EX-5, COR-1 to COR-11, REC-13). The build changes no sentence and no number of the paper. Both files are
+read whole at the start of Build 6b, which changes many.
+
 ## 3. Open items that are the owner's (carried)
 
 - PR #46 is merged (`origin/main` at `405caf5`). Tell his advisor (sole authorship stands). Inspect the Zenodo
@@ -1351,3 +1560,14 @@ Found in the same reading. The licence table has a column `note` that the paper 
   - the Zenodo version: seven things come first (`submission/zenodo-plan.md`), then two yeses;
   - the paper PR is opened on his yes (`submission/paper-pr-plan.md`); the tag is set on his word, after
     `npx tsx scripts/paper/submission-check.ts --final` passes (`tag-plan.md`).
+- Answered on 2026-12-25 (1f): abstract text becomes a database correction; `worldbank_v1` and `nobel_v1` go to
+  `unclear`; the three points of the link check stay; the paper PR waits for 6b and for #47.
+- From Build 6a (the report of the build has each with its recommendation):
+  - **read the sample PDF and the draft entry, then run the write of `openalex-title-2026-12` or say no**
+    (`scripts/paper/corrections/README.md`, the last section; the command is there);
+  - say whether titles are taken as stored (2.71), whether the entry keeps the length and the form of the former
+    text (2.72), and whether the 16 history reasons and 3 book-match reasons stay as they are (2.75);
+  - say whether the `/corrections` entry goes to `main` by a pull request of its own before the re-export (2.77),
+    and what its last line says about version 1.0.0 at Zenodo;
+  - the importer's fix, the embeddings, version 1.0.0 at Zenodo, the server's backups and the two older export
+    folders (2.75, 2.76; `LATER.md` §6).

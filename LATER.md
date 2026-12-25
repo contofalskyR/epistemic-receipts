@@ -539,8 +539,43 @@ in `seq` order as `seq date from>to` (`-` = none). Seed names drop the `seed:` p
   text "for legal reasons" (`docs/paper/decisions.md` 2.66). The owner decides what the release does. Whatever
   he decides for the release, the site shows the same texts from the database: changing them there is a write
   with its own dry run, sample and yes. Every claim concerned stores the work's title in `metadata`.
+  **Decided on 2026-12-25: the texts are replaced by the stored titles in the database, and the former texts are
+  kept nowhere.** The batch is prepared and the write is the owner's; what it leaves is the next heading.
 - `docs/paper/upstream-licences.csv` marks 67 released importers `open`, and 48 of them carry a note. To look
   at when the licence table is next worked on: `worldbank_v1` ("check indicator-level third-party notes for the
   indicators used": not recorded as done), `nobel_v1` ("conditions: do not alter data, no endorsement"), and
   the three importers whose terms page could not be fetched and was read through a search summary
   (`eec_council_v1`, `eu_legislation_v1`, `luxembourg_legislation_v1`) (`docs/paper/decisions.md` 2.67).
+
+### The text of the OpenAlex claims: what the correction batch leaves (2026-12-25; batch prepared, not applied)
+
+Batch `openalex-title-2026-12` (`scripts/paper/corrections/README.md`, last section; `docs/paper/decisions.md`
+2f). The script changes the text, one metadata entry and `updatedAt` of 218,771 claims. These things it does
+not do; each is a change of its own, with its own yes.
+
+- **The importer.** Its script was not read (the coding tool's privacy guard refuses the file) and not changed.
+  Read from the records and from two comparisons with OpenAlex, it takes a work's abstract as the claim's text
+  where the record has one, cut at 500 characters, and the title otherwise. Before it runs again: make it take
+  the title. If it updates existing claims, a run as it is would put the abstract openings back.
+- **Embeddings.** The 218,771 vectors in `ClaimEmbedding` were computed from the former texts on 2026-07-15.
+  After the write, `scripts/backfill-embeddings.ts` computes them again (it skips a claim whose content hash is
+  unchanged); an estimate from the title lengths is 8 million tokens, under US$0.25. Until then semantic search
+  matches these claims by what their abstracts said.
+- **Tags of statistical methods.** `scripts/enrich-stat-methods.ts` reads the title and the claim's text. 17,113
+  of the claims carry tags found that way. It leaves a tagged claim alone unless it is run with `--force`; run
+  so after the write, it reads the title twice and would drop the tags that came from the abstract. The page `/statistics/explorer` says "Detection is regex over title +
+  abstract"; after the write the database holds no abstract to detect in.
+- **Quotations in reasons.** 16 `ClaimStatusHistory` rows on 15 claims and 3 `BookClaimMatch` rows quote 40 to
+  about 240 characters of a former text in their `reason`; the dry run of the batch names them
+  (`scripts/paper/corrections/out/2026-12-openalex-title.dryrun.out`, section 4). Left as they are. The 15
+  enrichment scripts in `scripts/enrichments/` hold the same reasons.
+- **Titles as stored.** Of the 218,771 titles, 6,850 carry markup (`<i>`, `<sub>`, MathML), 918 an HTML entity and
+  63 are longer than 500 characters; the 125,691 claims that already had the title as their text have the same
+  kinds. Whether a claim's text should be a cleaned title is a question for all 344,462.
+- **Copies elsewhere.** Version 1.0.0 at Zenodo is a dump of the whole database published on 2026-09-30, after
+  these claims were imported; it was not inspected. The export folders `~/er-export/release-2026-12-24` and
+  `-25` hold the former texts. So do the server's backups, and the table's files until a vacuum. In the
+  repository, on `main`: `findings/b15-error-audit/worksheet-openalex-baseline.md` (55 claims),
+  `docs/archive/fable-cover-prompt.md` (37), `tests/search-eval/bootstrap-review.json` (30).
+- **One claim text with an email address is left** after the write: `mesh_v1`, `cmph7j4640ak9pl1xzpq4c5xq`. The
+  other 133 of the 134 go with the batch.

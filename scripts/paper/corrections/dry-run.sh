@@ -3,6 +3,7 @@
 #
 #   scripts/paper/corrections/dry-run.sh 2026-12-undated-axis [-v template_only=1] [-v unlabelled=1]
 #   scripts/paper/corrections/dry-run.sh 2026-12-axis-restamp [-v scotus_unlabelled=1]
+#   scripts/paper/corrections/dry-run.sh 2026-12-openalex-title
 #
 # Role app_ro (DATABASE_URL_RO from .env.local, never printed), read-only session, apply=0.
 # Connection strings are masked in the output, and so is the server address in connection errors.
@@ -37,6 +38,7 @@ case "$label" in *[!a-z0-9-]*|"") echo "DRYRUN_LABEL: lower-case letters, digits
 out="scripts/paper/corrections/out/$name${opts:+.$opts}.$label.out"
 mkdir -p "$(dirname "$out")"
 modified=$(git diff --quiet HEAD -- "$f" 2>/dev/null && echo "" || echo " (script differs from the commit)")
+git ls-files --error-unmatch -- "$f" >/dev/null 2>&1 || modified=" (script is not committed)"
 
 set +e
 {

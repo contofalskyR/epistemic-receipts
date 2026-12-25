@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# test-local.sh: run both correction scripts, the write included, on a throwaway local
-# PostgreSQL cluster holding synthetic rows (fixture.sql).
+# test-local.sh: run the correction scripts, the write included, on a throwaway local
+# PostgreSQL cluster holding synthetic rows (fixture.sql; fixture-openalex-title.sql in a
+# database of its own).
 #
 #   scripts/paper/corrections/test/test-local.sh
 #
@@ -130,5 +131,93 @@ echo "── both ──"
 check "ClaimStatusHistory row count unchanged" "$(q 'SELECT count(*) FROM "ClaimStatusHistory"')" "$HIST"
 check "ClaimStatusHistory rows unchanged" "$(q "SELECT md5(string_agg(h::text, ',' ORDER BY id)) FROM \"ClaimStatusHistory\" h")" "$HIST_SUM"
 check "no claim text, date or pipeline changed" "$(q "SELECT count(*) FROM \"Claim\" WHERE text IS NULL OR \"ingestedBy\" IS NULL")" 0
+
+echo "── openalex-title ──"
+# A database of its own: its fixture has the columns this script reads (a generated searchVector, embeddings, book matches).
+q 'CREATE DATABASE oatitle'
+DB2="host=127.0.0.1 port=$PORT dbname=oatitle user=test"
+q2() { psql "$DB2" -X -q -At -v ON_ERROR_STOP=1 -c "$1"; }
+# run2 <expected> <out> [psql args...]: returns psql's exit status
+run2() {
+  local n=$1 out=$2; shift 2
+  sed -E "s/^\\\\set expected .*/\\\\set expected $n/" "$DIR/2026-12-openalex-title.sql" > "$T/2026-12-openalex-title.sql"
+  set +e
+  psql "$DB2" -X -q -v ON_ERROR_STOP=1 "$@" -P pager=off -f "$T/2026-12-openalex-title.sql" > "$out" 2>&1
+  local rc=$?
+  set -e
+  return $rc
+}
+# Every row of every table, as one checksum.
+state2() { q2 "SELECT md5(concat_ws('/', (SELECT string_agg(c::text, ',' ORDER BY id) FROM \"Claim\" c), (SELECT string_agg(h::text, ',' ORDER BY id) FROM \"ClaimStatusHistory\" h), (SELECT string_agg(e::text, ',' ORDER BY id) FROM \"ClaimEmbedding\" e), (SELECT string_agg(m::text, ',' ORDER BY id) FROM \"BookClaimMatch\" m)))"; }
+others2() { q2 "SELECT md5(concat_ws('/', (SELECT string_agg(h::text, ',' ORDER BY id) FROM \"ClaimStatusHistory\" h), (SELECT string_agg(e::text, ',' ORDER BY id) FROM \"ClaimEmbedding\" e), (SELECT string_agg(m::text, ',' ORDER BY id) FROM \"BookClaimMatch\" m), (SELECT string_agg(c::text, ',' ORDER BY id) FROM \"Claim\" c WHERE id IN ('t-oa-4', 't-oj-2', 't-x-1', 't-x-2'))))"; }
+psql "$DB2" -X -q -v ON_ERROR_STOP=1 -f "$DIR/test/fixture-openalex-title.sql"
+O0=$(state2); OTH=$(others2)
+
+run2 7 "$T/o-dry.out" && rc=0 || rc=$?
+check "dry run exits 0" "$rc" 0
+check "dry run writes nothing" "$(state2)" "$O0"
+check "dry run counts 7 claims to change" "$(grep -c 'this run:  7  claims to change; recorded dry run:  7' "$T/o-dry.out")" 1
+check "dry run prints no text that is to be replaced" "$(grep -c 'ZZABSTRACT\|b\.example' "$T/o-dry.out")" 0
+check "dry run counts the texts with an email address (1 text, 2 addresses, no title)" "$(grep -A3 'email addresses in the texts to change' "$T/o-dry.out" | tail -1 | tr -d ' ')" "1|2|0"
+check "dry run lists the history row whose reason quotes the text, and no other" "$(grep -c 't-h-oa-1b' "$T/o-dry.out"):$(grep -c 't-h-oa-1a\|t-h-oa-2a' "$T/o-dry.out")" "1:0"
+check "dry run lists the book match whose reason quotes the text, and no other" "$(grep -c 't-m-1' "$T/o-dry.out"):$(grep -c 't-m-2' "$T/o-dry.out")" "1:0"
+check "dry run sample shows the seven claims with their titles" "$(grep -c '^ *[1-6] | t-o[aj]-[0-9] ' "$T/o-dry.out")" 7
+
+run2 8 "$T/o-wrong.out" -v apply=1 && rc=0 || rc=$?
+check "apply with a wrong recorded count stops (exit 3)" "$rc" 3
+check "… and writes nothing" "$(state2)" "$O0"
+
+q2 "INSERT INTO \"Claim\" (id, text, \"ingestedBy\", metadata) VALUES ('t-oa-bad1', 'a claim of the importer without a title', 'openalex_v1', '{\"venue\": \"x\"}')"
+S=$(state2)
+run2 7 "$T/o-notitle.out" -v apply=1 && rc=0 || rc=$?
+check "a claim of the importers without a title stops the write (exit 3)" "$rc:$(grep -c '^STOP: a claim stands in the way' "$T/o-notitle.out")" "3:1"
+check "… and writes nothing" "$(state2)" "$S"
+q2 "UPDATE \"Claim\" SET metadata = '{\"title\": \"   \"}' WHERE id = 't-oa-bad1'"
+run2 7 "$T/o-blank.out" -v apply=1 && rc=0 || rc=$?
+check "a title of white space only stops the write (exit 3)" "$rc" 3
+q2 "UPDATE \"Claim\" SET metadata = '{\"title\": \"A title\", \"corrections\": {\"batch\": \"x\"}}' WHERE id = 't-oa-bad1'"
+S=$(state2)
+run2 8 "$T/o-notlist.out" -v apply=1 && rc=0 || rc=$?
+check "a corrections value that is not a list stops the write (exit 3)" "$rc:$(grep -c '^STOP: a claim stands in the way' "$T/o-notlist.out")" "3:1"
+check "… and writes nothing" "$(state2)" "$S"
+q2 "DELETE FROM \"Claim\" WHERE id = 't-oa-bad1'"
+check "fixture restored" "$(state2)" "$O0"
+
+# A change that the script does not make must undo the whole write: a trigger that alters another column, then one that adds a history row.
+q2 "CREATE FUNCTION t_meddle() RETURNS trigger LANGUAGE plpgsql AS \$f\$ BEGIN NEW.\"openAlexId\" := 'meddled'; RETURN NEW; END \$f\$; CREATE TRIGGER t_meddle BEFORE UPDATE ON \"Claim\" FOR EACH ROW EXECUTE FUNCTION t_meddle()"
+run2 7 "$T/o-meddle.out" -v apply=1 && rc=0 || rc=$?
+check "another column changed during the write: rolled back (exit 3)" "$rc:$(grep -c '^ROLLED BACK' "$T/o-meddle.out")" "3:1"
+q2 'DROP TRIGGER t_meddle ON "Claim"; DROP FUNCTION t_meddle()'
+check "… and nothing written" "$(state2)" "$O0"
+q2 "CREATE FUNCTION t_hist() RETURNS trigger LANGUAGE plpgsql AS \$f\$ BEGIN INSERT INTO \"ClaimStatusHistory\" (id, \"claimId\", \"toAxis\", \"occurredAt\") VALUES ('t-h-x-' || NEW.id, NEW.id, 'RECORDED', '2026-12-25'); RETURN NEW; END \$f\$; CREATE TRIGGER t_hist AFTER UPDATE ON \"Claim\" FOR EACH ROW EXECUTE FUNCTION t_hist()"
+run2 7 "$T/o-hist.out" -v apply=1 && rc=0 || rc=$?
+check "a history row added during the write: rolled back (exit 3)" "$rc:$(grep -c '^ROLLED BACK' "$T/o-hist.out")" "3:1"
+q2 'DROP TRIGGER t_hist ON "Claim"; DROP FUNCTION t_hist()'
+check "… and nothing written" "$(state2)" "$O0"
+
+run2 7 "$T/o-apply.out" -v apply=1 && rc=0 || rc=$?
+check "apply exits 0 and commits" "$rc:$(grep -c '^COMMITTED\.$' "$T/o-apply.out")" "0:1"
+check "the output of the write prints no text that was replaced" "$(grep -c 'ZZABSTRACT\|b\.example' "$T/o-apply.out")" 0
+check "the text is the stored title on every claim of the two importers" "$(q2 "SELECT count(*) FILTER (WHERE text = metadata->>'title') || '/' || count(*) FROM \"Claim\" WHERE \"ingestedBy\" IN ('openalex_v1', 'openalex_journals_v1')")" "9/9"
+check "the title is taken character for character, markup included" "$(q2 "SELECT text FROM \"Claim\" WHERE id = 't-oa-2'")" 'Title <i>two</i> &amp; its markup'
+check "deleted and deprecated claims are changed too" "$(q2 "SELECT string_agg(text, '|' ORDER BY id) FROM \"Claim\" WHERE id IN ('t-oa-5', 't-oa-6')")" "Title five|Title six"
+check "no replaced text is left in the Claim table: not in text, not in metadata, not in the search vector" "$(q2 "SELECT count(*) FROM \"Claim\" c WHERE \"ingestedBy\" LIKE 'openalex%' AND (c::text ILIKE '%zzabstract%' OR c::text LIKE '%.example%' OR \"searchVector\" @@ to_tsquery('simple', 'zzabstract'))")" 0
+check "the search vector follows the new text" "$(q2 "SELECT bool_and(\"searchVector\" = to_tsvector('english', text)) FROM \"Claim\"")" t
+check "claims carrying the batch" "$(q2 "SELECT count(*) FROM \"Claim\" WHERE metadata->'corrections' @> '[{\"batch\": \"openalex-title-2026-12\"}]'")" 7
+check "the entry: no text kept, the length and the form of the former text" "$(q2 "SELECT jsonb_typeof(e->'before'->'text') || ' ' || (e->'before'->>'kept') || ' ' || (e->'before'->>'characters') || ' ' || (e->'before'->>'form') || ' ' || (e->'after'->>'textFrom') || ' ' || (e->>'field') FROM (SELECT metadata->'corrections'->0 AS e FROM \"Claim\" WHERE id = 't-oa-1') x")" "null false 122 other_text metadata.title text"
+check "the entry on a text that was the opening of the title" "$(q2 "SELECT (metadata->'corrections'->0->'before'->>'form') || ' ' || (metadata->'corrections'->0->'before'->>'characters') FROM \"Claim\" WHERE id = 't-oa-3'")" "title_opening 22"
+check "an earlier correction entry kept, the new one appended, 500 characters recorded" "$(q2 "SELECT (metadata->'corrections'->0->>'batch') || ',' || (metadata->'corrections'->1->>'batch') || ',' || (metadata->'corrections'->1->'before'->>'characters') || ',' || jsonb_array_length(metadata->'corrections') FROM \"Claim\" WHERE id = 't-oa-2'")" "axis-restamp-2026-12,openalex-title-2026-12,500,2"
+check "other metadata keys kept" "$(q2 "SELECT (metadata->>'doi') || ' ' || (metadata->>'venue') || ' ' || (metadata->>'cited_by_count') FROM \"Claim\" WHERE id = 't-oa-1'") $(q2 "SELECT metadata->'statMethods'->>0 FROM \"Claim\" WHERE id = 't-oa-2'")" "https://doi.org/10.1/one Journal A 3 anova"
+check "label, status, identifiers and dates of the changed claims as before" "$(q2 "SELECT string_agg(concat_ws(' ', id, \"epistemicAxis\", \"verificationStatus\", deleted, \"externalId\", \"openAlexId\", \"createdAt\"::date), '; ' ORDER BY id) FROM \"Claim\" WHERE id IN ('t-oa-2', 't-oa-5', 't-oj-1')")" "t-oa-2 SETTLED f openalex:W2 W2 2026-05-20; t-oa-5 RECORDED t openalex:W5 2026-05-20; t-oj-1 RECORDED f openalex_journals:W8 2026-05-20"
+check "updatedAt set on the changed claims only, in UTC" "$(q2 "SELECT count(*) || ' ' || bool_and(abs(extract(epoch FROM (\"updatedAt\" - (now() AT TIME ZONE 'UTC')))) < 120)::text FROM \"Claim\" WHERE \"updatedAt\" > TIMESTAMP '2026-07-01'")" "7 true"
+check "history rows, embeddings, book matches, and the claims not to change: untouched" "$(others2)" "$OTH"
+check "the reason that quotes the former text is left as it is (reported, not changed)" "$(q2 "SELECT count(*) FROM \"ClaimStatusHistory\" WHERE reason LIKE '%the first sentences of an abstract that the record gave%'")" 1
+
+O1=$(state2)
+run2 7 "$T/o-again.out" -v apply=1 && rc=0 || rc=$?
+check "running it again exits 0 and says nothing to do" "$rc:$(grep -c '^Nothing to do' "$T/o-again.out")" "0:1"
+check "… and writes nothing" "$(state2)" "$O1"
+run2 7 "$T/o-after.out" && rc=0 || rc=$?
+check "a dry run after the write exits 0 and finds no claim to change" "$rc:$(grep -c 'this run:  0  claims to change' "$T/o-after.out")" "0:1"
 
 if [ "$fails" -eq 0 ]; then echo "all checks passed"; else echo "$fails check(s) FAILED"; [ -n "${ER_TEST_KEEP:-}" ] && { mkdir -p "$ER_TEST_KEEP"; cp "$T"/*.out "$ER_TEST_KEEP"/ 2>/dev/null || true; }; exit 1; fi
