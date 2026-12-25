@@ -1,8 +1,8 @@
 /**
  * url-liveness.ts — does a Source.url still resolve? A seeded sample of
- * Source URLs, stratified by the pipeline of the claim they support, checked
- * with HEAD (GET when HEAD is refused). For docs/paper Technical Validation.
- * Writes only local files.
+ * Source URLs, stratified by the pipeline of the claim they support, each
+ * requested with GET; the title of an HTML answer is kept. For docs/paper
+ * Technical Validation. Writes only local files.
  *
  * The released dataset (the paper's figures): sample from the files of an export.
  *   npx tsx scripts/paper/url-liveness.ts --export ~/er-export/<date>                    # 1,000 Edge-linked URLs
@@ -16,8 +16,15 @@
  * (--out-dir <dir> writes elsewhere).
  *
  * How an answer is sorted into resolve, bot-refused, gone or unreachable is in scripts/paper/liveness-lib.ts.
- * The page that answers is not read. An answer that ends at a site's page for blocked clients has counted as
- * bot-refused since 2026-12-25; the two summaries of the release were rebuilt with that rule, and say so.
+ * Three runs are on record (docs/paper/url-liveness/README.md):
+ *   2026-10-24  the corpus, read from the database; HEAD, then GET where HEAD was refused; no page was read.
+ *   2026-12-24  the first export of the release; the same requests. Kept in run-2026-12-24/. An answer that
+ *               ends at a site's page for blocked clients has counted as bot-refused since 2026-12-25, and the
+ *               two summaries of that run were rebuilt with that rule, and say so.
+ *   2026-12-25  the release files; GET alone, and the title of the page that answered is kept (owner,
+ *               2026-12-25: "re-run the link check on the release files with the same client name, recording
+ *               page titles"). An answer whose title is that of a page for blocked clients is bot-refused.
+ * The results of a run say which it is: only those of the third carry the columns content_type and title.
  *
  * The corpus (the 2026-10-24 run, before the release rule; kept as the record of that run, and so are its two
  * summaries, which were written with the rule of that day and have not been rebuilt):
@@ -36,11 +43,14 @@
  * runs over the release files (edges, sources, claims, pipelines), so only released
  * claims count, and the weights are the released claims of each pipeline.
  *
- * Politeness: one request at a time per host, ≥ 1.5 s apart; 6 hosts at a time;
- * 10 s timeout; a User-Agent that says what the client is (--user-agent; the default
- * names no project). Redirects are followed and the
- * final status is recorded. HEAD → GET fallback on 403/405/400/501 or a network
- * error (many servers refuse HEAD); the GET body is not read.
+ * Politeness: one request at a time per host, ≥ 1.5 s from the start of one to the
+ * start of the next; 6 hosts at a time; 10 s for an answer to begin; a User-Agent that
+ * says what the client is (--user-agent; the default names no project). Redirects are
+ * followed and the final status is recorded. One request per address, with GET; where
+ * no answer comes (a timeout, a network or TLS error) the address is asked once more.
+ * Of an answer that says it is HTML, at most 256 kB are read, for the page's title;
+ * the body of any other answer is not read. (The runs before 2026-12-25 sent HEAD and
+ * fell back to GET on 403/405/400/501 or a network error, and read no body.)
  *
  * --markers samples instead the Sources attached to transitions (ClaimStatusHistory
  * rows after a claim's first, sourceId non-null): the evidence behind the T1
@@ -55,7 +65,8 @@ import { execSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import { Pool } from "pg";
-import { BUCKETS, CATEGORY_NOTE, atBlockPage, bucket, type Bucket } from "./liveness-lib";
+import { request as get } from "./liveness-fetch";
+import { BUCKETS, atBlockPage, bucket, categoryNote, refusedWithSuccess, type Bucket } from "./liveness-lib";
 import { readExclusions } from "./release-inputs";
 
 loadEnv({ path: ".env.local", quiet: true });
@@ -75,6 +86,9 @@ const SUMMARY = `${OUT_DIR}/summary${SUFFIX}.md`;
 const TIMEOUT_MS = 10_000;
 const HOST_GAP_MS = 1_500;
 const HOST_PARALLEL = 6;
+// How much of an HTML answer is read for its title, and how long the reading may take once the answer has begun.
+const TITLE_BYTES = 262_144;
+const BODY_MS = 10_000;
 // What the client calls itself to the hosts. The default says what it is and names no project or person;
 // --user-agent "<name> (+<contact URL>)" identifies the requester, as the corpus run of 2026-10-24 did
 // ("EpistemicReceipts-LinkCheck/1.0", with the site's methodology page as contact).
@@ -83,6 +97,9 @@ const UA = opt("user-agent", "link-check/1.0 (research link-rot audit; one reque
 type Row = { pipeline: string; source_id: string; url: string; pipeline_urls: number; pipeline_claims: number };
 type Result = Row & {
   method: string; status: number | null; final_host: string; redirected: boolean; error: string; ms: number; checked_at: string;
+  // Only in the results of a run that read the page (2026-12-25 on): the media type the answer states, the title
+  // of an HTML answer, why there is none, and how the run's own summary sorted the answer.
+  content_type?: string; title?: string; title_note?: string; outcome?: string;
 };
 
 const SAMPLE_SQL = `
@@ -202,38 +219,30 @@ async function sample(): Promise<Row[]> {
   }
 }
 
-async function request(url: string, method: "HEAD" | "GET") {
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
-  try {
-    const res = await fetch(url, { method, redirect: "follow", signal: ctl.signal, headers: { "User-Agent": UA, Accept: "*/*" } });
-    await res.body?.cancel().catch(() => {});
-    return { status: res.status, finalUrl: res.url, redirected: res.redirected, error: "" };
-  } catch (e) {
-    const err = e as { name?: string; cause?: { code?: string }; message?: string };
-    return { status: null, finalUrl: url, redirected: false, error: err.name === "AbortError" ? "timeout" : (err.cause?.code ?? err.message ?? String(e)).slice(0, 80) };
-  } finally {
-    clearTimeout(timer);
-  }
-}
+/** One address: GET, and once more where no answer came. `lastStart` is when the last request to the host began. */
+const request = (url: string) => get(url, { userAgent: UA, timeoutMs: TIMEOUT_MS, bodyMs: BODY_MS, titleBytes: TITLE_BYTES });
 
-async function check(r: Row): Promise<Result> {
+async function check(r: Row): Promise<Result & { lastStart: number }> {
   const t0 = Date.now();
-  let method = "HEAD";
-  let out = await request(r.url, "HEAD");
-  if (out.status === null || [400, 403, 405, 501].includes(out.status)) {
-    method = "HEAD→GET";
-    out = await request(r.url, "GET");
+  let method = "GET", lastStart = t0;
+  let out = await request(r.url);
+  if (out.status === null) {
+    const wait = HOST_GAP_MS - (Date.now() - lastStart);
+    if (wait > 0) await sleep(wait);
+    method = "GET, GET";
+    lastStart = Date.now();
+    out = await request(r.url);
   }
   let finalHost = "";
   try { finalHost = new URL(out.finalUrl).host.replace(/^www\./, ""); } catch { /* keep empty */ }
-  return { ...r, method, status: out.status, final_host: finalHost, redirected: out.redirected, error: out.error, ms: Date.now() - t0, checked_at: new Date().toISOString() };
+  const answer = { status: out.status, final_host: finalHost, title: out.title };
+  return { ...r, method, status: out.status, final_host: finalHost, redirected: out.redirected, error: out.error, ms: Date.now() - t0, checked_at: new Date().toISOString(), content_type: out.content_type, title: out.title, title_note: out.title_note, outcome: bucket(answer), lastStart };
 }
 
 const host = (u: string) => { try { return new URL(u).host.toLowerCase(); } catch { return u; } };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const csvCell = (v: unknown) => { const s = String(v ?? ""); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-const COLS: (keyof Result)[] = ["pipeline", "source_id", "url", "pipeline_urls", "pipeline_claims", "method", "status", "final_host", "redirected", "error", "ms", "checked_at"];
+const COLS: (keyof Result)[] = ["pipeline", "source_id", "url", "pipeline_urls", "pipeline_claims", "method", "status", "final_host", "redirected", "error", "ms", "checked_at", "content_type", "title", "title_note", "outcome"];
 
 async function run(rows: Row[]): Promise<Result[]> {
   const byHost = new Map<string, Row[]>();
@@ -245,10 +254,10 @@ async function run(rows: Row[]): Promise<Result[]> {
     while (next < queues.length) {
       const q = queues[next++];
       for (const r of q) {
-        const t = Date.now();
-        results.push(await check(r));
+        const { lastStart, ...result } = await check(r);
+        results.push(result);
         if (results.length % 50 === 0) console.error(`  ${results.length}/${rows.length}`);
-        const wait = HOST_GAP_MS - (Date.now() - t);
+        const wait = HOST_GAP_MS - (Date.now() - lastStart);
         if (wait > 0) await sleep(wait);
       }
     }
@@ -283,6 +292,8 @@ function summarise(results: Result[], meta: string) {
   const pct = (n: number, d: number) => (d ? ((100 * n) / d).toFixed(1) : "—");
   const count = (rs: Result[]) => { const m = new Map<Bucket, number>(BUCKETS.map((b) => [b, 0])); for (const r of rs) m.set(bucket(r), m.get(bucket(r))! + 1); return m; };
   const all = count(results);
+  // A run that read the page carries a title column; the runs before 2026-12-25 do not.
+  const readPages = results.some((r) => r.title !== undefined);
   // Corpus-weighted: each pipeline's bucket shares weighted by its claim count.
   const byP = new Map<string, Result[]>();
   for (const r of results) byP.set(r.pipeline, [...(byP.get(r.pipeline) ?? []), r]);
@@ -292,29 +303,45 @@ function summarise(results: Result[], meta: string) {
     const c = count(rs);
     for (const b of BUCKETS) weighted.set(b, weighted.get(b)! + (c.get(b)! / rs.length) * (rs[0].pipeline_claims / totalClaims));
   }
+  // The sample of marker sources is reported unweighted (owner, 2026-12-25): few importers have such sources, and
+  // a weight by all of an importer's claims puts much of the weight on few sampled rows. The summary says how much.
+  const heaviest = [...byP].sort((x, y) => y[1][0].pipeline_claims - x[1][0].pipeline_claims || x[0].localeCompare(y[0]))[0];
+  const single = [...byP].filter(([, rs]) => rs.length === 1).sort((x, y) => y[1][0].pipeline_claims - x[1][0].pipeline_claims)[0];
+  const unweightedOnly = MARKERS && readPages;
+  const final = (r: Result) => r.final_host || host(r.url);
+  const tally = <T,>(rs: T[], key: (r: T) => string) => { const m = new Map<string, number>(); for (const r of rs) m.set(key(r), (m.get(key(r)) ?? 0) + 1); return [...m].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])); };
+  const list = (pairs: [string, number][], most = 15) => pairs.slice(0, most).map(([k, n]) => `${k} ${n}`).join(", ") + (pairs.length > most ? `, and ${pairs.length - most} more` : "") || "none";
+  const resolved = results.filter((r) => bucket(r) === "resolve");
   const out: string[] = [
     "# Source URL liveness",
     "",
     meta,
     "",
-    CATEGORY_NOTE,
+    categoryNote(readPages ? "get" : "head"),
     "",
     "## Overall",
     "",
-    "| Outcome | URLs (unweighted) | % | % weighted by pipeline claim count |",
-    "|---|---:|---:|---:|",
-    ...BUCKETS.map((b) => `| ${b} | ${all.get(b)} | ${pct(all.get(b)!, results.length)} | ${(100 * weighted.get(b)!).toFixed(1)} |`),
-    `| **Total** | **${results.length}** | 100 | 100 |`,
+    ...(unweightedOnly
+      ? [
+        "| Outcome | URLs (unweighted) | % |",
+        "|---|---:|---:|",
+        ...BUCKETS.map((b) => `| ${b} | ${all.get(b)} | ${pct(all.get(b)!, results.length)} |`),
+        `| **Total** | **${results.length}** | 100 |`,
+        "",
+        `No share weighted by claims is given for this sample (owner, 2026-12-25). It has ${results.length} source rows of ${byP.size} importers, and a weight by all of an importer's released claims would rest on few of them: \`${heaviest[0]}\` would carry ${pct(heaviest[1][0].pipeline_claims, totalClaims)} % of the weight on ${heaviest[1].length} sampled ${heaviest[1].length === 1 ? "row" : "rows"}${single && single[0] !== heaviest[0] ? `, and \`${single[0]}\` ${pct(single[1][0].pipeline_claims, totalClaims)} % on a single sampled row` : ""}.`,
+      ]
+      : [
+        "| Outcome | URLs (unweighted) | % | % weighted by pipeline claim count |",
+        "|---|---:|---:|---:|",
+        ...BUCKETS.map((b) => `| ${b} | ${all.get(b)} | ${pct(all.get(b)!, results.length)} | ${(100 * weighted.get(b)!).toFixed(1)} |`),
+        `| **Total** | **${results.length}** | 100 | 100 |`,
+      ]),
     "",
-    `Redirected (final URL differs): ${results.filter((r) => r.redirected).length} (${pct(results.filter((r) => r.redirected).length, results.length)} %). Needed the GET fallback: ${results.filter((r) => r.method !== "HEAD").length}. Exact statuses: ${[...new Map(results.map((r) => [String(r.status ?? r.error), 0])).keys()].map((k) => `${k} ${results.filter((r) => String(r.status ?? r.error) === k).length}`).join(", ")}.`,
+    `Redirected (final URL differs): ${results.filter((r) => r.redirected).length} (${pct(results.filter((r) => r.redirected).length, results.length)} %). ${readPages ? `Asked a second time because no answer came: ${results.filter((r) => r.method !== "GET").length}` : `Needed the GET fallback: ${results.filter((r) => r.method !== "HEAD").length}`}. Exact statuses: ${[...new Map(results.map((r) => [String(r.status ?? r.error), 0])).keys()].map((k) => `${k} ${results.filter((r) => String(r.status ?? r.error) === k).length}`).join(", ")}.`,
     "",
     "## Hosts per category (final host, top 15)",
     "",
-    ...BUCKETS.map((b) => {
-      const m = new Map<string, number>();
-      for (const r of results.filter((x) => bucket(x) === b)) { const h = r.final_host || host(r.url); m.set(h, (m.get(h) ?? 0) + 1); }
-      return `- **${b}:** ${[...m].sort((x, y) => y[1] - x[1]).slice(0, 15).map(([h, n]) => `${h} ${n}`).join(", ") || "none"}`;
-    }),
+    ...BUCKETS.map((b) => `- **${b}:** ${list(tally(results.filter((x) => bucket(x) === b), final))}`),
     "",
     "## Refusing hosts (bot-refused), by final status",
     "",
@@ -324,7 +351,7 @@ function summarise(results: Result[], meta: string) {
       const byStatus = new Map<number, Map<string, number>>();
       for (const r of results.filter((x) => bucket(x) === "bot-refused")) {
         const m = byStatus.get(r.status!) ?? new Map<string, number>();
-        const h = r.final_host || host(r.url);
+        const h = final(r);
         m.set(h, (m.get(h) ?? 0) + 1);
         byStatus.set(r.status!, m);
       }
@@ -333,6 +360,40 @@ function summarise(results: Result[], meta: string) {
         `| ${status} | ${total(m)} | ${[...m].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])).map(([h, n]) => `${h} ${n}`).join(", ")} |`);
     })(),
     "",
+    ...(readPages ? (() => {
+      // What answered, as far as a title and a media type show it.
+      const refusedOk = results.filter((r) => refusedWithSuccess(r));
+      const kind = (r: Result) => (!r.content_type ? "no media type stated" : /html/.test(r.content_type) ? "HTML" : /pdf/.test(r.content_type) ? "PDF" : /json/.test(r.content_type) ? "JSON" : /xml/.test(r.content_type) ? "XML" : /^text\//.test(r.content_type) ? "other text" : "other");
+      const html = resolved.filter((r) => kind(r) === "HTML" || kind(r) === "no media type stated");
+      // A title that many addresses of one host share says nothing of the document: a publisher's forwarding page,
+      // the frame of an application that loads its content by script, a site's general page.
+      const shared = new Map<string, Result[]>();
+      for (const r of resolved.filter((x) => x.title)) shared.set(`${final(r)}\t${r.title}`, [...(shared.get(`${final(r)}\t${r.title}`) ?? []), r]);
+      const generic = [...shared].map(([k, rs]) => ({ host: k.split("\t")[0], title: k.split("\t")[1], n: rs.length, addresses: new Set(rs.map((r) => r.url)).size })).filter((g) => g.addresses >= 3).sort((x, y) => y.n - x.n || x.host.localeCompare(y.host));
+      const cell = (t: string) => t.replace(/\|/g, "\\|");
+      return [
+        "## What answered: media types and page titles",
+        "",
+        `Of the ${resolved.length} resolved answers: ${list(tally(resolved, kind), 10)}. Of the ${html.length} that are HTML or state no media type, ${html.filter((r) => r.title).length} carry a title and ${html.filter((r) => !r.title).length} do not (${list(tally(html.filter((r) => !r.title), (r) => r.title_note || "no note"), 6)}).`,
+        "",
+        `Answers with a status of success that are sorted as refusals, because they are a site's page for blocked clients: ${refusedOk.length}.`,
+        "",
+        ...(refusedOk.length ? [
+          "| Told by | Title of the page | URLs | Final hosts |",
+          "|---|---|---:|---|",
+          ...tally(refusedOk, (r) => `${atBlockPage(r.final_host) ? "the host" : "the title"}\t${r.title ?? ""}`).map(([k, n]) => `| ${k.split("\t")[0]} | ${cell(k.split("\t")[1]) || "(none read)"} | ${n} | ${list(tally(refusedOk.filter((r) => `${atBlockPage(r.final_host) ? "the host" : "the title"}\t${r.title ?? ""}` === k), final), 8)} |`),
+          "",
+        ] : []),
+        "Titles that three or more resolved answers of one final host share, at different addresses (such a title does not show which document was served):",
+        "",
+        ...(generic.length ? [
+          "| Final host | Title | Resolved answers | Distinct addresses |",
+          "|---|---|---:|---:|",
+          ...generic.map((g) => `| ${g.host} | ${cell(g.title)} | ${g.n} | ${g.addresses} |`),
+        ] : ["None."]),
+        "",
+      ];
+    })() : []),
     "## By pipeline",
     "",
     `| Pipeline | Pipeline URLs | Sampled | ${BUCKETS.join(" | ")} |`,
@@ -348,7 +409,7 @@ function summarise(results: Result[], meta: string) {
     "|---|---:|---:|",
     ...(() => {
       const m = new Map<string, { bad: number; n: number }>();
-      for (const r of results) { const h = r.final_host || host(r.url); const x = m.get(h) ?? { bad: 0, n: 0 }; x.n++; if (bucket(r) !== "resolve") x.bad++; m.set(h, x); }
+      for (const r of results) { const h = final(r); const x = m.get(h) ?? { bad: 0, n: 0 }; x.n++; if (bucket(r) !== "resolve") x.bad++; m.set(h, x); }
       return [...m].filter(([, x]) => x.bad > 0).sort((a, b) => b[1].bad - a[1].bad).slice(0, 20).map(([h, x]) => `| ${h} | ${x.bad} | ${x.n} |`);
     })(),
     "",
@@ -374,11 +435,17 @@ async function main() {
     const own = before.startsWith("Generated by `scripts/paper/url-liveness.ts") && before.includes("Sample: ") ? before : `Generated by \`scripts/paper/url-liveness.ts --summary\` from \`${path.basename(RESULTS)}\` (checked ${first} → ${last}; git ${git}).`;
     const perImporter = [...new Set(dropped.map((r) => r.pipeline))].sort().map((p) => `\`${p}\` ${dropped.filter((r) => r.pipeline === p).length}`);
     // A rebuild sorts the stored answers by the rule as the code has it now (liveness-lib.ts), which may be
-    // another than the rule of the day of the run; the note says how many answers that concerns.
-    const moved = results.filter((r) => atBlockPage(r.final_host) && r.status !== null && r.status < 400 && r.status !== 202);
+    // another than the rule of the day of the run; the note says how many answers that concerns. A run that read
+    // the page stored its own sorting of each answer (outcome); the runs before it did not, and the one change of
+    // the rule since their day is the page for blocked clients told by its host.
+    const stored = results.some((r) => r.outcome);
+    const moved = stored ? results.filter((r) => r.outcome && r.outcome !== bucket(r)) : results.filter((r) => atBlockPage(r.final_host) && r.status !== null && r.status < 400 && r.status !== 202);
+    const how = [...new Set(moved.map((r) => `${r.outcome} → ${bucket(r)}`))].sort().map((k) => `${k} ${moved.filter((r) => `${r.outcome} → ${bucket(r)}` === k).length}`).join(", ");
     const note = `${REBUILT}${new Date().toISOString().slice(0, 10)} from \`${path.basename(RESULTS)}\`, with no new request:**`
       + (dropped.length ? ` ${dropped.length} of the ${checked.length} URLs checked belong to ${perImporter.length === 1 ? "an importer" : "importers"} that the release has left out since the run (${perImporter.join(", ")}; \`${EXCLUSIONS}\`). They stay in the results file and are not in the tables below, which cover the other ${results.length} URLs.` : ` the tables cover all ${results.length} URLs checked.`)
-      + (moved.length ? ` ${moved.length} answers ended at a site's page for blocked clients with a status of success; the run's own summary counted them as resolve, and they are bot-refused here (\`scripts/paper/liveness-lib.ts\`).` : "");
+      + (!moved.length ? (stored ? " Every answer is sorted as the run's own summary sorted it." : "")
+        : stored ? ` ${moved.length} ${moved.length === 1 ? "answer is" : "answers are"} sorted otherwise than in the summary written at the end of the run (${how}): the rule gained an entry after the run, from what the run itself recorded (\`scripts/paper/liveness-lib.ts\`; the column \`outcome\` of the results keeps the run's own sorting).`
+        : ` ${moved.length} answers ended at a site's page for blocked clients with a status of success; the run's own summary counted them as resolve, and they are bot-refused here (\`scripts/paper/liveness-lib.ts\`).`);
     summarise(results, own + note);
     console.error(`${checked.length} URLs in ${RESULTS}; ${dropped.length} of an importer the release leaves out; ${results.length} in the summary`);
     return;
@@ -405,11 +472,13 @@ async function main() {
     console.log(`largest hosts: ${[...hosts].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `${k} ${v}`).join(", ")}`);
     return;
   }
+  // The results of a run are its record: a run does not write over one.
+  if (fs.existsSync(RESULTS) && !argv.includes("--overwrite")) throw new Error(`${RESULTS} exists: it is the record of a run. Move it (docs/paper/url-liveness/README.md says where the earlier runs are kept), write elsewhere with --out-dir, or pass --overwrite`);
   const t0 = new Date().toISOString();
   const results = await run(rows);
   results.sort((a, b) => a.pipeline.localeCompare(b.pipeline) || a.source_id.localeCompare(b.source_id));
   fs.writeFileSync(RESULTS, [COLS.join(","), ...results.map((r) => COLS.map((k) => csvCell(r[k])).join(","))].join("\n") + "\n");
-  summarise(results, `Generated by \`scripts/paper/url-liveness.ts${EXPORT !== undefined ? " --export <dir>" : ""}${MARKERS ? " --markers" : ""} --n ${N} --seed ${SEED}\` (git ${git}), checked ${t0} → ${new Date().toISOString()} from one client (User-Agent \`${UA}\`). Basis: ${basis}. Sample: ${rows.length} ${MARKERS ? "transition marker" : "Edge-linked"} Source URLs, stratified by claim pipeline (min 3 per pipeline, the rest proportional to each pipeline's URL count). Timeout ${TIMEOUT_MS / 1000} s, ≥ ${HOST_GAP_MS / 1000} s between requests to one host.`);
+  summarise(results, `Generated by \`scripts/paper/url-liveness.ts${EXPORT !== undefined ? " --export <dir>" : ""}${MARKERS ? " --markers" : ""} --n ${N} --seed ${SEED}\` (git ${git}), checked ${t0} → ${new Date().toISOString()} from one client (User-Agent \`${UA}\`). Basis: ${basis}. Sample: ${rows.length} ${MARKERS ? "transition marker" : "Edge-linked"} Source URLs, stratified by claim pipeline (min 3 per pipeline, the rest proportional to each pipeline's URL count). One GET per address, and one more where no answer came; of an HTML answer at most ${TITLE_BYTES / 1024} kB were read, for its title. ${TIMEOUT_MS / 1000} s for an answer to begin, ≥ ${HOST_GAP_MS / 1000} s between requests to one host.`);
 }
 
 main().catch((e) => {
