@@ -1,0 +1,163 @@
+-- script:  scripts/paper/corrections/2026-12-openalex-title.sql
+-- run:     2026-12-25T15:40:45Z · git 3ae4fc4 · role app_ro, read-only session · options: none
+
+== 0. run
+  role  | read_only_session |       utc        | apply |         batch          
+--------+-------------------+------------------+-------+------------------------
+ app_ro | on                | 2026-12-25 15:40 |     0 | openalex-title-2026-12
+
+
+== 1. the claims of the two importers
+   to_change = the text is not the stored title, and the claim stores a usable title
+       importer       | deleted | deprecated | claims | text_is_the_title | to_change | no_usable_title | carrying_the_batch 
+----------------------+---------+------------+--------+-------------------+-----------+-----------------+--------------------
+ openalex_journals_v1 | f       | f          |  25687 |             14709 |     10978 |               0 |                  0
+ openalex_v1          | f       | f          | 318775 |            110982 |    207793 |               0 |                  0
+
+
+   this run:  218771  claims to change; recorded dry run:  218771
+   in the way of the write (each must be 0): no usable title  0  · corrections not a list  0  · to change and already carrying the batch  0
+   claims carrying the batch now:  0
+
+== 2. the claims to change, by what their text is now (lengths in characters; no text is printed)
+   the opening of the title = the text is the first part of the stored title; other text = anything else
+       importer       |         text_now         | claims | exactly_500 | fewer | more | shortest | longest | under_20 | holds_the_title 
+----------------------+--------------------------+--------+-------------+-------+------+----------+---------+----------+-----------------
+ openalex_journals_v1 | other text               |  10978 |       10494 |   484 |    0 |        2 |     500 |       20 |              10
+ openalex_v1          | other text               | 207761 |      193586 | 14175 |    0 |        1 |     500 |      353 |            3255
+ openalex_v1          | the opening of the title |     32 |          13 |    19 |    0 |        9 |     500 |        5 |               0
+
+   email addresses in the texts to change and in their titles (counted, none printed)
+ texts_with_an_address | addresses_in_them | titles_with_an_address 
+-----------------------+-------------------+------------------------
+                   133 |               160 |                      0
+
+
+== 3. the titles that become the text
+ titles | shortest | median | longest | over_500 | 8_or_fewer | with_markup | with_entity | with_line_break_or_tab | with_outer_space 
+--------+----------+--------+---------+----------+------------+-------------+-------------+------------------------+------------------
+ 218771 |        1 |     88 |    2306 |       63 |        112 |        6850 |         918 |                      0 |                0
+
+ titles_on_more_than_one_claim_to_change | claims_with_such_a_title 
+-----------------------------------------+--------------------------
+                                    1753 |                     4138
+
+   the twelve most frequent titles among the claims to change
+                                      title                                       | claims 
+----------------------------------------------------------------------------------+--------
+ Retraction                                                                       |    317
+ Statement of Retraction                                                          |    106
+ Retraction notice                                                                |     24
+ Cognitive Linguistics                                                            |     11
+ Mild Cognitive Impairment                                                        |      9
+ <mml:math xmlns:mml="http://www.w3.org/1998/Math/MathML" display="inline"><mml:m |      9
+ Retraction Notice                                                                |      9
+ World Federation of Societies of Biological Psychiatry (WFSBP) Guidelines for Bi |      9
+ Corrigendum                                                                      |      8
+ Erratum                                                                          |      8
+ Mild cognitive impairment                                                        |      8
+ Canadian Network for Mood and Anxiety Treatments (CANMAT) 2016 Clinical Guidelin |      7
+
+
+== 4. what the write leaves: rows that were computed from the present text, or that quote it
+   None of them is changed by this script. After the write these lists cannot be made again: they compare with the text that goes.
+   4a. embeddings of the claims to change (ClaimEmbedding; each was computed from the claim text of its day)
+         model          | embeddings | computed_from | computed_to 
+------------------------+------------+---------------+-------------
+ text-embedding-3-small |     218771 | 2026-07-15    | 2026-07-15
+
+   4b. tags and search documents made from the text
+ claims_with_method_tags | trajectory_search_documents 
+-------------------------+-----------------------------
+                   17113 |                           0
+
+   4c. status-history rows whose reason repeats a piece of the text (40 characters, taken every 20) that the title does not hold
+       pieces = how many of those pieces the reason holds; from/to = where in the text the first and the last begin
+                       history_row                        | pieces | from | to  | reason_chars | row_written |       change       
+----------------------------------------------------------+--------+------+-----+--------------+-------------+--------------------
+ 80177906-30e1-4475-9512-ce30263699ac-REVERSED-2024-12-26 |     11 |  241 | 441 |          475 | 2026-07-03  | RECORDED>REVERSED
+ caf86995-f504-4e7f-9ff5-3683ac32b08d-REVERSED-2025-08-07 |      5 |  361 | 441 |          436 | 2026-07-02  | RECORDED>REVERSED
+ caf86995-f504-4e7f-9ff5-3683ac32b08d-RECORDED-2022-01-01 |      4 |   81 | 141 |          437 | 2026-07-02  | ->RECORDED
+ cmplxkzfv006jsa7f2cmrpw3y-SETTLED-2016-11-01             |      2 |  421 | 441 |          690 | 2026-07-16  | RECORDED>SETTLED
+ cmply99nq02j3saihr8ntwe9d-SETTLED-2015-02-10             |      2 |   61 |  81 |          760 | 2026-07-16  | CONTESTED>SETTLED
+ cmq2w5i3800wxsa8hf5mw8ye3-CONTESTED-2007-11-01           |      2 |  421 | 441 |          743 | 2026-07-16  | RECORDED>CONTESTED
+ 74bc158b-73c9-496d-8dc2-16e4b44400d1-REVERSED-2025-03-11 |      1 |  301 | 301 |          459 | 2026-07-02  | RECORDED>REVERSED
+ cmplxl4m2009dsa7fmf26fgco-SETTLED-2007-01-01             |      1 |  121 | 121 |          705 | 2026-07-15  | RECORDED>SETTLED
+ cmply8imw0269saih46aw0d56-SETTLED-2005-10-01             |      1 |  281 | 281 |          707 | 2026-07-16  | RECORDED>SETTLED
+ cmplydk9f04krsaihdruw676c-SETTLED-2010-11-15             |      1 |  341 | 341 |          539 | 2026-07-16  | RECORDED>SETTLED
+ cmplyhco806drsaihkgjndcwn-SETTLED-2013-10-01             |      1 |  221 | 221 |          760 | 2026-07-16  | RECORDED>SETTLED
+ cmpm032fk06n1sa86rj438t5k-SETTLED-2021-01-01             |      1 |  221 | 221 |          661 | 2026-07-16  | CONTESTED>SETTLED
+ cmq2w4e0u008rsa8hyh0i49c8-CONTESTED-2000-06-01           |      1 |  421 | 421 |          430 | 2026-07-15  | RECORDED>CONTESTED
+ cmq2w4z9c00lrsa8hz0dtuk6r-CONTESTED-1988-01-01           |      1 |  141 | 141 |          658 | 2026-07-16  | RECORDED>CONTESTED
+ cmq2w553o00p9sa8hu2yyuhkd-SETTLED-2011-05-01             |      1 |  341 | 341 |          703 | 2026-07-16  | RECORDED>SETTLED
+ cmq2w5o3w010lsa8heq5hj0ox-CONTESTED-2016-02-29           |      1 |  461 | 461 |          565 | 2026-07-16  | RECORDED>CONTESTED
+
+   4d. book-match reasons that do the same (BookClaimMatch)
+        book_match         | pieces | from | to  | reason_chars 
+---------------------------+--------+------+-----+--------------
+ cmq5vzquj000qsajrjlc8b940 |      1 |  421 | 421 |          145
+ cmq6ywmni000dsakm4v1yglop |      1 |  321 | 321 |          141
+ cmq6ywmni000fsakmmbdcnd6n |      1 |  241 | 241 |          131
+
+
+== 5. sample of 50 claims to change (deterministic: the first rows of each group in md5(id) order)
+   groups, a claim in the first that fits: 1 the text is the opening of the title (3 rows) · 2 a title of more than 500 characters (3) ·
+   3 a title with markup (4) · 4 a text of fewer than 20 characters (3) · 5 openalex_journals_v1 (4) · 6 openalex_v1 (33)
+   The present text is not printed here. The same 50 rows with their present text are made for the owner outside the repository (README.md).
+ grp |                  id                  |       importer       | text_chars_now | title_chars |                                                              title_that_becomes_the_text                                                               
+-----+--------------------------------------+----------------------+----------------+-------------+--------------------------------------------------------------------------------------------------------------------------------------------------------
+   1 | cmpm2kaxk0qx1sadn95b06gjk            | openalex_v1          |             20 |          59 | Cognitive pragmatics: The mental processes of communication
+   1 | cmpm38ao20zrfsafwyithgp42            | openalex_v1          |             22 |         102 | Preventing child abuse and neglect : a technical package for policy, norm, and programmatic activities
+   1 | cmpm742is2t6ssaerxlpyr0dg            | openalex_v1          |            500 |         619 | A critical review of the diagnosis and management of Barrett’s esophagus: the AGA Chicago Workshop1 1Members of the workshop composed a group of inter
+   2 | cmq3f845u12s7savck81dq6fu            | openalex_v1          |            500 |         542 | Calculated effective Hamiltonian for<mml:math xmlns:mml="http://www.w3.org/1998/Math/MathML" display="inline"><mml:mrow><mml:msub><mml:mrow><mml:mi ma
+   2 | cmq3wirf4bh9psavc601axftk            | openalex_v1          |            500 |         742 | Pressure effects on the electronic and optical properties of<mml:math xmlns:mml="http://www.w3.org/1998/Math/MathML" display="inline"><mml:mi>A</mml:m
+   2 | cmpw2r1my00ttsa3b8d5jq5b8            | openalex_v1          |            500 |         551 | Low-temperature scaling behavior of<mml:math xmlns:mml="http://www.w3.org/1998/Math/MathML" display="inline"><mml:mrow><mml:msub><mml:mrow><mml:mi mat
+   3 | 633a3750-e7d9-416a-9313-48d1eacf4c0d | openalex_v1          |            500 |         193 | Retraction for Misappropriation: Brain Tumor and Seizures: Pathophysiology and Its Implications for Treatment Revisited Bernhard Schaller and Stephan 
+   3 | cmq3ralou8c2dsavc3mg10v91            | openalex_v1          |            500 |         115 | Heterogeneous Photochemical Conversion of NO<sub>2</sub> to HONO on the Humic Acid Surface under Simulated Sunlight
+   3 | cmq3nw7006agpsavcwg1eo4ao            | openalex_v1          |            500 |          91 | Effects of model resolution on the interpretation of satellite NO <sub>2</sub> observations
+   3 | 547f2141-5710-47eb-9b60-0b3ef21bce9e | openalex_v1          |            500 |          85 | <i>Retracted</i>: Effects and mechanism of puerarin on the human retinoblastoma cells
+   4 | 86a53958-62f7-465c-bb75-0454eeaf5848 | openalex_v1          |             10 |         108 | Notice of Retraction: The effects of customer bonding tactics of e-tailors on customer retention orientation
+   4 | 2ab32020-92e9-4e27-8fd2-21ec609bb6b7 | openalex_v1          |             10 |         155 | Notice of Retraction: Finite element simulation and analysis of part deformation induced during milling of thin-walled aerospace monolithic structure 
+   4 | cmpm0w6ct0k71sa86sk81ssk5            | openalex_v1          |             18 |          32 | Migrant Integration Policy Index
+   5 | dc4bbdaf-bba1-432b-887a-75ca272033c8 | openalex_journals_v1 |            500 |          54 | Is the antisaccade task a valid measure of inhibition?
+   5 | 7c2aa801-86d9-4e5f-8fce-c6a16ac53b9e | openalex_journals_v1 |            500 |         101 | Do We Know What We’re Saying? The Roles of Attention and Sensory Information During Speech Production
+   5 | 438f5446-6a23-41ab-aba6-6fd07b8480ca | openalex_journals_v1 |            500 |          91 | Moral psychological exploration of the asymmetry effect in AI-assisted euthanasia decisions
+   5 | d2f25a07-b93e-4c51-927f-ea151fef9178 | openalex_journals_v1 |            500 |          87 | Orthographic regularity, positional frequency, and visual processing of letter strings.
+   6 | cmpm7tcfz357fsafwcpuh6kkq            | openalex_v1          |            500 |          80 | Young People and Political Participation: An Analysis of European Union Policies
+   6 | cmpm97g9e3vddsadnsxf08yif            | openalex_v1          |            500 |          63 | Internet Use and Cognitive Development: A Theoretical Framework
+   6 | cmpm95iks3ugvsadnzjs77ds9            | openalex_v1          |            472 |          39 | Trail making and cognitive set-shifting
+   6 | cmplyee3604y9saih811hsycm            | openalex_v1          |            500 |         113 | European AIDS Clinical Society (EACS) guidelines for the clinical management and treatment of HIV‐infected adults
+   6 | cmpm7b3z02wolsafwgeet2tun            | openalex_v1          |            500 |         103 | Optimal Dynamic Production and Inventory Transshipment Policies for a Two-Location Make-to-Stock System
+   6 | cmpm97qd33smmsaerhjfu98hm            | openalex_v1          |            500 |          88 | Relationship between various clinical outcome assessments in patients with blepharospasm
+   6 | cmpmbxs2u52lxsafwjqf5o817            | openalex_v1          |            500 |         116 | Policy and service development implications of the second Australian National Survey of High Impact Psychosis (SHIP)
+   6 | cmpm6p3pb2m54saer6v19alfa            | openalex_v1          |            500 |          78 | Glucose-Insulin-Potassium Therapy for Treatment of Acute Myocardial Infarction
+   6 | cmpmadcvs4c8rsafw6twns6e8            | openalex_v1          |            476 |          44 | Alternative Approaches to Development Policy
+   6 | cmq3wagazbc8jsavcmuhqt5so            | openalex_v1          |            500 |         140 | How emissions, climate, and land use change will impact mid-century air quality over the United States: a focus on effects at national parks
+   6 | cmq3j2ald3dwpsavcx0ear6p5            | openalex_v1          |            500 |          93 | Observations of the impact of a major Saharan dust storm on the atmospheric radiation balance
+   6 | cmpmc2z7y551lsafwcjr3obvj            | openalex_v1          |            500 |          69 | Explaining ‘Thatcherite’ Policies: Beyond Uni-Dimensional Explanation
+   6 | cmpm7b01o2z7jsadnkwm1or9a            | openalex_v1          |            500 |         125 | Large-scale resting state network correlates of cognitive impairment in Parkinson's disease and related dopaminergic deficits
+   6 | e1c1fcad-1fe2-4441-8fe9-9c1c665b43cb | openalex_v1          |            500 |         217 | RETRACTED ARTICLE: Plasma Protein Adsorption to Zwitterionic Poly (Carboxybetaine Methacrylate) Modified Surfaces: Chain Chemistry and End-Group Effec
+   6 | cmq3wcyhbbdrjsavc1edh64ex            | openalex_v1          |            500 |         116 | Discrete-Time Nonzero-Sum Games for Multiplayer Using Policy-Iteration-Based Adaptive Dynamic Programming Algorithms
+   6 | cmpmc8qev5amvsadn9vneq318            | openalex_v1          |            500 |         129 | Verbal intelligence is a more robust cross-sectional measure of cognitive reserve than level of education in healthy older adults
+   6 | cmq3vwm14b3v1savc1fnes4h8            | openalex_v1          |            500 |         105 | Quantifying uncertainty in European climate projections using combined performance-independence weighting
+   6 | cmpm20eil0fs8safw6apnv6z3            | openalex_v1          |            500 |          38 | Policy Change and Health Care Research
+   6 | cmpm0hn1o0htpsat0hyonwpa5            | openalex_v1          |            500 |          79 | African Burkitt's lymphoma. History, biology, clinical features, and treatment.
+   6 | cmq3eufcz0upjsavcr0yise7v            | openalex_v1          |            500 |          39 | CVODE, A Stiff/Nonstiff ODE Solver in C
+   6 | cmpm8rbwz3ky4saera5tn5r5j            | openalex_v1          |            500 |          99 | CORR® ORS Richard A. Brand Award: Clinical Trials of a New Treatment Method for Adhesive Capsulitis
+   6 | cmpm2vgc50tiasaerdlalxu36            | openalex_v1          |            500 |          76 | Antimicrobial peptides: mechanism of action, activity and clinical potential
+   6 | 6c3fd5ad-8435-4c37-985d-a395107e5f0c | openalex_v1          |            500 |         115 | Numerical Simulation and Active Protection of Lightning Discharge Based on Quantum Heuristic Evolutionary Algorithm
+   6 | cmponnlp60dxvsawxrvspwhbd            | openalex_v1          |            500 |          56 | Breast Implant-associated Anaplastic Large Cell Lymphoma
+   6 | cmpm20xio0hupsadn8reud0uc            | openalex_v1          |            286 |          35 | A Source Book Of Gestalt Psychology
+   6 | cmpmaz3ar4p7vsadnf8a1d0sg            | openalex_v1          |            500 |         103 | Expectancy-value and cognitive process outcomes in mathematics learning: a structural equation analysis
+   6 | cmponvqqs0hrpsawxx8g93wdn            | openalex_v1          |            500 |         120 | Branchial Fistulas—A Rare Entity in Pediatric Otorhinolaryngology: Current Management Protocols and Review of Literature
+   6 | d3411879-7dce-40d1-b9dd-4c427ea29c8c | openalex_v1          |            394 |         122 | RETRACTED ARTICLE: Estimating the relative resilience in tourism-based historic districts to continued tourism development
+   6 | cmpm71uts2sc3safwkz0nxl0q            | openalex_v1          |            500 |          79 | SELF‐REGULATION WITHIN THE REGULATORY STATE: TOWARDS A NEW REGULATORY PARADIGM?
+   6 | cmpm4jxw21lumsaerprbo4fn7            | openalex_v1          |            500 |         103 | ERK1/2 and p38α/β Signaling in Tumor Cell Quiescence: Opportunities to Control Dormant Residual Disease
+   6 | cmplyuw2303ptsaqkgvjg4ve4            | openalex_v1          |            500 |         108 | "The policy exists but you can't really use it": communication and the structuration of work-family policies
+   6 | cmpm1551c01htsaer3ercyytk            | openalex_v1          |            500 |          77 | Transmembrane TNF- : structure, function and interaction with anti-TNF agents
+   6 | cmpomya0l0281sawxtgss4z1c            | openalex_v1          |            500 |         140 | Efficacy and Tolerability of Hyperdiluted Calcium Hydroxylapatite (Radiesse) for Neck Rejuvenation: Clinical and Ultrasonographic Assessment
+
+
+Dry run: nothing written. The write is -v apply=1, by the owner, with the app role.
+
+-- psql exit status: 0
