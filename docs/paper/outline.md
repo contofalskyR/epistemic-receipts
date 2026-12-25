@@ -25,7 +25,7 @@ Conventions for all sections:
 |---|---:|---:|---:|---:|---:|
 | Abstract | 150 to 170 | | 162 | 162 | 162 |
 | Background & Summary | 500 | | 629 | 629 | 629 |
-| Methods | 1,950; under 3,000 (owner, 2026-12-24) | 5,231 | 2,966 | 2,991 | 2,991 |
+| Methods | 1,950; under 3,000 (owner, 2026-12-24) | 5,231 | 2,966 | 2,991 | 2,990 |
 | Data Records | 650 | 556 | 558 | 627 | 623 |
 | Data Overview | 150 | | 180 | 180 | 180 |
 | Technical Validation | 1,100 | | 2,163 | 3,074 | 3,501 |
@@ -33,7 +33,7 @@ Conventions for all sections:
 | Data Availability | 90 | 97 | 97 | 122 | 122 |
 | Code Availability | 110 | 151 | 178 | 199 | 199 |
 | Funding, AI Declaration | 60 + 180 | 24 + 327 | 24 + 425 | 24 + 452 | 24 + 482 |
-| **Total** | **about 5,400** | | **7,924** | **9,179** | **9,632** |
+| **Total** | **about 5,400** | | **7,924** | **9,179** | **9,631** |
 | Figure legends (four; at most 350 words each) | | | | 911 | 894 |
 | Supplementary Information (`supplement.md`), eleven notes | | | about 5,550 | about 6,620 | about 6,620 |
 
@@ -52,7 +52,8 @@ example row. The journal sets no limit for the main sections; if the owner wants
 the two checks (896 words) can move to the supplement as the per-importer detail of Methods did, with a
 paragraph left in place.
 
-Build 5 added 427 words to Technical Validation and none to Methods. The owner had answered that Technical
+Build 5 added 427 words to Technical Validation and none to Methods (one sentence of Methods lost a word:
+`decisions.md` 2.60). The owner had answered that Technical
 Validation keeps its length ("validation is the paper", `decisions.md` 1e), so nothing was cut. The growth is
 the link check as he asked for it again: the run of 2026-12-25 with page titles, what a resolved answer shows
 and does not show, the paragraph on how the outcome depends on the request, and the count of rows whose page
@@ -562,5 +563,10 @@ Found in Build 5 (`decisions.md` 2e):
 27. **Technical Validation is 3,501 words**, 427 more than after Build 4: the link check he asked to be run
     again, and the count of item 26 (`decisions.md` 2.56).
 28. **The README of the release still prints a statement in R** until the step that writes the version DOI
-    renders it again from its template; the dry run of that step shows the nine lines that go
+    renders it again from its template; the dry run of that step shows the lines that go and come
     (`decisions.md` 2.59).
+29. **The description of the record and the README said that each claim is linked to its source and
+    labelled.** Both now say what the files hold; he reads the two texts before any yes at Zenodo
+    (`decisions.md` 2.60; corrections log 78; `submission/zenodo-plan.md`). Three sentences of the manuscript
+    said the same of labels and were made exact: the abstract ("A claim stands for …"), Methods and
+    Supplementary Note 2.

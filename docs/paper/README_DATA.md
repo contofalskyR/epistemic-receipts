@@ -17,8 +17,10 @@ Column definitions are in `DATA_DICTIONARY.md`.
 
 ## Two layers
 
-1. **Record layer** — every claim (`claims`), generated from one upstream record and linked to the document it
-   came from (`edges` → `sources`). Claims carry an `epistemicAxis` label (RECORDED, SETTLED, CONTESTED, OPEN,
+1. **Record layer** — every claim (`claims`). A claim of a bulk importer was generated from one upstream record;
+   its links to source documents are rows of `edges` (→ `sources`). Not every claim has such a row; a claim
+   without one has a source only where a row of its history names one (`status_history.sourceId`). Claims carry
+   an `epistemicAxis` label (RECORDED, SETTLED, CONTESTED, OPEN,
    UNRESOLVABLE, REVERSED, ABANDONED); {{nulls.claims.epistemicAxis}} claims have none. For most claims the label
    is the status assigned when the record was ingested. It is not a judgement made later.
 2. **Trajectory layer** — claims whose status **changed** at a documented date. In `status_history` a claim's first

@@ -42,7 +42,7 @@ import { config as loadEnv } from "dotenv";
 import * as fs from "fs";
 import * as path from "path";
 import { renderedState } from "./render-lib";
-import { README, TEMPLATES, citationLine, documentOf, fillCitation, renderedDocuments, reservedDoi } from "./zenodo-citation";
+import { README, TEMPLATES, citationLine, documentOf, fillCitation, recordDescription, renderedDocuments, reservedDoi, type RecordCounts } from "./zenodo-citation";
 
 loadEnv({ path: ".env.local", quiet: true });
 
@@ -62,27 +62,26 @@ const SUPPLEMENT = "docs/paper/Supplement.pdf";
 
 type Manifest = { files: { path: string; bytes: number; sha256: string; rows: number; table: string; format: string }[]; sample: number | null };
 
-function proposedMetadata(manifest: Manifest | null, claims: { total: number; t1: number; t2: number } | null) {
+function proposedMetadata(manifest: Manifest | null, counts: RecordCounts) {
   const p = JSON.parse(fs.readFileSync(PROPOSED, "utf8"));
-  const tpl = fs.readFileSync(p.description_template, "utf8");
-  const fmt = (n?: number) => (n === undefined ? "{{?}}" : n.toLocaleString("en-US"));
-  const description = tpl
-    .replace("{{claims}}", fmt(claims?.total))
-    .replace("{{t1}}", fmt(claims?.t1))
-    .replace("{{t2}}", fmt(claims?.t2))
-    .replace(/\n/g, "");
+  const description = recordDescription(fs.readFileSync(p.description_template, "utf8"), counts);
   delete p.description_template;
   return { ...p, description, ...(manifest?.sample ? { title: `[SAMPLE — do not publish] ${p.title}` } : {}) };
 }
 
-async function claimCounts(dir: string) {
+/** The counts the description of the record states, from the Parquet files of the export. */
+async function claimCounts(dir: string): Promise<RecordCounts> {
   const { DuckDBInstance } = await import("@duckdb/node-api");
   const c = await (await DuckDBInstance.create(":memory:")).connect();
-  const f = path.join(dir, "claims.parquet").replace(/'/g, "''");
+  const file = (name: string) => path.join(dir, name).replace(/'/g, "''");
   const r = (await c.runAndReadAll(
-    `SELECT count(*), count(*) FILTER (WHERE trajectoryT1), count(*) FILTER (WHERE trajectoryT2) FROM read_parquet('${f}')`,
+    `SELECT count(*), count(*) FILTER (WHERE trajectoryT1), count(*) FILTER (WHERE trajectoryT2), count(*) FILTER (WHERE epistemicAxis IS NULL) FROM read_parquet('${file("claims.parquet")}')`,
   )).getRows()[0];
-  return { total: Number(r[0]), t1: Number(r[1]), t2: Number(r[2]) };
+  // claims linked to at least one source: a claim of the edges file that is a claim of the claims file
+  const linked = (await c.runAndReadAll(
+    `SELECT count(*) FROM read_parquet('${file("claims.parquet")}') WHERE id IN (SELECT claimId FROM read_parquet('${file("edges.parquet")}'))`,
+  )).getRows()[0];
+  return { total: Number(r[0]), t1: Number(r[1]), t2: Number(r[2]), unlabelled: Number(r[3]), linked: Number(linked[0]) };
 }
 
 /** The commit the templates of the two documents are read at, and the templates that differ from it in the working tree. */
@@ -139,6 +138,8 @@ async function main() {
   if (manifest.sample) console.log(`\n**WARNING: ${dir} is a SAMPLE export (sample=${manifest.sample}). Do not upload it.**`);
   console.log(`\n## Metadata diff (current → proposed)`);
   diff(current.metadata, proposed);
+  // The diff shortens a long value. What --execute writes to the draft is printed whole, so that the owner's yes is to the exact text.
+  console.log(`\n## Proposed metadata in full\n\n\`\`\`json\n${JSON.stringify(proposed, null, 2)}\n\`\`\``);
   console.log(`\n## Files`);
   console.log(`\nRemoved from the new version (inherited from ${current.metadata.version}):`);
   for (const f of current.files ?? []) console.log(`- ${f.key}  ${(f.size / 1e9).toFixed(2)} GB  ${f.checksum}`);

@@ -1100,7 +1100,8 @@ delete the paragraph and the bullet; the checker needs nothing else changed.
   commit of the templates into the manifest (`zenodo.renderedDocuments`). Reason: the manifest already carries
   everything a rendering needs, so the documents that ship are the templates of a named commit, and no step
   edits a rendered file by a pattern. The dry run prints the lines that would change, so that the owner sees
-  them before any yes: nine lines of the README, which are the R block, and none of the dictionary.
+  them before any yes: nine lines of the README, which are the R block, and none of the dictionary (since
+  2.60 also the sentence on the record layer: 11 lines go and 4 come).
   `--execute` refuses while a template has uncommitted changes. The export code (`export.ts`,
   `export-profile.ts`) was not touched, and no file of the export was changed.
 - **The data dictionary needs no further step.** The copy in the release folder already equals the rendering
@@ -1112,6 +1113,38 @@ delete the paragraph and the bullet; the checker needs nothing else changed.
 - Table 3: the sentence on the README's size became a `[PENDING]` marker, because the sizes of the README and
   of the manifest are final only after that step.
 - This replaces what corrections 52 and 61 and the second item of 2.50 said of the README.
+
+### 2.60 The description of the record and the README said "each claim" (agent; a correction)
+
+Found while the proposed metadata was read against the abstract for the submission package. The description of
+the Zenodo record said that each claim is "linked to the document it came from and labelled", and the README of
+the release that the record layer is every claim, "generated from one upstream record and linked to the
+document it came from". In the release 46,519 claims have no link in `edges` (46,030 of them no source on a
+history row either) and 17 no label, and the abstract already gives the share that is linked.
+
+- The description now states the two counts. `zenodo-version.ts` computes them from the Parquet files of the
+  export when it fills the template, and they equal SRC-4 and REC-AXIS-none. Two more sentences were made
+  exact (the record layer; the origin of a change is told per claim by two columns). The function that fills
+  the template is in `zenodo-citation.ts` (`recordDescription`) and is tested; it stops at a placeholder it
+  does not know.
+- The README template says that source links are rows of `edges`, that not every claim has one, and where a
+  claim without one can still have a source. It gives no count: the README takes every count from the
+  manifest's profile, which has none for this, and a typed count is what its own rule forbids.
+- The dry run prints the proposed metadata whole. Before, it showed the first 600 characters of a long value,
+  and the owner's yes is to the exact text.
+- **Three sentences of the manuscript said the same of labels** and were made exact; no number changed. The
+  abstract: "Each claim stands for one public record, links to its source (97.25 % of claims) and carries a
+  status label" now begins "A claim stands for" (162 words, as before). Methods: "Every claim carries one label
+  from a vocabulary of seven values" is now "The label of a claim is one of seven values" (one word fewer;
+  Methods is 2,990 words). Supplementary Note 2 says the same and adds that 17 claims of the release carry
+  none. Technical Validation already gave the 17. Left as it is, because the sentence before it gives the
+  share: Background & Summary, "The record layer is every claim with its source link and the status it was
+  assigned when it was imported".
+- Undo: `git checkout 1e0ee87 -- docs/paper/zenodo/description.html docs/paper/README_DATA.md` restores the
+  two texts; the function then stops at no placeholder, since the old template uses a subset of them. The
+  three sentences of the manuscript are restored by the same command on `manuscript.md` and `supplement.md`,
+  followed by a render.
+- Corrections log 78.
 
 ## 3. Open items that are the owner's (carried)
 

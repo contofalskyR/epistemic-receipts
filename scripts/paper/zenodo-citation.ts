@@ -1,6 +1,6 @@
 /**
  * zenodo-citation.ts — the citation line of the release README, the DOI Zenodo
- * reserves for a new-version draft, and the two documents of an export as their
+ * reserves for a new-version draft, the description of the record, and the two documents of an export as their
  * templates render now. No network; fillCitation is the only function that writes
  * files (the export's README_DATA.md, DATA_DICTIONARY.md and MANIFEST.json). Used by
  * zenodo-version.ts and tested in tests/unit/paper-export.test.ts.
@@ -19,6 +19,31 @@ export const TEMPLATES = [["docs/paper/data-dictionary.md", "DATA_DICTIONARY.md"
 const UNFILLED = "(version <VERSION>). Zenodo. https://doi.org/<VERSION DOI>";
 // "(version <VERSION>). Zenodo. https://doi.org/<VERSION DOI>", or the same line already filled.
 const CITATION = /\(version [^)\n]*\)\. Zenodo\. https:\/\/doi\.org\/(?:<VERSION DOI>|\S+)/g;
+
+/** The counts that the description of the record states, each counted from the files of the export. */
+export type RecordCounts = { total: number; t1: number; t2: number; linked: number; unlabelled: number };
+
+/**
+ * The description of the Zenodo record: the template (docs/paper/zenodo/description.html) with its placeholders
+ * filled from the files of the export, on one line. The description states how many claims are linked to a
+ * source and how many carry no label, and does not say "each": 2.7 % of the claims of the release have no
+ * source and 17 have no label. A placeholder the function does not know stops it, so that none ships unfilled.
+ */
+export function recordDescription(template: string, c: RecordCounts): string {
+  for (const [k, v] of Object.entries(c)) if (!Number.isInteger(v) || v < 0) throw new Error(`description of the record: ${k} is not a count (${v})`);
+  if (c.total === 0 || c.linked > c.total || c.t1 > c.t2 || c.t2 > c.total || c.unlabelled > c.total) throw new Error("description of the record: the counts do not fit one another");
+  const n = (v: number) => v.toLocaleString("en-US");
+  const values: Record<string, string> = {
+    claims: n(c.total), t1: n(c.t1), t2: n(c.t2), linked: n(c.linked), unlabelled: n(c.unlabelled),
+    linkedShare: ((100 * c.linked) / c.total).toFixed(2),
+  };
+  return template
+    .replace(/\{\{(\w+)\}\}/g, (m, k: string) => {
+      if (!(k in values)) throw new Error(`description of the record: the template has a placeholder that is not known, ${m}`);
+      return values[k];
+    })
+    .replace(/\n/g, "");
+}
 
 /** The citation line as README_DATA.md has it now; throws unless there is exactly one. */
 export function citationLine(readme: string): string {

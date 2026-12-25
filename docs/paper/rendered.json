@@ -30,12 +30,12 @@
   "rendered": [
     {
       "file": "docs/paper/manuscript.docx",
-      "sha256": "d41b1632d5a1c42330fd6c676b7d282ad27b5117e9bc36a3e5750d8a29ea7bff",
-      "bytes": 1528514,
+      "sha256": "ec19e80157340214e3bbaa76fa1c339bc6f4d72e02e5656388fc9c5842a29f24",
+      "bytes": 1566912,
       "from": [
         {
           "file": "docs/paper/manuscript.md",
-          "sha256": "b094c929f4fe98ec2d7b080debade09ab8f5e6721f3b3d50967110b0de93e6ed"
+          "sha256": "e17d74cc2ba1f20a26740ac738f4775ff0ce9b41afd95476a248dfb7e45937dc"
         },
         {
           "file": "docs/paper/references.bib",
@@ -47,7 +47,7 @@
         },
         {
           "file": "docs/paper/figures/fig2-examples.png",
-          "sha256": "3feee2d507c7078c29ff33580daeb39c93be47613564066151376a947931ebff"
+          "sha256": "624b1a3f7215d8de6d1b1b2aaf7f9b8a12e9114542f92882a122e18c593aa946"
         },
         {
           "file": "docs/paper/figures/fig3-axis.png",
@@ -61,12 +61,12 @@
     },
     {
       "file": "docs/paper/manuscript.pdf",
-      "sha256": "32c96f827fe574d98a1102a5eeea86e45276c7f7a256a304a8be40dba452338b",
-      "bytes": 1814431,
+      "sha256": "ab397defe56388858e6d3d6b0fc472f06f74f273217a825459ca1f68bd2209e8",
+      "bytes": 1860805,
       "from": [
         {
           "file": "docs/paper/manuscript.md",
-          "sha256": "b094c929f4fe98ec2d7b080debade09ab8f5e6721f3b3d50967110b0de93e6ed"
+          "sha256": "e17d74cc2ba1f20a26740ac738f4775ff0ce9b41afd95476a248dfb7e45937dc"
         },
         {
           "file": "docs/paper/references.bib",
@@ -78,7 +78,7 @@
         },
         {
           "file": "docs/paper/figures/fig2-examples.png",
-          "sha256": "3feee2d507c7078c29ff33580daeb39c93be47613564066151376a947931ebff"
+          "sha256": "624b1a3f7215d8de6d1b1b2aaf7f9b8a12e9114542f92882a122e18c593aa946"
         },
         {
           "file": "docs/paper/figures/fig3-axis.png",
@@ -92,12 +92,12 @@
     },
     {
       "file": "docs/paper/Supplement.pdf",
-      "sha256": "c81cfcb5f4b6d7d6f76f654a8e668b0f64b7632ebb8aea590162dd8ac8523d21",
-      "bytes": 139475,
+      "sha256": "b5f1d1f7db24554827746cd80688d1f42b0dfe9169edacf1a9eee48e8b9bcd78",
+      "bytes": 139455,
       "from": [
         {
           "file": "docs/paper/supplement.md",
-          "sha256": "c18aa03f2782eea73c49b59c531cdbc21f9d69360ffc21f956a1ed7f59e40ecc"
+          "sha256": "21396bc431069ea8e74e261dc0fb48dce0f612eb5c6773b7c76c10ce8dbbdbcf"
         },
         {
           "file": "docs/paper/references.bib",

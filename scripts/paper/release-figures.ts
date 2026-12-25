@@ -1294,7 +1294,7 @@ async function main() {
     "| File | Rows | Size (MB) | sha256 (first 16) |", "|---|---:|---:|---|",
     ...files.map((f) => `| \`${f.path}\` | ${f.rows ? fmt(f.rows) : "—"} | ${(f.bytes / 1e6).toFixed(1)} | \`${f.sha256.slice(0, 16)}\` |`),
     `| **${files.length} files + MANIFEST.json** | | **${(files.reduce((s, f) => s + f.bytes, 0) / 1e6).toFixed(1)}** | |`, "",
-    "Source: `MANIFEST.json` → `files`. Section: Data Records. The step that writes the version DOI renders the README again from its template, without the statement in R, fills its citation line and writes both into the manifest: the size and checksum of `README_DATA.md` and of `MANIFEST.json` change then, and no data file does (`scripts/paper/zenodo-version.ts`; USE-2).", "",
+    "Source: `MANIFEST.json` → `files`. Section: Data Records. The step that writes the version DOI renders the README again from its template (without the statement in R, and with the sentence on source links as corrected: corrections log 77 and 78), fills its citation line and writes both into the manifest: the size and checksum of `README_DATA.md` and of `MANIFEST.json` change then, and no data file does (`scripts/paper/zenodo-version.ts`; USE-2).", "",
     END,
   ].join("\n");
 

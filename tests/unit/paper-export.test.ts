@@ -10,7 +10,7 @@ import * as path from "path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { placeholders, profileExport, renderTemplate, stable, type Profile } from "../../scripts/paper/export-profile";
 import { createHash } from "crypto";
-import { TEMPLATES, citationLine, documentOf, fillCitation, lineDiff, renderedDocuments, reservedDoi, withCitation } from "../../scripts/paper/zenodo-citation";
+import { TEMPLATES, citationLine, documentOf, fillCitation, lineDiff, recordDescription, renderedDocuments, reservedDoi, withCitation } from "../../scripts/paper/zenodo-citation";
 
 const duckdb = await import("@duckdb/node-api").catch(() => null);
 
@@ -99,6 +99,25 @@ describe("renderTemplate", () => {
     expect(readme).not.toMatch(/```r\b|\(arrow\)|library\(/);
     expect(readme).toMatch(/\*\*DuckDB\*\*[\s\S]*\*\*Python \(pandas \/ pyarrow\)\*\*/);
     expect(fs.readFileSync("docs/paper/zenodo/description.html", "utf8")).not.toMatch(/\bR\b/);
+  });
+
+  it("the description of the record gives counts for the claims that are linked and labelled, and never says each", () => {
+    const template = fs.readFileSync("docs/paper/zenodo/description.html", "utf8");
+    // the release has claims without a source and claims without a label, so the description counts them
+    for (const placeholder of ["{{claims}}", "{{linked}}", "{{linkedShare}}", "{{unlabelled}}", "{{t2}}", "{{t1}}"]) expect(template, placeholder).toContain(placeholder);
+    expect(template).not.toMatch(/\beach (claim )?(is )?linked\b|\bevery claim (is|has)\b/i);
+    const text = recordDescription(template, { total: 1_690_270, t1: 15_723, t2: 34_434, linked: 1_643_751, unlabelled: 17 });
+    expect(text).not.toMatch(/\{\{|\n/);
+    expect(text).toContain("a corpus of 1,690,270 claims");
+    expect(text).toContain("1,643,751 of the claims (97.25 %) are linked to a source document, and all but 17 carry an epistemic status label");
+    expect(text).toContain("the 34,434 claims with a documented status change; for 15,723 of them the history row of a change names a dated source of its own");
+    // the wording of T1 holds here as in the paper
+    expect(text).not.toMatch(/\bindependen\w*/i);
+    // a placeholder that is not known, or counts that cannot be those of one release, stop the function
+    expect(() => recordDescription("{{claims}} and {{sources}}", { total: 10, t1: 1, t2: 2, linked: 9, unlabelled: 0 })).toThrow(/placeholder that is not known, \{\{sources\}\}/);
+    expect(() => recordDescription("{{claims}}", { total: 10, t1: 3, t2: 2, linked: 9, unlabelled: 0 })).toThrow(/do not fit/);
+    expect(() => recordDescription("{{claims}}", { total: 10, t1: 1, t2: 2, linked: 11, unlabelled: 0 })).toThrow(/do not fit/);
+    expect(() => recordDescription("{{claims}}", { total: 10, t1: 1, t2: 2, linked: 9.5, unlabelled: 0 })).toThrow(/not a count/);
   });
 });
 
