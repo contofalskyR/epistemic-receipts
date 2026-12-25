@@ -37,10 +37,35 @@ interface AuditEntry {
 const reviewCounts = Object.entries(reviewList.counts as Partial<Record<ReviewGroup, number>>).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0));
 const reviewTotal = reviewList.votes.length;
 
-// The links of the three entries of 2026-12-24 name a commit, not `main`: the scripts, their dry runs, the check of
-// the nuclear-test list and the list in LATER.md are on the branch paper/scientific-data until it is merged. Point
-// them at `main` after that.
+// The links of the entry of 2026-12-25 and of the three entries of 2026-12-24 name a commit, not `main`: the
+// scripts, their dry runs, the check of the nuclear-test list and the list in LATER.md are on the branch
+// paper/scientific-data until it is merged. Point them at `main` after that.
 const ENTRIES: AuditEntry[] = [
+  {
+    date: "2026-12-25",
+    kind: "CORRECTED",
+    source: "openalex_v1, openalex_journals_v1 (record texts)",
+    title: "218,771 research-paper records carried the opening of the paper's abstract as their text: replaced with the paper's title",
+    description:
+      "The two importers that read OpenAlex make one record for each research paper. On 218,771 of their 344,462 records the text was not the paper's title but the opening of its abstract, 500 characters at most, as OpenAlex's record of the paper gave it when the record was imported in May and June 2026. An abstract is part of the paper, not of the catalogue entry that describes it. OpenAlex gives its own records freely, and says in its documentation that it does not ship abstracts as plain text for legal reasons. The licence of each paper was not looked up, so the texts could not be kept for those papers whose own licence allows it. Each of these records now has the paper's title as its text, taken character for character from the title the record already stored. The former texts were not kept: not in the record's metadata, not in a backup. Each record's metadata says that its text was replaced, on what day, under which rule, and how many characters the former text had. Nothing else of a record changed: its label, its dates, its source link and its status history are as they were.",
+    details: [
+      "By importer: openalex_v1 207,793 of 318,775 records · openalex_journals_v1 10,978 of 25,687. The other 125,691 records already had the title as their text",
+      "The former texts: exactly 500 characters 204,093 · fewer 14,678. On 32 of the records the former text was the opening of the title itself",
+      "Checked against OpenAlex on 25 December 2026, for 100 of the records drawn by a fixed rule: on 74 the former text was exactly the opening 500 characters of the abstract in OpenAlex's record, or the whole abstract where that is shorter; on 17 it was that opening with small differences; on 8 OpenAlex's record holds another abstract today, and on 1 it holds none. OpenAlex revises its records, so a difference can be a change since the import",
+      "Cause: the importer took the abstract, where OpenAlex's record of a paper had one, as the text of the record, cut at 500 characters, and the title only where the record had none. This is read from the records and from two comparisons with OpenAlex, the one above and one of 40 records whose text was already the title, 38 of which have no abstract in OpenAlex's record. The import script has not been changed in this correction; it has to be changed before it runs again",
+      "The titles were taken as stored, without cleaning: 6,850 carry markup such as <i> or MathML, 918 an HTML entity, and 63 are longer than 500 characters. 4,138 of the records share their title with another of them: 317 now read \"Retraction\" and 106 \"Statement of Retraction\"",
+      "133 of the former texts held an email address, 160 addresses in all, as abstracts sometimes do. None of the titles holds one",
+      "The semantic-search embeddings of these records were computed from the former texts on 15 July 2026 and have not been recomputed yet",
+      "Not changed: 16 status-history entries and 3 book-match notes whose stated reason quotes a passage of a former text, between 40 and about 240 characters; and the tags of statistical methods on 17,113 of the records, which were derived from the title and the former text",
+      "Copies made before this correction still hold the former texts: version 1.0.0 of the dataset in the Zenodo archive, published on 30 September 2026, is a copy of the whole database",
+    ],
+    recordsAffected: 218771,
+    resolutionLinks: [
+      { label: "Correction script", href: "https://github.com/contofalskyR/epistemic-receipts/blob/8bc4be739f9f122d51b76244bfbf1fecf77174ca/scripts/paper/corrections/2026-12-openalex-title.sql" },
+      { label: "Dry run and sample", href: "https://github.com/contofalskyR/epistemic-receipts/blob/8bc4be739f9f122d51b76244bfbf1fecf77174ca/scripts/paper/corrections/out/2026-12-openalex-title.dryrun.out" },
+      { label: "The check against OpenAlex, and what was applied", href: "https://github.com/contofalskyR/epistemic-receipts/blob/8bc4be739f9f122d51b76244bfbf1fecf77174ca/scripts/paper/corrections/README.md" },
+    ],
+  },
   {
     date: "2026-12-24",
     kind: "DIAGNOSTIC",
