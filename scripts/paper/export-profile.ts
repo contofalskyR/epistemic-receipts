@@ -76,7 +76,11 @@ const FIGURES: Record<string, string> = {
   "history.countedAfterUnverifiedRow": `SELECT count(*) FROM (SELECT trajectoryChange, lag(unverifiedEnrichment) OVER (PARTITION BY claimId ORDER BY seq ASC NULLS LAST, occurredAt, createdAt) AS follows FROM status_history) WHERE trajectoryChange IS NOT NULL AND follows`,
   // Claims whose metadata records a correction made after ingest (metadata.corrections, a list of entries).
   "claims.withCorrectionRecord": `SELECT count(*) FROM claims WHERE metadata IS NOT NULL AND json_valid(metadata) AND json_type(metadata, '$.corrections') = 'ARRAY'`,
-  // Claims whose text is a publisher's cookie notice where the abstract should be (LATER.md).
+  // Claims whose text was replaced by the stored title of the work: they carry an entry of the correction batch
+  // openalex-title-2026-12, which holds the length of the former text and no text (scripts/paper/corrections/README.md).
+  "claims.textReplacedByTitle": `SELECT count(*) FROM claims WHERE metadata IS NOT NULL AND json_valid(metadata) AND json_type(metadata, '$.corrections') = 'ARRAY' AND list_contains(json_extract_string(metadata, '$.corrections[*].batch'), 'openalex-title-2026-12')`,
+  // Claims whose text is a publisher's cookie notice where the abstract should be. None since that correction, which
+  // replaced those texts with titles; the count stays, so that a text of this kind written again would show.
   "claims.cookieNoticeText": `SELECT count(*) FROM claims WHERE starts_with(text, 'Our website uses cookies')`,
   // History rows without a sequence number, and the claims that have one.
   "history.claimsWithUnnumberedRows": `SELECT count(DISTINCT claimId) FROM status_history WHERE seq IS NULL`,

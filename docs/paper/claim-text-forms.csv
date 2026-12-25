@@ -102,8 +102,8 @@ nz_local_acts_v1,title
 nz_repealed_acts_v1,title
 ofac_sdn_v1,sentence
 oireachtas_v1,title
-openalex_journals_v1,title_or_abstract
-openalex_v1,title_or_abstract
+openalex_journals_v1,title
+openalex_v1,title
 openfda_labels_v1,sentence
 openfda_v1,sentence
 openfec_ie_v1,sentence

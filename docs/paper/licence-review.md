@@ -10,11 +10,11 @@ Not legal advice: the export ships our own claim text plus upstream identifiers,
 
 | Status | Pipelines | Claims |
 |---|---:|---:|
-| open | 68 | 1,254,646 |
+| open | 66 | 1,198,391 |
 | sa | 2 | 19,896 |
 | nc | 16 | 24,798 |
 | restricted | 10 | 45,832 |
-| unclear | 17 | 259,909 |
+| unclear | 19 | 316,164 |
 | not_checked | 74 | 152,518 |
 | **total** | 187 | 1,757,599 |
 
@@ -64,11 +64,12 @@ Not legal advice: the export ships our own claim text plus upstream identifiers,
 | `vdem_v1` | 19,777 | CC BY-SA 4.0 | [link](https://www.v-dem.net/data/the-v-dem-dataset/) |
 | `periodic_table_v1` | 119 | CC BY-SA 3.0 (Bowserinator/Periodic-Table-JSON LICENSE.md) | [link](https://github.com/Bowserinator/Periodic-Table-JSON) |
 
-## Kept with per-row status: unclear (16 pipelines, 247,227 claims)
+## Kept with per-row status: unclear (18 pipelines, 303,482 claims)
 
 | Pipeline | Claims | What the terms say | Source |
 |---|---:|---|---|
 | `voteview_v1` | 113,319 | No licence stated on voteview.com; permission requested (docs/paper/voteview-email.md, not yet sent) | [link](https://voteview.com/about) |
+| `worldbank_v1` | 54,567 | CC BY 4.0 (default; some third-party indicators restricted per indicator metadata) (check indicator-level third-party notes for the indicators used; status set to unclear on 2026-12-25 (owner): nothing records that this check was made) | [link](https://www.worldbank.org/en/about/legal/terms-of-use-for-datasets) |
 | `jacar_v1` | 44,600 | JACAR: secondary use of NAJ / Diplomatic Archives images permitted; metadata (catalogue, English titles) reuse terms not found | [link](https://www.jacar.archives.go.jp/aj/www/doc/en) |
 | `argentina_legislation_v1` | 25,824 | InfoLEG terms not found | [link](https://servicios.infoleg.gob.ar/) |
 | `chile_legislation_v1` | 15,889 | BCN site content historically CC BY-NC-SA Chile (2007 announcement); laws treated as public domain by Wikimedia (secondary). No current BCN terms found (possible NC on the compilation) | [link](https://creativecommons.org/2007/01/26/chilean-library-of-congress-releases-all-of-their-content-under-cc-by-nc-sa-chile-license/) |
@@ -77,6 +78,7 @@ Not legal advice: the export ships our own claim text plus upstream identifiers,
 | `wipo_lex_v1` | 9,641 | WIPO terms: CC licences for WIPO publications; legal texts in WIPO Lex not addressed | [link](https://www.wipo.int/en/web/terms-of-use) |
 | `bundestag_v1` | 6,343 | DIP: data provided free of charge; no reuse licence named in the parts read (section 4 of the terms not read) | [link](https://dip.bundestag.de/documents/nutzungsbedingungen_dip.pdf) |
 | `fec_finance_v1` | 3,500 | Public domain (US Government work, 17 U.S.C. §105) (US Government work, but FEC data carries a statutory sale-or-use restriction on individual contributor information; not verified which fields apply) | [link](https://www.law.cornell.edu/uscode/text/17/105) |
+| `nobel_v1` | 1,688 | CC0 (Nobel Prize API terms; conditions: do not alter data, no endorsement) (status set to unclear on 2026-12-25 (owner): the terms carry conditions (do not alter data; no endorsement)) | [link](https://www.nobelprize.org/organization/terms-of-use-for-api-nobelprize-org-and-data-nobelprize-org/) |
 | `canada_bills_v1` | 1,067 | Parliament of Canada: Speaker's permission covers proceedings, not commercial use; bill metadata coverage unclear (secondary source (Open Knowledge index); parl.ca terms page returned 403/404) | [link](https://2015.index.okfn.org/place/canada/legislation) |
 | `miller_center_v1` | 1,059 | Site "© Rector and Visitors of the University of Virginia"; speech transcripts licence not stated | [link](https://millercenter.org/the-presidency/presidential-speeches) |
 | `fec_finance_pac_v1` | 700 | Public domain (US Government work, 17 U.S.C. §105) (US Government work, but FEC data carries a statutory sale-or-use restriction on individual contributor information; not verified which fields apply) | [link](https://www.law.cornell.edu/uscode/text/17/105) |
@@ -164,9 +166,10 @@ Not legal advice: the export ships our own claim text plus upstream identifiers,
 | `iau_v1` | 5 | International Astronomical Union |
 | `stasi_v1` | 2 | Bundesarchiv / Stasi-Mediathek |
 
-## Still unresolved above 10,000 claims (5)
+## Still unresolved above 10,000 claims (6)
 
 - `voteview_v1` (113,319): No licence stated on voteview.com; permission requested (docs/paper/voteview-email.md, not yet sent)
+- `worldbank_v1` (54,567): CC BY 4.0 (default; some third-party indicators restricted per indicator metadata)
 - `jacar_v1` (44,600): JACAR: secondary use of NAJ / Diplomatic Archives images permitted; metadata (catalogue, English titles) reuse terms not found
 - `argentina_legislation_v1` (25,824): InfoLEG terms not found
 - `chile_legislation_v1` (15,889): BCN site content historically CC BY-NC-SA Chile (2007 announcement); laws treated as public domain by Wikimedia (secondary). No current BCN terms found

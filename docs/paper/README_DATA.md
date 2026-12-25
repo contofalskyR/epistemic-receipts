@@ -151,8 +151,10 @@ On a curated trajectory such a row can be dated between the numbered rows; read 
 - A value corrected after ingest keeps a record of the change in `metadata` → `corrections` (batch, date, value
   before, value after): {{figure.claims.withCorrectionRecord}} claims carry one. A correction is never recorded as
   a new history row.
-- {{figure.claims.cookieNoticeText}} `openalex_v1` claims have a publisher's cookie notice as their `text` where
-  the abstract should be.
+- The `text` of {{figure.claims.textReplacedByTitle}} claims of `openalex_v1` and `openalex_journals_v1` was the
+  opening of the work's abstract until 2026-12-25, when a correction replaced it with the work's title as the
+  claim stored it. The former text is not in this release: the correction record of such a claim (batch
+  `openalex-title-2026-12`) holds its length and no text. The titles are as OpenAlex gave them, markup included.
 - Dates before the common era are not represented. A claim about a BCE event carries that year as a CE year
   (an event of 7 BCE is dated 0007-…): {{figure.claims.bceYearStoredAsCe}} claims name a BC(E) year in their text
   that equals the year of `claimEmergedAt`, all among the curated trajectories. Their history rows are dated the

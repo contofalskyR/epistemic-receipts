@@ -336,7 +336,7 @@ describe.skipIf(!duckdb)("profileExport", () => {
       [
         `('c1', 'A 1998 vote on a bust of Caesar, who died in 44 BCE.', 'SETTLED', TIMESTAMP '1998-09-09', 'DAY', 'courts', 'open', 'VERIFIED', 'EMPIRICAL', 'robert', 'HIGH', 'HARD_FACT', NULL, true, '{"dataset": "a", "doi": "10.1/x"}', 'p1', false, true, true, true, NULL, NULL)`,
         `('c2', 'Jupiter and Saturn met three times during 7 BCE.', 'SETTLED', TIMESTAMP '0007-05-27', 'YEAR', 'courts', 'open', NULL, 'EMPIRICAL', 'p1_auto', NULL, 'HARD_FACT', 'approved', true, '{"dataset": "a"}', 'p1', true, false, false, false, NULL, NULL)`,
-        `('c3', 'An undated record.', 'RECORDED', NULL, NULL, 'medicine_health', 'nc', 'VERIFIED', 'INSTITUTIONAL', NULL, NULL, 'HARD_FACT', NULL, false, '{"corrections": [{"batch": "b", "field": "epistemicAxis"}]}', 'p2', false, false, false, false, 'no_page', 'agrees')`,
+        `('c3', 'An undated record.', 'RECORDED', NULL, NULL, 'medicine_health', 'nc', 'VERIFIED', 'INSTITUTIONAL', NULL, NULL, 'HARD_FACT', NULL, false, '{"corrections": [{"batch": "b", "field": "epistemicAxis"}, {"batch": "openalex-title-2026-12", "field": "text"}]}', 'p2', false, false, false, false, 'no_page', 'agrees')`,
         `('c4', 'A ruling of 2026.', NULL, TIMESTAMP '2026-11-17', 'DAY', 'courts', 'open', 'VERIFIED', 'EMPIRICAL', NULL, NULL, 'HARD_FACT', NULL, false, '[1, 2]', 'p2', false, false, false, false, 'agrees', NULL)`,
         // c5 to c7: the label against the latest row of the claim's own history
         `('c5', 'A curated claim labelled SETTLED whose history ends REVERSED.', 'SETTLED', TIMESTAMP '2001-01-01', 'DAY', 'courts', 'open', 'VERIFIED', 'EMPIRICAL', NULL, NULL, 'HARD_FACT', NULL, false, NULL, 'p1', true, false, false, false, NULL, NULL)`,
@@ -412,6 +412,7 @@ describe.skipIf(!duckdb)("profileExport", () => {
       "claims.labelFromUnverifiedRow": 1, // c9: labelled CONTESTED by its unsupported row; c1's label is its last, supported row
       "history.countedAfterUnverifiedRow": 1, // c1's third row: its fromAxis is the unsupported row's status
       "claims.withCorrectionRecord": 1, // c3; c8 has a "corrections" key that is not a list
+      "claims.textReplacedByTitle": 1, // c3: its second entry is of the batch that replaced a text with the title
       "claims.cookieNoticeText": 1, // c8
       "history.claimsWithUnnumberedRows": 1, // c6
       "claims.humanReviewed.scriptTag": 1,

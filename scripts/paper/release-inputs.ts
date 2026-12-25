@@ -152,14 +152,16 @@ export function tally<T extends string>(values: T[]): Record<string, number> {
 }
 
 // ── The form of the claim text ───────────────────────────────────────────────────────────────────────────────
-export const TEXT_FORMS = ["sentence", "title", "title_with_fields", "title_or_abstract", "mixed", "drafted"] as const;
+// Until 2026-12-25 there was a sixth form, title_or_abstract, for the two OpenAlex importers: the text of 218,771 of
+// their claims was the opening of the work's abstract. The correction batch openalex-title-2026-12 replaced those
+// texts with the stored title in the database (scripts/paper/corrections/README.md), so both importers are "title".
+export const TEXT_FORMS = ["sentence", "title", "title_with_fields", "mixed", "drafted"] as const;
 export type TextForm = (typeof TEXT_FORMS)[number];
 /** What each form is, in the words the paper, the supplement and the data dictionary use. */
 export const TEXT_FORM_MEANING: Record<TextForm, string> = {
   sentence: "a sentence or labelled statement that the importer builds from fields of the record",
   title: "the record's own title or name, alone",
   title_with_fields: "the record's title with other fields of the record before or after it (an archive, a creator, a number, a date)",
-  title_or_abstract: "the opening of the work's abstract, or its title",
   mixed: "claims of both kinds (a title; a built sentence)",
   drafted: "a sentence written for the claim (curated trajectories, the book extraction, the earliest case studies)",
 };

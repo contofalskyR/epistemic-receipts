@@ -540,27 +540,33 @@ in `seq` order as `seq date from>to` (`-` = none). Seed names drop the `seed:` p
   he decides for the release, the site shows the same texts from the database: changing them there is a write
   with its own dry run, sample and yes. Every claim concerned stores the work's title in `metadata`.
   **Decided on 2026-12-25: the texts are replaced by the stored titles in the database, and the former texts are
-  kept nowhere.** The batch is prepared and the write is the owner's; what it leaves is the next heading.
+  kept nowhere.** The owner applied the batch on 2026-12-25 (15:45 UTC); what it leaves is the next heading.
 - `docs/paper/upstream-licences.csv` marks 67 released importers `open`, and 48 of them carry a note. To look
   at when the licence table is next worked on: `worldbank_v1` ("check indicator-level third-party notes for the
   indicators used": not recorded as done), `nobel_v1` ("conditions: do not alter data, no endorsement"), and
   the three importers whose terms page could not be fetched and was read through a search summary
   (`eec_council_v1`, `eu_legislation_v1`, `luxembourg_legislation_v1`) (`docs/paper/decisions.md` 2.67).
+  **Owner, 2026-12-25: `worldbank_v1` and `nobel_v1` are `unclear` in the release** (set in the licence table
+  for the export of Build 6b). The World Bank check and the Nobel condition are his
+  (`docs/paper/before-submission.md`, Licences); the three read through a search summary are still `open`.
 
-### The text of the OpenAlex claims: what the correction batch leaves (2026-12-25; batch prepared, not applied)
+### The text of the OpenAlex claims: what the correction batch leaves (2026-12-25; applied by the owner that day, 15:45 UTC)
 
 Batch `openalex-title-2026-12` (`scripts/paper/corrections/README.md`, last section; `docs/paper/decisions.md`
-2f). The script changes the text, one metadata entry and `updatedAt` of 218,771 claims. These things it does
-not do; each is a change of its own, with its own yes.
+2f, 2g). The script changed the text, one metadata entry and `updatedAt` of 218,771 claims, and the check
+afterwards through `app_ro` found what the dry run said it would. These things it did not do; each is a change
+of its own, with its own yes. The owner's answers of 2026-12-25 are marked.
 
 - **The importer.** Its script was not read (the coding tool's privacy guard refuses the file) and not changed.
   Read from the records and from two comparisons with OpenAlex, it takes a work's abstract as the claim's text
   where the record has one, cut at 500 characters, and the title otherwise. Before it runs again: make it take
   the title. If it updates existing claims, a run as it is would put the abstract openings back.
+  **Owner, 2026-12-25: later.** Nothing scheduled runs it (`docs/paper/decisions.md` 2.76).
 - **Embeddings.** The 218,771 vectors in `ClaimEmbedding` were computed from the former texts on 2026-07-15.
   After the write, `scripts/backfill-embeddings.ts` computes them again (it skips a claim whose content hash is
   unchanged); an estimate from the title lengths is 8 million tokens, under US$0.25. Until then semantic search
-  matches these claims by what their abstracts said.
+  matches these claims by what their abstracts said. Checked after the write: all 218,771 vectors are still
+  those of 2026-07-15.
 - **Tags of statistical methods.** `scripts/enrich-stat-methods.ts` reads the title and the claim's text. 17,113
   of the claims carry tags found that way. It leaves a tagged claim alone unless it is run with `--force`; run
   so after the write, it reads the title twice and would drop the tags that came from the abstract. The page `/statistics/explorer` says "Detection is regex over title +
@@ -572,9 +578,17 @@ not do; each is a change of its own, with its own yes.
 - **Titles as stored.** Of the 218,771 titles, 6,850 carry markup (`<i>`, `<sub>`, MathML), 918 an HTML entity and
   63 are longer than 500 characters; the 125,691 claims that already had the title as their text have the same
   kinds. Whether a claim's text should be a cleaned title is a question for all 344,462.
+  **Owner, 2026-12-25: the titles go in as stored, and cleaning them is an item for later.** The item: decide
+  what a cleaned title is (markup removed or converted, entities decoded, a limit on length or none), apply it
+  to all 344,462 claims of the two importers as a correction batch with its own dry run, sample and yes, and
+  make the importer write the same form.
 - **Copies elsewhere.** Version 1.0.0 at Zenodo is a dump of the whole database published on 2026-09-30, after
   these claims were imported; it was not inspected. The export folders `~/er-export/release-2026-12-24` and
-  `-25` hold the former texts. So do the server's backups, and the table's files until a vacuum. In the
+  `-25` hold the former texts (the export made after the write is in a folder of its own and does not). So do
+  the server's backups. In the table's files, autovacuum ran 4 minutes after the write; a vacuum frees the space
+  of superseded row versions for reuse and does not overwrite it, so pieces can remain until that space is used
+  again. The sample folder of Build 6a (`~/er-export/corrections-2026-12-openalex-title/`: a PDF with 50 present
+  texts and 140 answers of OpenAlex) was deleted on the owner's word on 2026-12-25. In the
   repository, on `main`: `findings/b15-error-audit/worksheet-openalex-baseline.md` (55 claims),
   `docs/archive/fable-cover-prompt.md` (37), `tests/search-eval/bootstrap-review.json` (30).
 - **One claim text with an email address is left** after the write: `mesh_v1`, `cmph7j4640ak9pl1xzpq4c5xq`. The

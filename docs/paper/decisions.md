@@ -148,6 +148,34 @@ for his yes to a database write that he runs himself; 6b follows his confirmatio
 
 What follows from it for Build 6a is in 2.79.
 
+## 1g. Owner's answers to the Build 6a report, the request for Build 6b, and LaTeX (2026-12-25)
+
+He ran the write himself (2026-12-25, 15:44 UTC, role `app`) and then wrote, in the session of Build 6b:
+
+> My Mac lost power after the openalex-title write. The log shows claims updated 218771 and COMMITTED. Verify
+> read-only, open the one-file corrections PR, delete the sample folder from ~/er-export, and run Build 6b through
+> to the review packet on ~/Desktop/ER-paper-review/. Answers to your 6a questions stand as I gave them: 1 yes with
+> the LATER title-cleaning item, 2 yes, 3 yes, 4 yes, 5 keep, 6 LATER.
+
+| # | Question of the Build 6a report (in short) | Answer | Where it lands |
+|---|---|---|---|
+| 1 | The titles as stored, markup and long titles included? | "yes with the LATER title-cleaning item" | The batch as prepared; `LATER.md` §6, "Titles as stored" |
+| 2 | Keep the former text's length and form in the correction record? | "yes" | The entry as prepared (`before.characters`, `before.form`) |
+| 3 | Leave the 16 history reasons and 3 book-match reasons that quote 40 to about 240 characters of a former text? | "yes" | Left as they are; `LATER.md` §6 |
+| 4 | The entry on `main` by a one-file PR after the write, as #46 and #47? | "yes" | PR #48 (2.82) |
+| 5 | The entry's last line about version 1.0.0 at Zenodo: keep, reword or drop? | "keep" | The entry as drafted |
+| 6 | The importer: he changes it, or lifts the guard on its script? | "LATER" | `LATER.md` §6, "The importer"; not touched |
+
+A second message came while the build ran:
+
+> Change of output format: after the docx, also produce manuscript.tex using the Springer Nature sn-jnl class, with
+> every number as a macro from a generated numbers.tex, [ROBERT WRITES] and [PENDING] as \todo margin notes,
+> references via the .bib, figures included, and an Overleaf-ready zip in the review folder. From the review packet
+> onward, LaTeX is the source of truth: you edit only numbers.tex, references.bib and figure files; the prose is
+> mine.
+
+What follows from both is in §2g.
+
 ## 2. Decisions taken by the agent in Build 1
 
 ### 2.1 Links on the corrections page name a commit (agent)
