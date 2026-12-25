@@ -1562,6 +1562,8 @@ read whole at the start of Build 6b, which changes many.
     `npx tsx scripts/paper/submission-check.ts --final` passes (`tag-plan.md`).
 - Answered on 2026-12-25 (1f): abstract text becomes a database correction; `worldbank_v1` and `nobel_v1` go to
   `unclear`; the three points of the link check stay; the paper PR waits for 6b and for #47.
+- PR #47 was merged by the owner on 2026-12-25, 14:18 UTC (`origin/main` at `90cd6f6`; the corrections page on
+  `main` lists 11 entries). Deploying `main` is still open.
 - From Build 6a (the report of the build has each with its recommendation):
   - **read the sample PDF and the draft entry, then run the write of `openalex-title-2026-12` or say no**
     (`scripts/paper/corrections/README.md`, the last section; the command is there);
