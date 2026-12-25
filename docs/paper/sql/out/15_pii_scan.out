@@ -1,10 +1,10 @@
 -- query: docs/paper/sql/15_pii_scan.sql
--- run:   2026-12-25T00:18:04Z · git bc5b206 · role app_ro (read-only session)
+-- run:   2026-12-25T17:40:16Z · git 58b2f59 · role app_ro (read-only session)
 
 == 15a. pattern counts per exported column
               col              | email | ipv4 | secret 
 -------------------------------+-------+------+--------
- Claim.text                    |   134 |  967 |      0
+ Claim.text                    |     1 |  948 |      0
  Claim.metadata                |     8 |   76 |      0
  Claim.reviewedBy              |     0 |    0 |      0
  ClaimStatusHistory.reason     |     0 |   79 |      0
@@ -15,7 +15,6 @@
 == 15b. Claim rows with an email-like string (text or metadata), by pipeline, with one example match
     ingestedBy    | claims |            example             
 ------------------+--------+--------------------------------
- openalex_v1      |    133 | 34158958@qq.com.Hong
  ofac_sdn_v1      |      6 | adelb@shabakah.net.sa
  europeana_wwi_v1 |      1 | yves.soetens@skynet.be
  mesh_v1          |      1 | CDRH-EUA-Templates@fda.hhs.gov

@@ -1,0 +1,40 @@
+{
+  "note": "The review packet as scripts/paper/review-packet.sh wrote it: each file with its size and checksum.",
+  "files": [
+    {
+      "name": "manuscript.docx",
+      "bytes": 1569500,
+      "sha256": "ebeacb630b22ab028ea3364c640a57c0a50d3901302c4c2c29513e0f45d729f6"
+    },
+    {
+      "name": "supplement.pdf",
+      "bytes": 141022,
+      "sha256": "e7cc8dde3c2fa60c78195af2ac8dfb52effbaf035bf5373950dad34a79a2383d"
+    },
+    {
+      "name": "figure2-candidates.pdf",
+      "bytes": 70641,
+      "sha256": "b0822faadefc91cd246d3898dcbca9cd2b2fb5ac24a5c77105a99e871d699b7b"
+    },
+    {
+      "name": "references-to-check.pdf",
+      "bytes": 25012,
+      "sha256": "26ee9f5512002986998ebfdc8cb0482def120f284b1158cee390ec01d32e130a"
+    },
+    {
+      "name": "annotation.xlsx",
+      "bytes": 236453,
+      "sha256": "8b5c655030fbbef60d1824f4468f4f8a2b6d01afd551b613e38e43369cb5576b"
+    },
+    {
+      "name": "decisions.pdf",
+      "bytes": 36748,
+      "sha256": "daafbd8c3292da8d05471ecb142d9fed9e9ed5a3b0bd01e6707314d11d7cb109"
+    },
+    {
+      "name": "manuscript-latex.zip",
+      "bytes": 1587881,
+      "sha256": "d523983be907d7917ba7bd010bb8007997aa3ddd1c0786422ff76b817e13ba7e"
+    }
+  ]
+}

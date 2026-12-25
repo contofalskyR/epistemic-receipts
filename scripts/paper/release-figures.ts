@@ -143,6 +143,9 @@ function liveness(file: string) {
   return { overall, total, checked, snapshot, askedTwice, refusedWithSuccess, hosts };
 }
 
+/** The correction batch that replaced the text of claims of the two OpenAlex importers by the stored title (2026-12-25). */
+const TITLE_BATCH_ID = "openalex-title-2026-12";
+
 async function main() {
   const manifest = JSON.parse(fs.readFileSync(path.join(dir, "MANIFEST.json"), "utf8"));
   const c = await (await DuckDBInstance.create(":memory:")).connect();
@@ -187,10 +190,13 @@ async function main() {
   add("ACC-9", "Released claims as written in the title", `${(claims / 1e6).toFixed(1)} million`, "release", "ACC-8, rounded to one decimal", "Title");
   add("ACC-10", "Export snapshot (one REPEATABLE READ transaction)", snapshot, "release", "MANIFEST.json → snapshot.at", "Methods; Data Records");
 
-  // The export of the day before, on whose files the link check, the two checks of rows against their sources and
-  // the draw of the annotation sample were made, against this one (scripts/paper/diff-exports.py).
-  {
-    const DIFF = "docs/paper/sql/out/export-diff.out";
+  // Two earlier exports against this one, file by file (scripts/paper/diff-exports.py). The export of 2026-12-24: on
+  // its files the two checks of rows against their sources and the draw of the annotation sample were made. The
+  // export made at the start of 2026-12-25 (UTC): on its files the link check drew its samples. This release was
+  // exported later on 2026-12-25, after the owner had applied the correction of the texts of the OpenAlex claims.
+  const DIFF_TABLES = ["claims", "status_history", "sources", "edges", "claim_relations", "claim_relations_context", "pipelines"];
+  const exportDiff = (DIFF: string) => {
+    if (!fs.existsSync(DIFF)) throw new Error(`${DIFF} is missing: run scripts/paper/diff-exports.py <older export> <this release> > ${DIFF}`);
     const diff = fs.readFileSync(DIFF, "utf8");
     const head = diff.match(/^old: (\S+) \(snapshot (\S+), export code (\w+)\)\nnew: (\S+) \(snapshot (\S+), export code (\w+)\)$/m);
     if (!head) throw new Error(`${DIFF} does not name the two exports`);
@@ -200,16 +206,28 @@ async function main() {
       if (!m) throw new Error(`${DIFF} has no line for ${table}`);
       return { before: Number(m[1]), after: Number(m[2]), left: Number(m[3]), came: Number(m[4]), added: m[5], dropped: m[6], differ: m[7] };
     };
-    const TABLES = ["claims", "status_history", "sources", "edges", "claim_relations", "claim_relations_context", "pipelines"];
-    const d = Object.fromEntries(TABLES.map((t) => [t, line(t)]));
+    const d = Object.fromEntries(DIFF_TABLES.map((t) => [t, line(t)]));
     const leftBy = diff.match(/^claims that left, by importer: (.*)$/m)?.[1] ?? "";
     if (d.claims.after !== claims) throw new Error(`${DIFF} counts ${d.claims.after} claims in this release; the release has ${claims}`);
-    const came = TABLES.filter((t) => d[t].came > 0), dropped = TABLES.filter((t) => d[t].dropped !== "none");
+    const came = DIFF_TABLES.filter((t) => d[t].came > 0), dropped = DIFF_TABLES.filter((t) => d[t].dropped !== "none");
     if (came.length || dropped.length) throw new Error(`${DIFF}: rows came in ${came.join(", ") || "no file"} and columns were dropped in ${dropped.join(", ") || "no file"}; the sentence on what differs between the two exports must be written again`);
-    add("ACC-14", `The export of the day before (${head[1]}, snapshot ${head[2]}), on whose files the link check, the two checks of rows against their sources and the draw of the annotation sample were made, against this release, file by file: rows that left · columns that this release adds · columns that differ on the rows both hold (no row came and no column was dropped in any file)`,
-      TABLES.map((t) => `${t}: ${d[t].left ? `${fmt(d[t].left)} left${t === "claims" ? ` (${leftBy.replace(/ (\d+)/g, (_, n) => ` ${fmt(Number(n))}`)})` : ""}` : "none left"} · ${d[t].added === "none" ? "no new column" : `new ${d[t].added}`} · ${d[t].differ === "none" ? "none differs" : `differ: ${d[t].differ.replace(/ (\d+)/g, (_, n) => ` on ${fmt(Number(n))} rows`)}`}`).join("; "),
-      "check", `${DIFF} (scripts/paper/diff-exports.py on the two export folders)`, "Technical Validation");
+    const value = DIFF_TABLES.map((t) => `${t}: ${d[t].left ? `${fmt(d[t].left)} left${t === "claims" ? ` (${leftBy.replace(/ (\d+)/g, (_, n) => ` ${fmt(Number(n))}`)})` : ""}` : "none left"} · ${d[t].added === "none" ? "no new column" : `new ${d[t].added}`} · ${d[t].differ === "none" ? "none differs" : `differ: ${d[t].differ.replace(/ (\d+)/g, (_, n) => ` on ${fmt(Number(n))} rows`)}`}`).join("; ");
+    return { name: head[1], snapshot: head[2], d, value };
+  };
+  const DIFF_CHECKS = "docs/paper/sql/out/export-diff.out", DIFF_LINKS = "docs/paper/sql/out/export-diff-link-check.out";
+  const diffChecks = exportDiff(DIFF_CHECKS);
+  add("ACC-14", `The export of the day before (${diffChecks.name}, snapshot ${diffChecks.snapshot}), on whose files the two checks of rows against their sources and the draw of the annotation sample were made, against this release, file by file: rows that left · columns that this release adds · columns that differ on the rows both hold (no row came and no column was dropped in any file)`,
+    diffChecks.value, "check", `${DIFF_CHECKS} (scripts/paper/diff-exports.py on the two export folders)`, "Technical Validation");
+  // The link check's samples are drawn from edges, sources, the history rows, the importer of each claim and the
+  // claim counts of the importers. They are the samples of this release only if those hold the same rows and values.
+  const diffLinks = exportDiff(DIFF_LINKS);
+  {
+    const d = diffLinks.d;
+    const moved = ["sources", "edges", "status_history"].filter((t) => d[t].left || d[t].added !== "none" || d[t].differ !== "none");
+    if (moved.length || d.claims.left || d.pipelines.left || /\bingestedBy\b/.test(d.claims.differ) || /\bclaims\b/.test(d.pipelines.differ)) throw new Error(`${DIFF_LINKS}: the files that the link check's samples are drawn from differ between the two exports (${moved.join(", ") || "claims or pipelines"}); the link check has to be run on the files of this release`);
   }
+  add("ACC-15", `The export made earlier on the day of this release (${diffLinks.name}, snapshot ${diffLinks.snapshot}), on whose files the link check drew its samples, against this release, file by file, in the same way. Between the two snapshots the owner applied the correction that replaced the text of the OpenAlex claims by their titles (COR-2, MTH-29), and the licence table was changed for two importers (REC-13)`,
+    diffLinks.value, "check", `${DIFF_LINKS} (scripts/paper/diff-exports.py on the two export folders)`, "Technical Validation");
 
   // ── B. Record layer ──────────────────────────────────────────────────────────
   const pipelines = await one(`SELECT count(*) FROM pipelines`);
@@ -494,7 +512,21 @@ async function main() {
     const file = `${LIVE}/summary-release${tag}.md`, results = `${LIVE}/results-release${tag}.csv`;
     const rebuild = `rebuild it: url-liveness.ts --release --summary${tag ? " --markers" : ""}`;
     const s = liveness(file);
-    if (s.snapshot !== snapshot) throw new Error(`${file}: the sample was drawn from the export of snapshot ${s.snapshot || "(not stated)"}; this release is of ${snapshot}. The link check has to be run on the files of this release`);
+    // The samples were drawn from the files of this release, or from those of the export made before it on the same
+    // day (ACC-15). In the second case a record has to say, for the results file as it is, that the same rule draws
+    // the same source rows from the files of this release (scripts/paper/url-liveness.ts --same-sample).
+    let drawnFrom = "the files of this release", drawnFromShort = `${path.basename(dir)} (snapshot ${snapshot})`;
+    if (s.snapshot !== snapshot) {
+      const SAME = `${LIVE}/sample-on-release.json`;
+      const rec = fs.existsSync(SAME) ? JSON.parse(fs.readFileSync(SAME, "utf8")) as { export: string; snapshot: string; samples: Record<string, { same: boolean; resultsSha256: string; drawnRows: number; answersAreOfTheSampleDrawnFromSnapshot: string | null }> } : null;
+      const mine = rec?.samples?.[n];
+      if (s.snapshot !== diffLinks.snapshot || !rec || rec.snapshot !== snapshot || rec.export !== path.basename(dir) || !mine || mine.same !== true || mine.answersAreOfTheSampleDrawnFromSnapshot !== s.snapshot
+        || mine.resultsSha256 !== crypto.createHash("sha256").update(fs.readFileSync(results)).digest("hex")) {
+        throw new Error(`${file}: the sample was drawn from the export of snapshot ${s.snapshot || "(not stated)"}; this release is of ${snapshot}, and ${SAME} does not say that the rule draws the same source rows from this release (url-liveness.ts --export <dir> --same-sample${tag ? " --markers --n 300" : ""}). Failing that, the link check has to be run on the files of this release`);
+      }
+      drawnFrom = `the files of ${diffLinks.name} (snapshot ${s.snapshot}), the export made before this release on the same day; the same rule and seed draw the same ${fmt(mine.drawnRows)} source rows from the files of this release (${SAME})`;
+      drawnFromShort = `${diffLinks.name} (snapshot ${s.snapshot}); the same rows are drawn from ${path.basename(dir)} (snapshot ${snapshot})`;
+    }
     const raw = parseCsv(fs.readFileSync(results, "utf8"));
     const stored = answersOf(raw);
     // Every row is of an importer of this release and carries the claim count of this release.
@@ -510,9 +542,9 @@ async function main() {
     if (stored.some((r) => r.method !== "GET" && r.method !== "GET, GET") || twice !== s.askedTwice) throw new Error(`${results}: not every answer is an answer to GET, or the summary counts another number of second requests than ${twice}`);
     const days = [...new Set(stored.map((r) => (r.checked_at ?? "").slice(0, 10)))].sort();
     if (days.length !== 1 || days[0] !== s.checked) throw new Error(`${results}: the requests are of ${days.join(", ")}; the summary says ${s.checked}`);
-    add(`URL-${n}0`, `Sample ${n}: ${label}, each with an address, requested (the unit is a source row; drawn from the files of this release and requested on ${s.checked}, UTC)`, s.total, "liveness", `${file} → Overall`, "Technical Validation");
+    add(`URL-${n}0`, `Sample ${n}: ${label}, each with an address, requested (the unit is a source row; drawn from ${drawnFrom}; requested on ${s.checked}, UTC)`, s.total, "liveness", `${file} → Overall`, "Technical Validation");
     add(`URL-${n}-RUN`, `Sample ${n}, the run: source rows drawn and requested · importers among them · the request · sources asked a second time because no answer came the first time · day of the requests (UTC) · the files the sample was drawn from`,
-      `${fmt(stored.length)} · ${fmt(perImporter.length)} · one GET per source, every answer an answer to GET · ${fmt(twice)} · ${s.checked} · ${path.basename(dir)} (snapshot ${snapshot})`, "liveness", `${results} (method, checked_at); ${file}`, "Technical Validation");
+      `${fmt(stored.length)} · ${fmt(perImporter.length)} · one GET per source, every answer an answer to GET · ${fmt(twice)} · ${s.checked} · ${drawnFromShort}`, "liveness", `${results} (method, checked_at); ${file}`, "Technical Validation");
     for (const [i, b] of BUCKETS.entries()) {
       const [urls, unweighted, weighted] = s.overall.get(b)!;
       if ((weighted === null) !== (n === "B")) throw new Error(`${file}: sample A carries a share weighted by claims and sample B none (owner, 2026-12-25); the summary has it otherwise`);
@@ -840,7 +872,7 @@ async function main() {
   // census found for it (docs/paper/sql/out/pipeline-scripts.tsv).
   const SCRIPTS_TSV = "docs/paper/sql/out/pipeline-scripts.tsv";
   const scriptOf = new Map(code(SCRIPTS_TSV).trim().split("\n").slice(1).map((l) => { const f = l.split("\t"); return [f[0], f[5] ?? ""] as [string, string]; }));
-  const FORM_SHORT: Record<string, string> = { sentence: "built sentence", title: "title", title_with_fields: "title with fields", title_or_abstract: "abstract opening or title", mixed: "title; built sentence", drafted: "written for the claim" };
+  const FORM_SHORT: Record<string, string> = { sentence: "built sentence", title: "title", title_with_fields: "title with fields", mixed: "title; built sentence", drafted: "written for the claim" };
   const importerRows = await all(`SELECT p.pipeline, p.domain, p.claims, coalesce(k.t1, 0), coalesce(k.t2, 0), f.form, t.axis, p.upstreamName, p.upstreamLicenceStatus
     FROM pipelines p JOIN text_forms f USING (pipeline) LEFT JOIN templates t ON t.pipeline = p.pipeline
     LEFT JOIN (SELECT ingestedBy, count(*) FILTER (WHERE trajectoryT1) AS t1, count(*) FILTER (WHERE trajectoryT2) AS t2 FROM claims GROUP BY 1) k ON k.ingestedBy = p.pipeline
@@ -858,12 +890,35 @@ async function main() {
     }),
     `| **${fmt(importerRows.length)} importers** | | **${fmt(claims)}** | **${fmt(t1)}** | **${fmt(t2)}** | | | | | |`,
   ];
-  const oa = await all(`SELECT ingestedBy, count(*) FILTER (WHERE text = json_extract_string(metadata, '$.title')), count(*) FILTER (WHERE text IS DISTINCT FROM json_extract_string(metadata, '$.title')), count(*) FILTER (WHERE text IS DISTINCT FROM json_extract_string(metadata, '$.title') AND length(text) = 500), count(*) FILTER (WHERE text IS DISTINCT FROM json_extract_string(metadata, '$.title') AND length(text) < 500), count(*) FILTER (WHERE text IS DISTINCT FROM json_extract_string(metadata, '$.title') AND length(text) > 500) FROM claims WHERE ingestedBy IN ('openalex_v1', 'openalex_journals_v1') GROUP BY 1 ORDER BY 2 DESC`);
-  add("MTH-29", "Claims of the two OpenAlex importers by what their text is: the work's title as stored in the claim's metadata, or other text (the opening of the abstract), with the length of that text in characters", oa.map(([pl, t, o, at, under, over]) => `${pl}: the title ${fmt(Number(t))} · other text ${fmt(Number(o))} (exactly 500 characters ${fmt(Number(at))} · fewer ${fmt(Number(under))} · more ${fmt(Number(over))})`).join("; "), "release", "claims.text against claims.metadata → title; length(claims.text)", "Methods; Usage Notes");
+  // The two OpenAlex importers. Until 2026-12-25 the text of 218,771 of their claims was the opening of the work's
+  // abstract; the correction batch openalex-title-2026-12 replaced it in the database with the title that the claim's
+  // metadata stored, and its record keeps the length of the former text and no text (scripts/paper/corrections/
+  // README.md). Counted here: that every text is the stored title, and what the correction records say. The run
+  // stops if a text of these importers is not the stored title: the paper says that it is.
+  const TITLE_BATCH = TITLE_BATCH_ID;
+  const oa = await all(`WITH r AS (SELECT id, CAST(json_extract(entry, '$.before.characters') AS INTEGER) AS n, json_extract_string(entry, '$.before.form') AS form, json_type(entry, '$.before.text') AS former
+      FROM (SELECT id, unnest(from_json(json_extract(metadata, '$.corrections'), '["json"]')) AS entry FROM claims WHERE ingestedBy IN ('openalex_v1', 'openalex_journals_v1') AND json_type(metadata, '$.corrections') = 'ARRAY')
+      WHERE json_extract_string(entry, '$.batch') = '${TITLE_BATCH}')
+    SELECT c.ingestedBy, count(*), count(*) FILTER (WHERE c.text = json_extract_string(c.metadata, '$.title')), count(r.id), count(*) FILTER (WHERE r.n = 500), count(*) FILTER (WHERE r.n < 500), count(*) FILTER (WHERE r.n > 500),
+           count(*) FILTER (WHERE r.form = 'title_opening'), count(*) FILTER (WHERE r.id IS NOT NULL AND r.former IS DISTINCT FROM 'NULL'), count(r.id) - count(DISTINCT r.id), count(*) FILTER (WHERE r.id IS NOT NULL AND r.n IS NULL)
+    FROM claims c LEFT JOIN r ON r.id = c.id WHERE c.ingestedBy IN ('openalex_v1', 'openalex_journals_v1') GROUP BY 1 ORDER BY 2 DESC`);
+  const oaSum = (i: number) => oa.reduce((t, r) => t + Number(r[i]), 0);
+  if (oa.length !== 2) throw new Error(`the release has ${oa.length} of the two OpenAlex importers`);
+  if (oaSum(2) !== oaSum(1)) throw new Error(`${fmt(oaSum(1) - oaSum(2))} claims of the OpenAlex importers have a text that is not the title their metadata stores: the correction ${TITLE_BATCH} did not reach them, or the importer has run since`);
+  if (oaSum(8) || oaSum(9) || oaSum(10)) throw new Error(`correction records of ${TITLE_BATCH}: ${oaSum(8)} hold a former text, ${oaSum(9)} are a second entry on a claim, ${oaSum(10)} give no length`);
+  if (oaSum(3) !== Number(batches.find(([b]) => b === TITLE_BATCH)?.[1] ?? -1) || oaSum(3) !== Number((manifest.profile.figures as Record<string, number>)["claims.textReplacedByTitle"])) throw new Error(`the claims that carry ${TITLE_BATCH} are counted three ways and the counts differ`);
+  add("MTH-29", `Claims of the two OpenAlex importers: all of them, those whose text is the work's title as the claim's metadata stores it, and those whose text was replaced by that title on 2026-12-25 (correction batch ${TITLE_BATCH}; the former text was the opening of the work's abstract, or on a few claims of the title itself), with the length of the former text in characters as the correction record keeps it. No former text is in the release`,
+    `${oa.map(([pl, n, same, rep, at, under, over, ofTitle]) => `${pl}: ${fmt(Number(n))} claims, the text is the stored title on ${fmt(Number(same))}; replaced ${fmt(Number(rep))} (former text of exactly 500 characters ${fmt(Number(at))} · fewer ${fmt(Number(under))} · more ${fmt(Number(over))}; the opening of the title itself ${fmt(Number(ofTitle))})`).join("; ")}; together ${fmt(oaSum(1))} claims, replaced ${withPct(oaSum(3), claims)} of the released claims (exactly 500 characters ${fmt(oaSum(4))} · fewer ${fmt(oaSum(5))}; the opening of the title itself ${fmt(oaSum(7))})`,
+    "release", "claims.text against claims.metadata → title; claims.metadata → corrections[] of the batch (before.characters, before.form, before.text)", "Methods; Technical Validation; Usage Notes");
   const TITLE_KEYS = ["title", "name", "shortTitle", "caseName", "docname"];
   const storedTitle = `coalesce(${TITLE_KEYS.map((k) => `json_extract_string(c.metadata, '$.${k}')`).join(", ")})`;
-  const titleCheck = await all(`SELECT f.form, count(*) FILTER (WHERE ${storedTitle} IS NOT NULL), count(*) FILTER (WHERE c.text = ${storedTitle}), count(*) FILTER (WHERE c.text <> ${storedTitle} AND contains(c.text, ${storedTitle})) FROM claims c JOIN text_forms f ON f.pipeline = c.ingestedBy WHERE f.form IN ('sentence', 'title_or_abstract') GROUP BY 1 ORDER BY 1`);
-  add("MTH-31", `A check of that sorting against the data: claims whose metadata stores a title or name of the record (keys ${TITLE_KEYS.join(", ")}), and how the text relates to it`, titleCheck.map(([f, has, same, within]) => `${f === "sentence" ? "importers sorted as building a sentence" : "the two OpenAlex importers"}: ${fmt(Number(has))} claims store one; the text is that title on ${fmt(Number(same))} and contains it on ${fmt(Number(within))}`).join(" · "), "release", `claims.text against claims.metadata, by the form in ${FORMS_CSV}`, "Technical Validation");
+  const titleCheck = await all(`SELECT f.form, count(*) FILTER (WHERE ${storedTitle} IS NOT NULL), count(*) FILTER (WHERE c.text = ${storedTitle}), count(*) FILTER (WHERE c.text <> ${storedTitle} AND contains(c.text, ${storedTitle})) FROM claims c JOIN text_forms f ON f.pipeline = c.ingestedBy WHERE f.form IN ('sentence', 'title') GROUP BY 1 ORDER BY 1`);
+  if (titleCheck.length !== 2) throw new Error("the check of the sorting needs the forms sentence and title");
+  add("MTH-31", `A check of that sorting against the data: claims whose metadata stores a title or name of the record (keys ${TITLE_KEYS.join(", ")}), and how the text relates to it`, titleCheck.map(([f, has, same, within]) => `${f === "sentence" ? "importers sorted as building a sentence" : "importers sorted as giving the title alone"}: ${fmt(Number(has))} claims store one; the text is that title on ${fmt(Number(same))} and contains it on ${fmt(Number(within))}`).join(" · "), "release", `claims.text against claims.metadata, by the form in ${FORMS_CSV}`, "Technical Validation");
+  // The titles that are the text of the OpenAlex claims were taken as stored, without cleaning (owner, 2026-12-25).
+  // What a user meets in them, with the patterns of the correction's own dry run (2026-12-openalex-title.sql).
+  const oaTitles = (await all(`SELECT count(*) FILTER (WHERE regexp_matches(text, '<[a-zA-Z/][^>]*>')), count(*) FILTER (WHERE regexp_matches(text, '&[a-zA-Z#0-9]+;')), count(*) FILTER (WHERE length(text) > 500), max(length(text)) FROM claims WHERE ingestedBy IN ('openalex_v1', 'openalex_journals_v1')`))[0].map(Number);
+  add("MTH-34", "The titles that are the text of the claims of the two OpenAlex importers, as OpenAlex gave them and not cleaned: claims whose text carries a markup tag (an italic or subscript tag, MathML) · a character entity · more than 500 characters · the longest text, in characters", `${fmt(oaTitles[0])} · ${fmt(oaTitles[1])} · ${fmt(oaTitles[2])} · ${fmt(oaTitles[3])}`, "release", "claims.text of openalex_v1 and openalex_journals_v1, with the two patterns of scripts/paper/corrections/2026-12-openalex-title.sql (section 3) and length(text)", "Usage Notes");
   const noScript = quoted("docs/paper/sources.md", "1 pipeline(s) with no writer script found: `echr_judgments_v1`");
   add("MTH-30", "Importers with claims whose script is not in the repository", `${noScript.match(/^(\d+)/)![1]} (echr_judgments_v1, ${fmt(await one(`SELECT claims FROM pipelines WHERE pipeline = 'echr_judgments_v1'`))} released claims, written to the database on ${(await all(`SELECT strftime(min(createdAt::TIMESTAMP), '%Y-%m-%d') FROM claims WHERE ingestedBy = 'echr_judgments_v1'`))[0][0]}; its text is the case name)`, "census", "docs/paper/sources.md (scripts/paper/pipeline-scripts.ts, a scan of scripts/ for each importer's tag); pipelines.claims", "Methods; Code Availability");
   // The loops that drafted the curated trajectories (scripts/loop-settling-curve*.sh): each pass calls the claude
@@ -1021,13 +1076,30 @@ async function main() {
   add("ANN-4", "— items on claims with an enrichment script (enrichedTrajectory)", ann.enrichedItems, "check", `${ANN} → enrichedItems`, "Technical Validation");
   add("ANN-7", "— of which on a claim with a status row flagged unverifiedEnrichment (they keep their place in the sample; the score lists them apart)", ann.unverifiedEnrichmentItems, "check", `${ANN} → unverifiedEnrichmentItems; docs/paper/annotation/key.csv → unverified_enrichment`, "Technical Validation");
   {
-    // The sample was drawn from the release files of 2026-12-24 and stays as drawn: the draw from this release gives
-    // the annotator's file byte for byte. The manifest records the re-basing; the checksums are compared here.
-    const rebased = (ann.rebased ?? []) as { from: { dir: string; snapshot: string }; fromFiles: { sha256: string; file: string }[]; strataResized: { stratum: string; sizeBefore: number; sizeAfter: number }[]; itemsMarkedUnverified: { before: number; after: number } }[];
-    const shaOf = (l: { sha256: string; file: string }[] | undefined, f: string) => l?.find((x) => x.file === f)?.sha256;
-    if (rebased.some((r) => shaOf(r.fromFiles, "sample.csv") !== shaOf(ann.files, "sample.csv"))) throw new Error(`${ANN}: sample.csv is not the file of the first draw`);
-    if (shaOf(ann.files, "sample.csv") !== sha256Of("docs/paper/annotation/sample.csv")) throw new Error(`${ANN}: sample.csv is not the file the manifest names`);
-    add("ANN-8", "The sample as drawn: the export it was first drawn from · whether the draw from this release gives the same sample.csv · strata whose number of claims changed · items dropped", rebased.length ? `${rebased[0].from.dir} (snapshot ${rebased[0].from.snapshot}) · the same file, byte for byte · ${rebased.flatMap((r) => r.strataResized).map((x) => `${x.stratum}: ${fmt(x.sizeBefore)} → ${fmt(x.sizeAfter)}`).join("; ") || "none"} · 0` : "this release · n/a · none · 0", "check", `${ANN} → rebased; scripts/paper/annotation-sample.ts --rebase`, "Technical Validation");
+    // The sample was drawn from the release files of 2026-12-24. The draw from the export of the start of 2026-12-25
+    // gave the annotator's file byte for byte (a re-basing). The correction of 2026-12-25 then replaced the text of
+    // claims in the database: the draw from this release gives the same items in the same order with the new texts
+    // (a refresh of texts; annotation-sample.ts --refresh-texts, which refuses any other difference). The manifest
+    // records both, and the checksums are compared here.
+    type Files = { sha256: string; file: string }[];
+    const rebased = (ann.rebased ?? []) as { from: { dir: string; snapshot: string }; fromFiles: Files; strataResized: { stratum: string; sizeBefore: number; sizeAfter: number }[]; itemsMarkedUnverified: { before: number; after: number } }[];
+    const refreshed = (ann.refreshed ?? []) as { from: { dir: string; snapshot: string }; fromFiles: Files; itemsWithNewText: number; importers: { importer: string; itemsInSample: number; itemsWithNewText: number }[]; strataResized: { stratum: string; sizeBefore: number; sizeAfter: number }[] }[];
+    const shaOf = (l: Files | undefined, f: string) => l?.find((x) => x.file === f)?.sha256;
+    const SAMPLE = "docs/paper/annotation/sample.csv";
+    // The file as it was before the first refresh of texts (or as it is, if there was none) is the file of the first draw.
+    const asDrawn = refreshed.length ? shaOf(refreshed[0].fromFiles, "sample.csv") : shaOf(ann.files, "sample.csv");
+    if (rebased.some((r) => shaOf(r.fromFiles, "sample.csv") !== asDrawn)) throw new Error(`${ANN}: sample.csv${refreshed.length ? ", before its texts were refreshed," : ""} is not the file of the first draw`);
+    if (shaOf(ann.files, "sample.csv") !== sha256Of(SAMPLE)) throw new Error(`${ANN}: sample.csv is not the file the manifest names`);
+    // The items with a new text are the items on claims that carry the correction in this release, no more and no fewer.
+    const newTexts = refreshed.reduce((t, r) => t + r.itemsWithNewText, 0);
+    const onCorrected = await one(`SELECT count(*) FROM read_csv('${SAMPLE}', header = true, all_varchar = true) s JOIN claims c ON c.id = s.claim_id WHERE json_type(c.metadata, '$.corrections') = 'ARRAY' AND list_contains(json_extract_string(c.metadata, '$.corrections[*].batch'), '${TITLE_BATCH_ID}')`);
+    if (newTexts !== onCorrected) throw new Error(`${ANN}: ${newTexts} items are recorded with a new text; ${onCorrected} items of sample.csv are on a claim that carries ${TITLE_BATCH_ID}`);
+    const resized = [...rebased, ...refreshed].flatMap((r) => r.strataResized).map((x) => `${x.stratum}: ${fmt(x.sizeBefore)} → ${fmt(x.sizeAfter)}`).join("; ") || "none";
+    const first = rebased[0]?.from ?? refreshed[0]?.from;
+    add("ANN-8", "The sample as drawn: the export it was first drawn from · whether the draw from this release gives the same sample.csv · strata whose number of claims changed · items dropped",
+      !first ? "this release · n/a · none · 0"
+        : `${first.dir} (snapshot ${first.snapshot}) · ${refreshed.length ? `the same ${fmt(ann.items)} items in the same order, with the same claim ids, dates and sources; ${fmt(newTexts)} of them have another text, the title that the correction of 2026-12-25 put in place of an abstract's opening (${refreshed.flatMap((r) => r.importers).map((x) => `${x.importer}: ${fmt(x.itemsWithNewText)} of ${fmt(x.itemsInSample)} items`).join("; ")}); until that correction the draw gave the file byte for byte` : "the same file, byte for byte"} · ${resized} · 0`,
+      "check", `${ANN} → rebased, refreshed; scripts/paper/annotation-sample.ts --rebase, --refresh-texts`, "Technical Validation");
   }
   const prefix = (n: number) => { const p = (ann.order.prefixes as { n: number; halfWidth50: Record<string, number>; halfWidth90: Record<string, number> }[]).find((x) => x.n === n); if (!p) throw new Error(`${ANN}: no prefix of ${n} items`); return `n = ${n}: bulk ${p.halfWidth50.bulk} (${p.halfWidth90.bulk}), curated ${p.halfWidth50.curated} (${p.halfWidth90.curated})`; };
   add("ANN-5", "Design margin if the first n items are labelled: half-width of a 95 % interval, in percentage points, for a share of 50 % (and of 90 %) in every stratum; from the design alone, no label enters it", [200, 400, 600, ann.items].map(prefix).join(" · "), "check", `${ANN} → order.prefixes`, "Technical Validation");
@@ -1052,8 +1124,9 @@ async function main() {
     const loading = /^## Loading\n([\s\S]*?)^## /m.exec(code("docs/paper/README_DATA.md"))?.[1] ?? "";
     const languages = [...loading.matchAll(/^```(\w+)$/gm)].map((m) => m[1]).sort();
     if (languages.join(",") !== "python,sql") throw new Error(`docs/paper/README_DATA.md: the section Loading prints blocks in ${languages.join(", ") || "no language"}; ${README_RUN} holds a run of one sql and one python block`);
+    const releaseLanguages = [...(/^## Loading\n([\s\S]*?)^## /m.exec(fs.readFileSync(path.join(dir, "README_DATA.md"), "utf8"))?.[1] ?? "").matchAll(/^```(\w+)$/gm)].map((m) => m[1]).sort();
     add("USE-2", "The load statements that the README of the release prints: languages · run on the release files with · what they give", `${languages.length} blocks, sql (DuckDB) and python (pandas, pyarrow) · ${inCode(README_RUN, /^# (Python [^\n]+)$/m)} · T2 ${fmt(t2)} and T1 ${fmt(t1)}; ${fmt(claims)} claims, ${fmt(historyRows)} history rows, ${fmt(changeRows)} of them counted as a change`, "check",
-      `${README_RUN} (scripts/paper/usage-notes-run.py --readme, which stops at a block in a language it cannot run). The README of the export as written on ${snapshot.slice(0, 10)} also prints a statement in R that was not run; the template has none, and the step that writes the version DOI renders the README again from the template (owner, 2026-12-25; scripts/paper/zenodo-version.ts)`, "Data Records");
+      `${README_RUN} (scripts/paper/usage-notes-run.py --readme, which stops at a block in a language it cannot run, or at one that does not stand word for word in the README of the release). ${releaseLanguages.join(",") === "python,sql" ? "The README of this export prints these two blocks and none in another language; the export made at the start of 2026-12-25 printed a statement in R that was never run, and the template has had none since (owner, 2026-12-25)" : `The README of this export also prints a block in ${releaseLanguages.filter((x) => x !== "python" && x !== "sql").join(", ")} that was not run; the template has none`}. The step that writes the version DOI renders the README again from the template and fills its citation line (scripts/paper/zenodo-version.ts)`, "Data Records");
   }
   const LIVE_TS = "scripts/paper/url-liveness.ts";
   add("URL-UA", "The link check: client name as sent · request rule · time limit · what is read of an answer · how the samples were drawn",
@@ -1099,14 +1172,14 @@ async function main() {
   const FORM_EXAMPLES: [string, string, string][] = [
     ["EX-3", "cmph6rtkn00oppllaunmey9yu", "the record's title alone, in the language of the source"],
     ["EX-4", "cmpq1rnnn3gmjsatarh6huupz", "the record's title followed by catalogue fields"],
-    ["EX-5", "cmpm7tcfz357fsafwcpuh6kkq", "the opening of the work's abstract"],
+    ["EX-5", "cmpm7tcfz357fsafwcpuh6kkq", "a work's title as OpenAlex gave it; until 2026-12-25 the text of this claim was the opening of the work's abstract"],
   ];
   for (const [id, claimId, form] of FORM_EXAMPLES) {
-    const got = await all(`SELECT text, ingestedBy, strftime(claimEmergedAt::TIMESTAMP, '%Y-%m-%d'), epistemicAxis, length(text), json_extract_string(metadata, '$.title') FROM claims WHERE id = '${claimId}'`);
+    const got = await all(`SELECT text, ingestedBy, strftime(claimEmergedAt::TIMESTAMP, '%Y-%m-%d'), epistemicAxis, length(text) FROM claims WHERE id = '${claimId}'`);
     if (got.length !== 1) throw new Error(`the example claim ${claimId} (${id}) is not in the release`);
-    const [text, importer, day, axis, len, title] = got[0];
+    const [text, importer, day, axis, len] = got[0];
     const shown = String(text).length > 170 ? `${String(text).slice(0, String(text).indexOf(". ") + 1 || 170)} […]` : String(text);
-    add(id, `Example claim: ${form} (${importer}, id ${claimId})`, `${shown} · ${Number(len)} characters · dated ${day} · labelled ${axis}${id === "EX-5" ? ` · the work's title: ${title}` : ""}`, "release", `claims where id = '${claimId}'`, "Methods");
+    add(id, `Example claim: ${form} (${importer}, id ${claimId})`, `${shown} · ${Number(len)} characters · dated ${day} · labelled ${axis}`, "release", `claims where id = '${claimId}'`, "Methods");
   }
 
   // ── The figures ──────────────────────────────────────────────────────────────
@@ -1294,7 +1367,7 @@ async function main() {
     "| File | Rows | Size (MB) | sha256 (first 16) |", "|---|---:|---:|---|",
     ...files.map((f) => `| \`${f.path}\` | ${f.rows ? fmt(f.rows) : "—"} | ${(f.bytes / 1e6).toFixed(1)} | \`${f.sha256.slice(0, 16)}\` |`),
     `| **${files.length} files + MANIFEST.json** | | **${(files.reduce((s, f) => s + f.bytes, 0) / 1e6).toFixed(1)}** | |`, "",
-    "Source: `MANIFEST.json` → `files`. Section: Data Records. The step that writes the version DOI renders the README again from its template (without the statement in R, and with the sentence on source links as corrected: corrections log 77 and 78), fills its citation line and writes both into the manifest: the size and checksum of `README_DATA.md` and of `MANIFEST.json` change then, and no data file does (`scripts/paper/zenodo-version.ts`; USE-2).", "",
+    "Source: `MANIFEST.json` → `files`. Section: Data Records. The README of this export was rendered from the template as corrected on 2026-12-25 (no statement in R; the sentence on source links: corrections log 77 and 78). The step that writes the version DOI renders it again, fills its citation line and writes both into the manifest: the size and checksum of `README_DATA.md` and of `MANIFEST.json` change then, and no data file does (`scripts/paper/zenodo-version.ts`; USE-2).", "",
     END,
   ].join("\n");
 

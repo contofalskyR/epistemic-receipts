@@ -1,7 +1,8 @@
 # Submission package
 
 What goes to *Scientific Data* with the Data Descriptor, and the working documents that prepare the submission.
-Written in Build 5 (2026-12-25). Nothing in this folder has been sent to anyone: the author submits.
+Written in Build 5 (2026-12-25) and brought to the second export of that day in Build 6b. Nothing in this folder
+has been sent to anyone: the author submits.
 
 ## What is uploaded to the journal
 
@@ -17,6 +18,23 @@ Written in Build 5 (2026-12-25). Nothing in this folder has been sent to anyone:
 Zenodo record (owner, 2026-12-24), uploaded there with the files of the release (`zenodo-plan.md`); the manuscript
 cites it through the dataset's reference. The working documents below are not uploaded either.
 
+## Since the review packet (Build 6b): the manuscript is a LaTeX text
+
+On 2026-12-25 the owner made LaTeX the source of truth. The prose is his in `docs/paper/latex/manuscript.tex`
+(Springer Nature's class `sn-jnl`), every number of it is a macro of `numbers.tex`, and the agent edits
+`numbers.tex`, `references.bib` and the figure files only. The two copies `manuscript.pdf` and `manuscript.docx`
+of this folder are renderings of `docs/paper/manuscript.md` as it stood at the handover. Once he has edited the
+LaTeX text they are no longer the manuscript: what is uploaded then is the PDF compiled from the LaTeX files in
+the first round, and the LaTeX files at revision (the journal takes Word or TeX).
+
+Not done yet, and to be done before anything is uploaded (`../before-submission.md`, The review packet):
+`scripts/paper/submission-package.ts` does not copy the LaTeX files or a PDF compiled from them; the consistency
+pass reads `manuscript.md` and not the `.tex`; the journal's class is not in the repository, and the files were
+compiled with a stand-in class only (`../decisions.md` 2.94).
+
+The packet the owner reviews is in `../review/`, with a copy on his Desktop: `scripts/paper/review-packet.sh`
+writes it.
+
 ## The copies in this folder
 
 The rendered manuscript and the figure files are made elsewhere (`scripts/paper/build-manuscript.sh` writes
@@ -29,8 +47,8 @@ copies what changed and writes the list below; the two scripts above run it as t
 
 | File in this folder | A copy of | Bytes | sha256 (first 16) | What it is |
 |---|---|---:|---|---|
-| `manuscript.pdf` | `docs/paper/manuscript.pdf` | 1,861,010 | `07e0f615ac83df74` | the manuscript with its figures; the journal takes a single PDF in the first round |
-| `manuscript.docx` | `docs/paper/manuscript.docx` | 1,566,960 | `db136ff1975546d6` | the manuscript as a Word file, which a revision needs |
+| `manuscript.pdf` | `docs/paper/manuscript.pdf` | 1,861,779 | `599dfbaf4e16e77d` | the manuscript with its figures; the journal takes a single PDF in the first round |
+| `manuscript.docx` | `docs/paper/manuscript.docx` | 1,567,193 | `00f15a9f8ab0ecc3` | the manuscript as a Word file, which a revision needs |
 | `figures/fig1-structure.svg` | `docs/paper/figures/fig1-structure.svg` | 13,472 | `69a2dee6bcdf46b8` | Figure 1, vector |
 | `figures/fig1-structure.png` | `docs/paper/figures/fig1-structure.png` | 474,548 | `ea4415fc2080e763` | Figure 1, 600 dpi |
 | `figures/fig2-examples.svg` | `docs/paper/figures/fig2-examples.svg` | 29,664 | `08d36042b0bb5762` | Figure 2, vector |
@@ -66,7 +84,9 @@ npx tsx scripts/paper/submission-package.ts            # copy what changed, writ
 npx tsx scripts/paper/submission-package.ts --check    # exit 1 if a copy is not its source
 npx tsx scripts/paper/submission-check.ts              # the final consistency pass; exit 1 if an item fails now
 npx tsx scripts/paper/submission-check.ts --final      # exit 1 unless every item holds: run it on the commit to be tagged
-npx tsx scripts/paper/zenodo-version.ts --export ~/er-export/release-2026-12-25   # the Zenodo dry run: no request
+npx tsx scripts/paper/zenodo-version.ts --export ~/er-export/release-2026-12-25b  # the Zenodo dry run: no request
+scripts/paper/review-packet.sh [--to <folder>]         # the review packet, into docs/paper/review/ (and a copy)
+npx tsx scripts/paper/review-packet.ts latex docs/paper/latex   # numbers.tex and references.bib again; the text is kept
 ```
 
 The order of the steps from here to the submission is in `../tag-plan.md`; what is still open, item by item, in

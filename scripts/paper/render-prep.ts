@@ -1,8 +1,9 @@
 /**
  * render-prep.ts — the command line of scripts/paper/render-lib.ts.
  *
- *   npx tsx scripts/paper/render-prep.ts prepare <markdown> <out>
- *       Write the text that pandoc is given (render-lib.ts says how it differs from the source).
+ *   npx tsx scripts/paper/render-prep.ts prepare <markdown> <out> [--comments]
+ *       Write the text that pandoc is given (render-lib.ts says how it differs from the source). With --comments,
+ *       for the copy the author reviews in Word: every marker carries a Word comment (scripts/paper/review-packet.sh).
  *   npx tsx scripts/paper/render-prep.ts references <bib file> <out.json>
  *       Write the reference list as CSL items (references-lib.ts, cslItems, says why pandoc is not given the .bib).
  *   npx tsx scripts/paper/render-prep.ts record <style file> <tool versions> <rendered file>...
@@ -22,9 +23,12 @@ import { RECORD, forRendering, localTraces, picture, renderRecord, renderedState
 function main() {
   const [cmd, ...rest] = process.argv.slice(2);
   if (cmd === "prepare") {
-    const [from, to] = rest;
-    if (!from || !to) throw new Error("usage: render-prep.ts prepare <markdown> <out>");
-    fs.writeFileSync(to, forRendering(fs.readFileSync(from, "utf8"), { picture }));
+    const comments = rest.includes("--comments");
+    const [from, to] = rest.filter((a) => a !== "--comments");
+    if (!from || !to) throw new Error("usage: render-prep.ts prepare <markdown> <out> [--comments]");
+    // The comments carry the time of the release's snapshot, so that the same text gives the same file.
+    const date = comments ? (JSON.parse(fs.readFileSync("docs/paper/release-figures.json", "utf8")) as { snapshot: string }).snapshot.replace(/\.\d+Z$/, "Z") : "";
+    fs.writeFileSync(to, forRendering(fs.readFileSync(from, "utf8"), { picture, ...(comments ? { comments: { author: "Claude Code (review packet)", date } } : {}) }));
   } else if (cmd === "references") {
     const [from, to] = rest;
     if (!from || !to) throw new Error("usage: render-prep.ts references <bib file> <out.json>");

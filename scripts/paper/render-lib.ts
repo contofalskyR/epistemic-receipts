@@ -8,6 +8,8 @@
  * The prepared text differs from the source in six ways, and in no word of the paper:
  *   1. HTML comments are removed: the header, the DRAFT / OK / STUB and fig markers, the suggested wordings.
  *   2. The markers for the author, [ROBERT WRITES: …], [PENDING: …] and [UNVERIFIED …], stay and are set in bold.
+ *      For the copy that the author reviews in Word (scripts/paper/review-packet.sh), each marker also carries a
+ *      Word comment that says in one line what is needed, with the wording suggested in the source, if any.
  *   3. Under "## References", the note on the reference check gives way to the place where pandoc writes the
  *      numbered list; an [UNVERIFIED …] marker of that note is kept under the list. A file that cites and has
  *      no such section gets one at its end.
@@ -49,6 +51,8 @@ export type Picture = { file: string; widthMm: number };
 export type Options = {
   /** The picture of a figure, by the stem of its file ("fig1-structure"). */
   picture: (stem: string) => Picture;
+  /** Set for the review copy: every marker gets a Word comment by this author, with this date (ISO 8601). */
+  comments?: { author: string; date: string };
 };
 
 type Part = { code: boolean; text: string };
@@ -88,6 +92,45 @@ export function stripComments(md: string): string {
 /** 2. The markers for the author, in bold. A marker quoted inside a code span is left alone. */
 export function boldMarkers(md: string): string {
   return outsideCode(md, (t) => outsideSpans(t, (u) => u.replace(MARKER, (m) => `**${m}**`)));
+}
+
+/** A wording that the source suggests after a marker ("[ROBERT WRITES: …] <!-- suggested: … -->"), kept past stripComments between two marks. */
+const SUGGESTED = /(\[(?:ROBERT WRITES|PENDING|UNVERIFIED)[^\]]*\])[ \t]*<!-- suggested: ([\s\S]*?) -->/g;
+const HELD = "\x02";
+export function holdSuggestions(md: string): string {
+  return outsideCode(md, (t) => outsideSpans(t, (u) => u.replace(SUGGESTED, (_, marker: string, wording: string) => `${marker}${HELD}${wording.replace(/\s+/g, " ").trim()}${HELD}`)));
+}
+
+/** What a marker asks for, in one line. */
+export function markerNeed(marker: string, suggested?: string): string {
+  const m = marker.match(/^\[(ROBERT WRITES|PENDING|UNVERIFIED)\s*[:—-]?\s*([\s\S]*)\]$/);
+  if (!m) throw new Error(`not a marker: ${marker}`);
+  const what = m[2].replace(/\s+/g, " ").trim().replace(/[.;]$/, "");
+  const line = m[1] === "ROBERT WRITES" ? `For you to write${what && what !== "…" ? `: ${what}` : ""}.`
+    : m[1] === "PENDING" ? `Pending${what ? `: ${what}` : ""}. Nothing to write here; the value is filled in when it exists.`
+    : `Not yet confirmed against its page${what ? ` (${what.replace(/^Robert to check:?\s*/, "")})` : ""}. See references-to-check.pdf and answer "all good" or name the ones that are wrong.`;
+  return suggested ? `${line} Suggested wording: ${suggested}` : line;
+}
+
+/**
+ * 2, for the review copy. Call it last, on text whose markers are already bold: each "**[MARKER …]**" becomes the
+ * range of a Word comment (pandoc writes one for a pair of spans of the classes comment-start and comment-end).
+ * The words of the marker stay in the text as they are.
+ */
+export function commentMarkers(md: string, who: { author: string; date: string }): string {
+  let id = 0;
+  const plain = (s: string) => s.replace(/[!-\/:-@[-`{-~]/g, "\\$&");
+  return outsideCode(md, (t) => {
+    const spans: string[] = [];
+    const held = t.replace(/`[^`\n]*`/g, (m) => `\x01${spans.push(m) - 1}\x01`);
+    const shown = (s: string) => s.replace(/\x01(\d+)\x01/g, (_, i) => spans[Number(i)]);
+    const told = (s: string) => s.replace(/\x01(\d+)\x01/g, (_, i) => spans[Number(i)].slice(1, -1));
+    return shown(held.replace(/\*\*(\[(?:ROBERT WRITES|PENDING|UNVERIFIED)[^\]]*\])\*\*(?:\x02([^\x02]*)\x02)?/g, (_, marker: string, wording?: string) => {
+      id += 1;
+      const need = plain(markerNeed(told(marker), wording === undefined ? undefined : told(wording)));
+      return `[${need}]{.comment-start id="${id}" author="${who.author}" date="${who.date}"}**${marker}**[]{.comment-end id="${id}"}`;
+    }));
+  }).replace(/\x02[^\x02]*\x02/g, "");
 }
 
 const REFS = "::: {#refs}\n:::";
@@ -235,7 +278,8 @@ export function layTables(md: string): string {
 
 /** The text that pandoc is given. */
 export function forRendering(md: string, opts: Options): string {
-  const text = layTables(placeFigures(boldMarkers(placeReferences(stripComments(md))), opts.picture));
+  const laid = layTables(placeFigures(boldMarkers(placeReferences(stripComments(opts.comments ? holdSuggestions(md) : md))), opts.picture));
+  const text = opts.comments ? commentMarkers(laid, opts.comments) : laid;
   const left = outsideCode(text, (t) => outsideSpans(t, (u) => u)).match(/<!--|-->/);
   if (left) throw new Error("an HTML comment is left in the text to render");
   return text.replace(/\n{3,}/g, "\n\n").replace(/^\n+/, "");

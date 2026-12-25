@@ -1,6 +1,7 @@
 # Tag plan: `v1.0-paper`
 
-Written in Build 4 (2026-12-25 UTC); "State now" and the commands were brought up to date at the end of Build 5.
+Written in Build 4 (2026-12-25 UTC); "State now" and the commands were brought up to date at the end of Build 5
+and again in Build 6b, after the release was exported a second time on 2026-12-25.
 Nothing here has been run: no tag exists yet and none was pushed. Setting and pushing the tag needs the owner's
 word in the session that does it.
 
@@ -10,40 +11,43 @@ Code Availability says that the state of the code used for the paper carries the
 names the commit from which the submitted `manuscript.pdf` was rendered. It names the code of the paper, not
 the version of the dataset, which is 2.0.0.
 
-The tag also keeps three commits reachable that are linked from outside the branch:
+The tag also keeps five commits reachable that are linked from outside the branch:
 
 | Commit | Linked from | What the links open |
 |---|---|---|
 | `797233c` | `/corrections` on `main` (six links of the two entries of 2026-12-24, live since PR #46) | the two correction scripts, their dry runs, `scripts/paper/corrections/README.md`, `LATER.md` |
-| `bc5b206` | `MANIFEST.json` of the release (`git.commit`), Code Availability, and the three links of the `/corrections` entry `nuclear-tests-withdrawn` | the export code; `docs/paper/list-check/README.md`, `mismatches.md`, `docs/paper/release-exclusions.csv` |
+| `bc5b206` | the three links of the `/corrections` entry `nuclear-tests-withdrawn` (on `main` since PR #47) | `docs/paper/list-check/README.md`, `mismatches.md`, `docs/paper/release-exclusions.csv` |
+| `8bc4be7` | the three links of the `/corrections` entry `openalex-title-2026-12` (PR #48, open) | the correction script, its dry run, `scripts/paper/corrections/README.md` |
+| `58b2f59` | `MANIFEST.json` of the release (`git.commit`) and Code Availability | the export code |
 | the tagged commit | Code Availability (by the tag's name) | everything else |
 
-Each file those nine links name exists at its commit (checked with `git cat-file -e <commit>:<path>` on
-2026-12-25 UTC). Both commits are on `paper/scientific-data` only. GitHub serves a commit while a branch or a
+Each file those twelve links name exists at its commit, and `scripts/paper/export.ts` at `58b2f59` (checked with
+`git cat-file -e <commit>:<path>` on 2026-12-25 UTC, in Build 6b). The four commits are on `paper/scientific-data` only. GitHub serves a commit while a branch or a
 tag reaches it, so the links work as long as the branch exists there or the tag has been pushed.
 
 ## State now
 
 - Tags in the repository: `v0-full-site` only.
-- `origin/main` is at `405caf5` (PR #45 and PR #46 merged). The local `main` is at `ec9acd0`, two commits
-  behind; the agent does not move it.
+- `origin/main` is at `90cd6f6` (PR #45, PR #46 and PR #47 merged). The local `main` is at `ec9acd0`, three
+  commits behind; the agent does not move it.
 - `paper/scientific-data` left `main` at `ec9acd0`.
 - A trial merge of the branch into `origin/main` (`git merge-tree`, which changes no branch) conflicts in one
   file, `app/corrections/page.tsx`. The branch's version of that file is `origin/main`'s plus the entry
-  `nuclear-tests-withdrawn` and three lines of comment (`git diff origin/main -- app/corrections/page.tsx`:
-  27 lines added, 2 removed), so the conflict is resolved by taking the branch's version whole.
-- Since Build 5 that change is PR #47 (`corrections/2026-12-nuclear-tests`, one file, open). A trial merge of
-  the paper branch into the branch of PR #47 is clean: once the owner has merged PR #47, the paper branch
-  merges into `main` without a conflict (`submission/paper-pr-plan.md`).
+  `openalex-title-2026-12` (`git diff origin/main -- app/corrections/page.tsx`: 28 lines added, 3 removed),
+  so the conflict is resolved by taking the branch's version whole.
+- That change is PR #48 (`corrections/2026-12-openalex-title`, one file, open and mergeable; its file is the
+  branch's file, byte for byte). A trial merge of the paper branch into the branch of PR #48 is clean: once
+  the owner has merged PR #48, the paper branch merges into `main` without a conflict
+  (`submission/paper-pr-plan.md`). PR #47, which carried the entry on the nuclear tests, is merged.
 
 ## When to tag
 
 At submission, not before. The manuscript still changes: the owner's sentences, the annotation results, the
 version DOI. The order that leaves nothing circular:
 
-1. The owner's review and edits; the annotation results; Build 5 (done; `submission/`). Before step 2: the
-   seven things of `submission/zenodo-plan.md`, among them the decision on abstract text, which can mean
-   another export.
+1. The owner's review and edits; the annotation results; Builds 5 and 6b (done; `submission/`, `review/`).
+   Before step 2: the things of `submission/zenodo-plan.md` that come before a first yes. The decision on
+   abstract text is taken and carried out (the correction of 2026-12-25 and the second export of that day).
 2. The Zenodo version (each step on the owner's yes): the draft reserves the version DOI; `zenodo-version.ts`
    writes it into the README and the manifest of the export and uploads the files with `Supplement.pdf`.
    The supplement holds no placeholder for the DOI, so it can be rendered before the draft exists; the script
@@ -70,12 +74,12 @@ On the commit of step 4, with a clean working tree:
 git fetch origin
 git switch paper/scientific-data
 git status --short                                   # prints nothing
-git merge-base --is-ancestor 797233c HEAD && git merge-base --is-ancestor bc5b206 HEAD && echo reachable
+for c in 797233c bc5b206 8bc4be7 58b2f59; do git merge-base --is-ancestor $c HEAD || echo "not reachable: $c"; done   # prints nothing
 npx tsx scripts/paper/render-prep.ts state           # the three rendered files are in step with their sources
 npx tsx scripts/paper/manuscript-check.ts            # 0 errors, 0 DRAFT blocks, no [PENDING]
 npx tsx scripts/paper/submission-check.ts --final    # every item of the final consistency pass holds
 npm test
-git tag -a v1.0-paper -m "Code of the Data Descriptor as submitted to Scientific Data; dataset version 2.0.0, exported by bc5b206"
+git tag -a v1.0-paper -m "Code of the Data Descriptor as submitted to Scientific Data; dataset version 2.0.0, exported by 58b2f59"
 git push origin v1.0-paper
 git ls-remote --tags origin v1.0-paper               # prints the tag
 ```
@@ -88,12 +92,12 @@ a tag of its own (`v1.1-paper`), and Code Availability names that one.
 The tag does not depend on how the branch reaches `main`, but the links above do until the tag is pushed.
 
 - Before the tag is pushed: do not delete `paper/scientific-data` on GitHub, and do not squash or rebase it
-  away. A squash merge followed by deleting the branch would leave `797233c` and `bc5b206` on no branch, and
-  the nine links would stop working.
+  away. A squash merge followed by deleting the branch would leave `797233c`, `bc5b206`, `8bc4be7` and
+  `58b2f59` on no branch, and the twelve links and the commit that the manifest names would stop working.
 - After the tag is pushed: any way of merging keeps them.
-- Once the branch is on `main`, the nine links can point at `main` (the comment at the top of the entries in
+- Once the branch is on `main`, the twelve links can point at `main` (the comment at the top of the entries in
   `app/corrections/page.tsx` says so).
 
-The entry `nuclear-tests-withdrawn` should be live on the site before the Zenodo version is published, because
-the release's README points to `/corrections`. If the branch is not merged by then, the entry can go to `main`
-alone, as PR #46 did (one file).
+The entries `nuclear-tests-withdrawn` and `openalex-title-2026-12` should be live on the site before the Zenodo
+version is published, because the release's README points to `/corrections`. The first is on `main` (PR #47);
+the second goes there alone by PR #48 (one file), which the owner merges.

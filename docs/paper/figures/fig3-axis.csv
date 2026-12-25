@@ -1,4 +1,4 @@
-# Figure 3: claims by domain and status label (claims.domain, claims.epistemicAxis); shares in % of the domain; release release-2026-12-25, snapshot 2026-12-25T00:00:17.824Z, export code bc5b206
+# Figure 3: claims by domain and status label (claims.domain, claims.epistemicAxis); shares in % of the domain; release release-2026-12-25b, snapshot 2026-12-25T17:24:31.471Z, export code 58b2f59
 domain,claims,RECORDED,SETTLED,REVERSED,CONTESTED,ABANDONED,OPEN,UNRESOLVABLE,no_label,share_RECORDED,share_SETTLED,share_REVERSED,share_CONTESTED,share_ABANDONED,share_OPEN,share_UNRESOLVABLE,share_no_label
 legislation_regulation,428688,19043,405266,4372,0,7,0,0,0,4.44,94.54,1.02,0.00,0.00,0.00,0.00,0.00
 history_archives,380790,380790,0,0,0,0,0,0,0,100.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00

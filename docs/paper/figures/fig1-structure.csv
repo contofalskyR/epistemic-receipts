@@ -1,4 +1,4 @@
-# Figure 1: the files of the release, the references between them and the layers; release release-2026-12-25, snapshot 2026-12-25T00:00:17.824Z, export code bc5b206
+# Figure 1: the files of the release, the references between them and the layers; release release-2026-12-25b, snapshot 2026-12-25T17:24:31.471Z, export code 58b2f59
 kind,file,column_or_layer,refers_to_or_rule,rows_or_claims,rows_with_the_column_empty
 file,pipelines,,one row per importer,173,
 file,claims,,one row per claim,1690270,

@@ -1552,15 +1552,273 @@ again in this build, and of `figures-for-paper.md` only the rows that the batch 
 EX-3 to EX-5, COR-1 to COR-11, REC-13). The build changes no sentence and no number of the paper. Both files are
 read whole at the start of Build 6b, which changes many.
 
+## 2g. Decisions taken by the agent in Build 6b (2026-12-25 UTC)
+
+Build 6b checked the owner's write, made the release again, moved every figure and sentence that the batch and
+his two licence answers move, and ends with the review packet and the manuscript as LaTeX. The database was read
+through `app_ro` (the check after the write, the census) and not written. Nothing was asked of Zenodo. The link
+check was not run again and Figure 2 was verified from its cache, so no request went to a source of a claim.
+Requests to the open web: two web searches for the journal's LaTeX template and one on GitHub's checks for a
+pull request that has a conflict (2.98), one request to Springer Nature's
+page on LaTeX (it answered 503 and was not repeated) and one to the template's page at Overleaf (2.94). The PDF
+engine fetched TeX packages from its own bundle (2.97). GitHub was asked for the state of the repository; this
+branch was pushed after each commit; one pull request was opened on the owner's yes (#48, 2.82). No tag was set,
+nothing was merged, and the paper pull request was not opened (2.93).
+
+### 2.81 The check after the write (agent, on the owner's request)
+
+- He ran `openalex-title-2026-12` with the role `app` on 2026-12-25 (15:44 to 15:45 UTC). His machine lost power
+  afterwards; his log ends with the count 218,771 and the commit.
+- The check went through `app_ro` in read-only sessions and counted by queries of its own, not by the script's
+  counters (data doctrine). The batch's own script, run again without the write, finds no claim left to change
+  and 218,771 claims carrying the batch: `openalex_v1` 207,793 of 318,775, `openalex_journals_v1` 10,978 of
+  25,687; on every claim of the two importers the text is the stored title
+  (`scripts/paper/corrections/out/2026-12-openalex-title.after.out`). Separate queries: one entry of the batch on
+  each of those claims and no text in any entry; `ClaimStatusHistory` at 1,822,644 rows, as before the write; no
+  claim outside the batch updated in its minutes. The corrections README says what was applied (commit
+  `8bc4be7`).
+
+### 2.82 The pull request for the corrections entry (owner's answer 4)
+
+PR #48: branch `corrections/2026-12-openalex-title` from `origin/main`, one file (`app/corrections/page.tsx`),
+the entry as drafted in the corrections README, with its last line on version 1.0.0 at Zenodo (answer 5: keep)
+and the sentence that the later rows were drafted by a language model. Opened 2026-12-25, 17:12 UTC; head
+`ee43fe6`; open and mergeable at 18:50 UTC. The same entry is on this branch since `58b2f59`. Merging is his.
+
+### 2.83 The sample folder is deleted (owner's request)
+
+`~/er-export/corrections-2026-12-openalex-title/` held the sample PDF of 2.74 and OpenAlex's answers of 2.73,
+both with former texts. It was looked at and then deleted, on his words "delete the sample folder from
+~/er-export". Nothing else under `~/er-export` was removed.
+
+### 2.84 The release is a new folder, `release-2026-12-25b` (agent)
+
+The export of the start of the day, `~/er-export/release-2026-12-25`, holds the former texts, and the link check
+drew its samples from it. It is not overwritten and not deleted: that needs his word (the review packet asks,
+2.95). The export of this build went to `~/er-export/release-2026-12-25b`: snapshot 2026-12-25T17:24:31.471Z,
+export code `58b2f59`. It has the same rows as the earlier export in every file; what differs is in ACC-15
+(`figures-for-paper.md`, correction 80).
+
+### 2.85 The census has a driver in the repository (agent)
+
+The builds of 24 and 25 December ran the census from a file outside the repository. `scripts/paper/census.sh` is
+that file, committed: every read-only query of `docs/paper/sql/`, then the four scripts that read the corrections
+page, the scripts folder and git. It writes nothing to the database.
+
+### 2.86 The inputs of the export were committed before it ran (agent)
+
+Commit `58b2f59` holds what the export reads: the text form of the two importers (`title`), the licence table
+with `worldbank_v1` and `nobel_v1` as `unclear` (his words of 1f), the sentences of the README and the data
+dictionary on what a text is, and one more count of the export profile (`claims.textReplacedByTitle`). The
+manifest therefore names a commit that holds every input. `submission-check.ts` has one more item for it,
+`export-commit`: every commit that the manuscript names as the export code is the one of row MTH-33. A stale
+hash in a code span had passed the number check, which does not read code spans.
+
+### 2.87 The link check was not run again; a record ties its samples to the release (agent; the owner's to confirm)
+
+- The link check asks for sources. Between the export of the start of the day and the release no row of
+  `sources`, `edges` or `status_history` differs (ACC-15). A second run would have sent 1,300 requests to the same
+  addresses a few hours later and measured the day, not the release.
+- `url-liveness.ts --same-sample` draws both samples again from the release by the same rule and seed, makes no
+  request, and compares them with the rows whose answers are stored: 1,000 of 1,000 and 300 of 300 are the same
+  rows (`docs/paper/url-liveness/sample-on-release.json`). `release-figures.ts` accepts the stored answers only
+  on that record and on ACC-15.
+- The manuscript and Supplementary Note 9 now say which export each check was made on (correction 85).
+- His answer of 1f on the link check ("keep all three as they are") covers the rule; whether to run it again on
+  the second export is a new question and is on the page of decisions (item 6).
+
+### 2.88 Figure 2 was verified again from its cache (agent)
+
+`figure2-candidates.ts verify` ran on the release with the pages in its cache and the stored readings, and made
+no request. The six candidates, their rows and their passages are the same; in `figure2-candidates.md` and the
+files of the figure only the name of the release and its snapshot changed, and the picture is the committed one
+byte for byte. The pick is still open (the page of decisions, item 4).
+
+### 2.89 The texts of the annotation sample were refreshed (owner's list for 6b)
+
+The same 850 items in the same order, with the same claim ids, dates and sources; 46 show another text, the
+title that the batch put in place (`annotation-sample.ts --refresh-texts`, which refuses once a label exists).
+The guidelines quoted the former text of one claim as an example and now quote its title (correction 86).
+
+### 2.90 What else the batch and the two licence answers moved (agent; corrections 81 to 83, 87, 88)
+
+- Text form: 55 importers give a title alone as the text, the two OpenAlex importers among them (MTH-27 to
+  MTH-31, EX-5; correction 81).
+- Email addresses: replaced in the text of 1 claim and in the metadata of 8; the 133 other texts went with the
+  batch (RED-1; correction 82).
+- Licence status: open for 65 importers and unclear for 17 (REC-13; correction 83). The Nobel condition and the
+  World Bank check are his items in `before-submission.md`, as he asked.
+- The README of the export prints no statement in R (USE-2; correction 87). The count of commits with a
+  model's trailer moved with the commit of the export code (LLM-13; correction 88).
+
+### 2.91 A row for what uncleaned titles carry (agent, on the owner's answer 1)
+
+"Yes with the LATER title-cleaning item": the titles went in as stored. Row MTH-34 counts what that leaves in
+the release (7,073 titles with a markup tag, 1,181 with a character entity, 63 of more than 500 characters, the
+longest 2,306), Usage Notes says so in one sentence, and `LATER.md` §6 ("Titles as stored") holds the cleaning.
+
+### 2.92 The corrections figures are given without rows marked deleted (agent; a correction)
+
+Build 5 gave one of two figures of the database with the 519 deleted rows in it and the other without. Both are
+now without: 468,692 claims touched, 383,104 by a correction other than restored text (correction 84). The
+release: 466,077 claims (27.57 %) carry a correction record, in five batches. The page on `main` lists 11
+entries (256,973); the twelfth is in PR #48 and on this branch (12 entries, 475,744). The page counts entries
+and the release counts claims; the two are not added.
+
+### 2.93 The review packet (agent, on the owner's review format of 1f and his words of 1g)
+
+- **Where.** `scripts/paper/review-packet.sh` writes the packet into `docs/paper/review/` (his format of 1f) and,
+  with `--to`, copies the seven files he opens to `~/Desktop/ER-paper-review/` (his words of 1g).
+  `packet.json` records the size and checksum of each. Run `scripts/paper/build-manuscript.sh` before it.
+- **`manuscript.docx`.** The manuscript by the same pandoc options as the submission copy (a test holds the
+  two blocks of options together), with a Word comment at each marker: 12 at `[ROBERT WRITES]`, 11 at
+  `[PENDING]` and 1 at the `[UNVERIFIED]` of the reference list. A comment says in one line what is needed and
+  gives the wording that the source suggests, where it has one. The DRAFT markers are not in the file. A test
+  holds the review copy to the submission copy: without the comments the two texts are the same.
+- **`supplement.pdf`** is `Supplement.pdf` as rendered. **`figure2-candidates.pdf`** (9 pages) is
+  `figure2-candidates.md` with a paragraph at its head on how to answer and without the two places that speak of
+  files: he answers with three numbers. **`references-to-check.pdf`** (2 pages) lists the eight references, each
+  with what the entry says, a link, what the check met, and its number in the printed list.
+- **`annotation.xlsx`.** 850 items in their nested order, one row each, 1,257 sources as links, a drop-down list
+  in the two columns he fills, the guidelines as the second sheet. The package the repository has cannot write
+  a drop-down list, a frozen header or cell styles, and no library was installed for it (openpyxl and
+  xlsxwriter are not on his list of tools): `scripts/paper/xlsx-lib.ts` writes the workbook and its zip container
+  itself, and the package reads the file back, cell for cell against `sample.csv`, before the command ends.
+  `annotation-score.ts` reads the filled workbook as it reads a filled CSV; the checksum that stands for a
+  filled workbook is that of its rows, because a workbook's bytes change with each save.
+- **`decisions.pdf`** is `docs/paper/review/choices.md`, written by hand: 12 choices, each with a
+  recommendation, and what is his to do without an answer. The driver stops unless it is one page.
+- **The Word round trip.** His format of 1f has him return the docx with tracked changes. His message of 1g
+  makes LaTeX the source from the packet on, and I read it as replacing that step: the docx is for reading.
+  It is the item 1 of the page of decisions, so that he can say otherwise.
+- **The paper pull request was not opened.** He said on 1f: "open it after 6b, once #47 is merged", and both
+  hold. He did not ask for it in this session, `paper-pr-plan.md` and `before-submission.md` say "on his yes",
+  and the checks of the repository have never run on this branch. It is item 11 of the page. Its
+  recommendation was "yes" until the trial merge of 2.98 was made, and is "merge #48, then yes" since.
+- Found while the files were proofread and put right: a table row of the guidelines began with a space in the
+  second sheet; the README of the LaTeX folder said that version numbers are plain text, and 13 are macros.
+
+### 2.94 The manuscript as LaTeX (agent, on the owner's second message)
+
+- **What was written.** `docs/paper/latex/`: `manuscript.tex` for the class `sn-jnl` with the option
+  `sn-nature`, `numbers.tex`, `references.bib`, `README.txt`, and two records of the conversion
+  (`conversion.json`, `ties.json`). `manuscript-latex.zip` holds the first four and the four figures.
+  `scripts/paper/latex-lib.ts` and the command `latex` of `review-packet.ts` wrote them from `manuscript.md`.
+- **Every number is a macro.** The text says `\fignum{KEY}` and `numbers.tex` defines each key from a row of
+  `figures-for-paper.md`: 602 numbers of the text, 451 keys used, 3,754 defined. A key names a place in a row
+  (`COR-1:1` is the first number of the value of COR-1; `L`, `X`, `V`, `D` mark a number of the label, of
+  another cell, a version number and a date in figures; a table without ids gives `TABLE/row:k`). An undefined
+  key stops LaTeX with a message that names it.
+- **Which row a number belongs to.** The fig comments of the Markdown say which rows a sentence cites. Where a
+  number stands in more than one of them (71 of the 602), the rule takes the row that holds the most numbers
+  of the same sentence or table row, then the row whose name shares words with the table's first cell and
+  column head, then a value before a label, then the order of the citation (19 were settled by that order). In
+  4 places the rule chose a wrong row and a line of `ties.json` names the right one, with the reason. A number
+  that the table spells otherwise stops the conversion. No number was tied to a cell other than a value, a
+  label or a table row, and none to the digits of an id.
+- **What stays plain text**, his to keep right by hand: 29 dates written in words and 3 years standing alone
+  (1800, 1900, 1990). Item 3 of the page of decisions.
+- **Markers.** 24 `\todo` notes: in the margin in running text, as an inline note under a table, a caption, a
+  legend or the reference list, where a margin note cannot stand. The 100 DRAFT markers are comments above
+  their paragraphs. The address for correspondence is a marker; no address was written into the file.
+- **Tables, figures, references.** The five tables are `longtable`s with their captions and labels; "Table 3"
+  and "Figure 2" in the text are references to them. A figure is set at the width it was drawn at and no
+  higher than `\erfigheight` (0.4 of the text's height), so that it and its legend stand on one page. The list
+  is BibTeX's: `references.bib` is the paper's file made ASCII, with no "@" in a comment line (BibTeX reads an
+  entry there), titles in a second pair of braces and straight quotation marks as opening and closing ones.
+- **The class is not in the zip, and the files were not compiled with it.** `sn-jnl.cls` and `sn-nature.bst`
+  are not on this machine and not in the PDF engine's bundle. A web search gave Springer Nature's page on LaTeX;
+  one request to it with a generic client answered 503 and was not repeated. A second search gave the
+  template's page at Overleaf, which was read once (status 200; "Version 3.1 December 2024"): the document
+  class line, the preamble and the author block of `manuscript.tex` follow the template's own file as that page
+  prints it. No file of the template was downloaded from anywhere. The files were compiled with a stand-in
+  class of a few lines, kept in the scratch folder and refused by the command `zip` if it is offered as the
+  class: 35 pages, every key defined, every note, table, figure and reference printed, no error of BibTeX.
+  What that test cannot show: the journal's layout, an error that only the class gives, and how the style
+  prints the entries of the kinds `online`, `dataset` and `report` (31 of the 47). Item 2 of the page of
+  decisions offers three ways to the class.
+- **From the packet on.** The prose of `manuscript.tex` is his. `review-packet.ts latex` then writes
+  `numbers.tex`, `references.bib` and `README.txt` again, never the text, checks that every key the text uses is
+  defined, and lists the keys that print another number than before. The flag `--rewrite-prose` converts from
+  the Markdown again and is not to be used once he has the file. `manuscript.md`, the checker and the rendered
+  files stay as the record of the text at the handover; the tests of `tests/unit/paper-latex.test.ts` hold
+  `numbers.tex` and `references.bib` to their sources and the keys of the text to `numbers.tex`.
+
+### 2.95 Where former texts still are (agent; found, not acted on; the owner's)
+
+- The batch took the abstract openings out of the database, and the release holds none (`release-figures.ts`
+  stops otherwise). Outside the database they still stand in: version 1.0.0 at Zenodo; the server's backups;
+  the two older export folders on his machine; and the repository.
+- The repository was scanned with passages of 80 characters of each former text that its title does not hold
+  (209,750 of the 218,771 claims have such a passage), read from the older export; counts only, no text
+  printed. Files as they are now, tracked on `main` and older than the paper:
+  `scripts/citation-mismatches-signal.csv` (75 claims),
+  `findings/b15-error-audit/worksheet-openalex-baseline.md` (66) and `worksheet-openalex-enrichment.md` (1),
+  `docs/archive/fable-cover-prompt.md` (38), `tests/search-eval/bootstrap-review.json` (28), three scripts of
+  `scripts/enrichments/` and `scripts/seed-medicine-trajectories.ts` (1 each). Files of the paper as they are
+  now: the committed dry runs of the December batches (`2026-12-axis-restamp.dryrun.out` 33,
+  `2026-12-undated-axis.dryrun.out` 1) and two files of the enrichment check that hold a passage read from a
+  source (1 each). One row of `LATER.md` quoted a cookie notice that stood as a text; it was rewritten.
+- Earlier commits of this branch: the annotation sample before its texts were refreshed (45 claims by this
+  scan; 46 items changed their text), the two dry runs, and one example each in earlier versions of the
+  figures table, the guidelines and two other files. 80 distinct claims in all.
+- Nothing was removed for this. Rewriting published history, deleting an export folder and anything at Zenodo
+  are his (items 7 and 8 of the page of decisions). The corrections entry says that the former texts are kept
+  "not in a backup"; the batch kept no copy, but copies made before it exist, and item 7 proposes a wording.
+
+### 2.96 What was read again after the compactions of this build (agent; disclosure)
+
+Build 6b ran across several compactions. Read again, whole: the handoff, `before-submission.md`,
+`submission/paper-pr-plan.md` and the note of the owner's rules in the agent's memory. Of this file: §0, §1f,
+§1g, 2.74, 2.79, 2.80 and §3. 2.80 said that `outline.md` and `figures-for-paper.md` would be read whole at the
+start of this build. They were not: of `outline.md` about half was read (its head, 1.1 to 1.3 and the open
+questions), and of `figures-for-paper.md` its headings and the corrections of Build 6. The generated part of the
+figures table was made again by its script in this build, and the checker holds every number of the manuscript,
+the supplement and the reviewer questions to it; what was not read again is the older prose of the log and the
+middle of the outline.
+
+One more compaction came at 19:13 UTC, while the documents of the build were being closed. Read again after
+it, whole: the handoff; §0, §1f, §1g and §3 of this file; `before-submission.md`, `submission/paper-pr-plan.md`,
+`submission/zenodo-plan.md`, `submission/README.md` and `url-liveness/README.md`. In part: §2g of this file (its
+headings, 2.93 and 2.95 to 2.97), `submission/checklist.md` (its rows and the print of the pass) and `outline.md`
+(the table of lengths and the open points from 24 on). Not read again: `figures-for-paper.md`, and the rest of
+this file and of the outline.
+
+### 2.97 Tools (agent)
+
+Nothing was installed with `brew` or `pip`. Tectonic 0.17.0 fetched LaTeX packages that the LaTeX files need
+(natbib, multirow, listings, todonotes, xkeyval, pgf and others) from its own bundle into its cache, after
+the list was given in the chat; the compiles of the driver use the cache and fall back to the bundle only if
+a file is missing. pandoc 3.11, Node 26.10.0, Graphviz and the Python environment of the earlier builds are
+unchanged.
+
+### 2.98 The paper branch conflicts with `main` until PR #48 is merged (agent; found at the end of the build)
+
+Measured at 19:15 UTC with `git merge-tree --write-tree`, which changes no branch. The branch (`58b2f59`)
+merged into `origin/main` (`90cd6f6`) conflicts in one file, `app/corrections/page.tsx`. Merged into the
+branch of PR #48 (`ee43fe6`) it is clean (tree `85deddef`). The reason: since `58b2f59` the branch carries
+the twelfth entry of the page, which `main` gets only with PR #48; both sides changed the same lines since the
+branch left `main`, and the branch's change holds one entry more. Before that commit the two files were the
+same and the merge was clean, which is what `before-submission.md` recorded after PR #47 was merged. So the
+order is PR #48 first and the paper pull request after it, as it was PR #47 first in Build 5.
+
+A pull request opened before that shows as conflicting, and GitHub starts no checks on it: the workflow of a
+pull request runs on a trial merge, which cannot be made while there is a conflict. That point was read on
+2026-12-25 in the summary of a web search (replies of GitHub's staff in its community forum, quoted there), not
+on a page of GitHub's documentation. `submission/paper-pr-plan.md` has the measurements, and item 11 of the
+decisions page recommends the order.
+
 ## 3. Open items that are the owner's (carried)
 
 - PR #46 is merged (`origin/main` at `405caf5`). Tell his advisor (sole authorship stands). Inspect the Zenodo
   v1.0.0 dump (the Zenodo step waits for it). Send the Voteview email and the presubmission enquiry. Confirm the
   2027 APC and whether Rutgers covers any of it.
 - Settle the wording of the guideline rules and the examples, then label (`annotation/guidelines.md`).
-- Back up both export folders, `~/er-export/release-2026-12-25` (the release) and `~/er-export/release-2026-12-24`
-  (the files the link check, the two checks of rows and the draw of the sample were made on): they exist on
-  one machine.
+- Back up the release, `~/er-export/release-2026-12-25b` (the release since Build 6b; 2.84): it exists on one
+  machine. Until Build 6b this item named two folders, `~/er-export/release-2026-12-25` (the release until
+  then; the link check drew from it) and `~/er-export/release-2026-12-24` (the two checks of rows and the draw
+  of the annotation sample were made on it). Both hold former texts of the OpenAlex claims; what becomes of
+  them is item 8 of the decisions page of the review packet (2.95).
 - Vercel: check the dashboard on 2026-12-26 (a paused team does not resume by itself) and deploy `main` first.
 - From Build 3, still open: the eight references the check could not confirm (2.26, 2.42); `/terms` section 5
   and the Hugging Face card (1c, item 6). The rest was decided on 2026-12-24 (1d).
@@ -1601,3 +1859,30 @@ read whole at the start of Build 6b, which changes many.
     and what its last line says about version 1.0.0 at Zenodo;
   - the importer's fix, the embeddings, version 1.0.0 at Zenodo, the server's backups and the two older export
     folders (2.75, 2.76; `LATER.md` §6).
+- Answered on 2026-12-25 (1g) and carried out in Build 6b: the write of `openalex-title-2026-12` was his
+  (218,771 claims, 15:44 UTC) and was checked read-only afterwards (2.81); the entry is PR #48 (2.82); the
+  titles went in as stored, with an item of `LATER.md` on cleaning them (2.91); the record of the correction
+  keeps the length and the form of the former text; the 16 history reasons and the 3 book-match reasons stay;
+  the last line of the entry stays; the importer's fix is later. The sample folder is deleted (2.83).
+- From Build 6b: the review packet is in `~/Desktop/ER-paper-review/` and in `docs/paper/review/` (2.93). Its
+  one-page `decisions.pdf` lists twelve choices, each with a recommendation, to be answered in one chat message:
+  1. LaTeX replaces the Word round trip (2.93, 2.94);
+  2. how the journal's class reaches the zip: it is not in it, and the files were compiled with a stand-in
+     class only (2.94);
+  3. dates written in words and years standing alone are plain text in the LaTeX (2.94);
+  4. Figure 2, three of the six candidates (2.54, 2.88);
+  5. the eight references to open in a browser (2.26);
+  6. the link check not run again on the second export (2.87);
+  7. the words "not in a backup" of the corrections entry (2.95);
+  8. former abstract openings outside the database: the repository and the two older export folders (2.95);
+  9. the three importers marked `open` whose terms were read through a search summary (2.67);
+  10. the wording of the annotation guidelines, before the first label (2.89);
+  11. the paper pull request: the two conditions of his answer of 1f hold; it was not opened in Build 6b, and
+      PR #48 comes first (2.93, 2.98);
+  12. a DOI for the code (`outline.md` §6.3).
+- His to do, from the same page: merge PR #48 and deploy `main` before the Zenodo version is published; inspect
+  the dump of version 1.0.0; have the embeddings of the 218,771 claims computed again (a database write); send
+  the Voteview email and the presubmission enquiry; back up `~/er-export/release-2026-12-25b`.
+- From the packet on, the prose is his in `docs/paper/latex/manuscript.tex`; the agent edits `numbers.tex`,
+  `references.bib` and the figure files (his second message of Build 6b; 2.94). The consistency pass still
+  reads `manuscript.md`: before the tag it has to read the text he edited (`before-submission.md`).

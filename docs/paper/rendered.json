@@ -12,11 +12,11 @@
     },
     {
       "file": "scripts/paper/render-lib.ts",
-      "sha256": "d0f974bf6ffbf00401dba3a503c3c1ad23f57bea3c06cf845617b53b8a0ec12e"
+      "sha256": "839ff44e9e818bc3672ffd69304334fe64877658e0bbe310ee85a109e18527c7"
     },
     {
       "file": "scripts/paper/render-prep.ts",
-      "sha256": "c494b469b0998cc9b019469f20cc9f84f207fd6d246f43f5c29638975b64b18c"
+      "sha256": "f439254ce0fc6eca96800cd77233ffffc45628f59e9043c0650c6010db252f10"
     },
     {
       "file": "scripts/paper/render-filter.lua",
@@ -30,12 +30,12 @@
   "rendered": [
     {
       "file": "docs/paper/manuscript.docx",
-      "sha256": "db136ff1975546d62c5a43a7291104f1acc6a21fbed518ad8646fba0b802bc89",
-      "bytes": 1566960,
+      "sha256": "00f15a9f8ab0ecc3aebf82a17587c27840e430af5b165b61bebdb75dcf1e101d",
+      "bytes": 1567193,
       "from": [
         {
           "file": "docs/paper/manuscript.md",
-          "sha256": "7285743231f533ba5e4de4e49db0c9c67f3812659c326095f806fc15c696d05c"
+          "sha256": "e0983fdd935b9a580a16b32ad5a55e8d51780b29364c5b0f9841ff80fa372261"
         },
         {
           "file": "docs/paper/references.bib",
@@ -61,12 +61,12 @@
     },
     {
       "file": "docs/paper/manuscript.pdf",
-      "sha256": "07e0f615ac83df7430f8631020e98f3040ca783e1c77597f9ca45b7fa9c35285",
-      "bytes": 1861010,
+      "sha256": "599dfbaf4e16e77df983e1847ca827d209ccd775c6cd373d2a82cfa443255479",
+      "bytes": 1861779,
       "from": [
         {
           "file": "docs/paper/manuscript.md",
-          "sha256": "7285743231f533ba5e4de4e49db0c9c67f3812659c326095f806fc15c696d05c"
+          "sha256": "e0983fdd935b9a580a16b32ad5a55e8d51780b29364c5b0f9841ff80fa372261"
         },
         {
           "file": "docs/paper/references.bib",
@@ -92,12 +92,12 @@
     },
     {
       "file": "docs/paper/Supplement.pdf",
-      "sha256": "f8bae2920b8c1430ff4c4f16f4ec9ddf0aafd5a54f6710a58aa7f28eea55dfa7",
-      "bytes": 139736,
+      "sha256": "e7cc8dde3c2fa60c78195af2ac8dfb52effbaf035bf5373950dad34a79a2383d",
+      "bytes": 141022,
       "from": [
         {
           "file": "docs/paper/supplement.md",
-          "sha256": "ece235679df8206a495d9f182f6e6b3749a0a77c174eb2ce14dd7decf0628bf5"
+          "sha256": "c5f93b4cdc9014e21708eaf2b2804346c10dda68fbf64e215f72876543374f29"
         },
         {
           "file": "docs/paper/references.bib",

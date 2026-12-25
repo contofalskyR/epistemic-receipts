@@ -1,5 +1,5 @@
 -- query: docs/paper/sql/11_schema_values.sql
--- run:   2026-12-25T00:14:14Z · git bc5b206 · role app_ro (read-only session)
+-- run:   2026-12-25T17:36:35Z · git 58b2f59 · role app_ro (read-only session)
 
 == 11a. ClaimRelation.relationType (all rows) and how many touch deleted claims
        relationType       | relations | touching_deleted_claim | with_followupcontext | with_year 
@@ -63,25 +63,25 @@
          key         | claims  | pipelines 
 ---------------------+---------+-----------
  dataset             | 1536904 |       152
+ corrections         |  468510 |        17
  title               |  444957 |        36
  doi                 |  371086 |         3
  year                |  353262 |        54
- openalex_id         |  344462 |         2
  venue               |  344462 |         2
+ openalex_id         |  344462 |         2
  cited_by_count      |  344462 |         2
  citationsByYear     |  318775 |         1
  citationsFetchedAt  |  318775 |         1
  seriesTitle         |  312400 |         2
- scopeNote           |  308051 |         1
+ digitized           |  308051 |         1
  accessRestriction   |  308051 |         1
+ scopeNote           |  308051 |         1
  recordGroup         |  308051 |         1
  beginDate           |  308051 |         1
  naId                |  308051 |         1
  endDate             |  308051 |         1
- digitized           |  308051 |         1
  is_retracted        |  276975 |         1
  naraDateSweep       |  258435 |         1
- corrections         |  249943 |        16
  statMethods         |  212145 |         1
  statMethodsTaggedAt |  212145 |         1
  naraDateField       |  166647 |         1

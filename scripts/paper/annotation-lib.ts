@@ -20,6 +20,7 @@
 import * as crypto from "crypto";
 import * as fs from "fs";
 import { parse } from "csv-parse/sync";
+import { recordsOf } from "./xlsx-lib";
 
 export const AXES = ["RECORDED", "SETTLED", "CONTESTED", "OPEN", "UNRESOLVABLE", "REVERSED", "ABANDONED"] as const;
 export const CANNOT_JUDGE = "CANNOT_JUDGE";
@@ -255,6 +256,28 @@ export function readCsv(file: string, required: readonly string[]): Record<strin
 
 export const sha256 = (file: string) => crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 
+/**
+ * A table with a header row: a CSV file or, for a name that ends in .xlsx, the first sheet of the workbook whose
+ * first row names the required columns (the filled annotation.xlsx of the review packet; owner, 2026-12-25).
+ */
+export function readTable(file: string, required: readonly string[]): Record<string, string>[] {
+  if (!/\.xlsx$/i.test(file)) return readCsv(file, required);
+  const found = recordsOf(fs.readFileSync(file), required);
+  if (!found) throw new Error(`${file}: no sheet whose first row names the columns ${required.join(", ")}`);
+  return found.records;
+}
+
+/**
+ * The checksum that stands for an annotator's file. For a CSV file it is the file's own. A workbook's bytes change
+ * each time it is saved, so for a workbook it is the checksum of its rows as text: claim id, label, answer, note.
+ */
+export function labelsChecksum(file: string): string {
+  if (!/\.xlsx$/i.test(file)) return sha256(file);
+  const rows = readTable(file, ["claim_id", "annotator_label", "source_supports"]);
+  const text = toCsv(["claim_id", "annotator_label", "source_supports", "notes"], rows.map((r) => [r.claim_id ?? "", (r.annotator_label ?? "").trim(), (r.source_supports ?? "").trim(), (r.notes ?? "").trim()]));
+  return crypto.createHash("sha256").update(text).digest("hex");
+}
+
 // ── Key and annotator files ───────────────────────────────────────────────────
 
 /**
@@ -332,6 +355,29 @@ export function rebaseDifference(before: readonly KeyRow[], after: readonly KeyR
   };
 }
 
+/**
+ * --refresh-texts: a correction changed the text of claims in the database, and the release was exported again.
+ * The annotator's file as it is (`before`) against the file that the draw from the new export gives (`after`), row
+ * by row. Every column but claim_text has to be the same on every row, and a text may differ only on a claim of an
+ * importer named in `importers`. Returns what is wrong (at most 20 lines of it), and the items whose text changed
+ * with the lengths of the two texts. No text is returned.
+ */
+export function refreshDifference(header: readonly string[], before: readonly Record<string, string>[], after: readonly Record<string, string>[], pipelineOf: (claimId: string) => string | undefined, importers: readonly string[]) {
+  const problems: string[] = [];
+  const changed: { item: number; claimId: string; pipeline: string; charactersBefore: number; charactersAfter: number }[] = [];
+  if (before.length !== after.length) problems.push(`sample.csv holds ${before.length} items, the draw gives ${after.length}`);
+  for (let i = 0; i < Math.min(before.length, after.length); i++) {
+    const o = before[i], n = after[i];
+    const other = header.filter((c) => c !== "claim_text" && (o[c] ?? "") !== (n[c] ?? ""));
+    if (other.length) { problems.push(`row ${i + 1} (item ${o.item}): ${other.join(", ")} would change`); continue; }
+    if ((o.claim_text ?? "") === (n.claim_text ?? "")) continue;
+    const pipeline = pipelineOf(n.claim_id) ?? "";
+    if (!importers.includes(pipeline)) problems.push(`item ${n.item}: the text of a claim of ${pipeline || "an importer the key does not name"} would change`);
+    else changed.push({ item: Number(n.item), claimId: n.claim_id, pipeline, charactersBefore: (o.claim_text ?? "").length, charactersAfter: (n.claim_text ?? "").length });
+  }
+  return { problems: problems.slice(0, 20), problemCount: problems.length, changed };
+}
+
 /** "settled" → SETTLED, "cannot judge" → CANNOT_JUDGE, blank → "", anything else → null. */
 export function normaliseLabel(raw: string | undefined): string | null {
   const s = (raw ?? "").trim().toUpperCase().replace(/[\s-]+/g, "_");
@@ -350,14 +396,14 @@ export function normaliseSupport(raw: string | undefined): string | null {
 export type Annotation = { label: string; notes: string; supports: string };
 
 /**
- * One annotator's file: columns claim_id, annotator_label and source_supports (notes is optional; other columns are
- * ignored). It must hold every item of the key once and nothing else, with a valid label on every row and, on every
+ * One annotator's file, a CSV file or a workbook (readTable): columns claim_id, annotator_label and source_supports
+ * (notes is optional; other columns are ignored). It must hold every item of the key once and nothing else, with a valid label on every row and, on every
  * row that lists a source, an answer to "does the source support the claim" (yes / no / cannot open). A row without
  * a source keeps that cell empty. Any problem stops the run; `allowIncomplete` lets blank labels and blank answers
  * through (a row without a label is left out of every count, a blank answer out of the source counts).
  */
 export function readAnnotations(file: string, key: readonly KeyRow[], allowIncomplete = false): Map<string, Annotation> {
-  const rows = readCsv(file, ["claim_id", "annotator_label", "source_supports"]);
+  const rows = readTable(file, ["claim_id", "annotator_label", "source_supports"]);
   const byId = new Map(key.map((k) => [k.claimId, k]));
   const out = new Map<string, Annotation>();
   const seen = new Set<string>();

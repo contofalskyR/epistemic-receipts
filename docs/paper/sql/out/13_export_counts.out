@@ -1,5 +1,5 @@
 -- query: docs/paper/sql/13_export_counts.sql
--- run:   2026-12-25T00:17:27Z · git bc5b206 · role app_ro (read-only session)
+-- run:   2026-12-25T17:39:34Z · git 58b2f59 · role app_ro (read-only session)
 
 == 13a. export row counts
          t          | export_rows | table_rows 

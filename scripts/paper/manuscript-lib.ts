@@ -103,8 +103,23 @@ export function visible(text: string): string {
 export function wordCount(text: string): number {
   return (visible(text).replace(/\[@[^\]]*\]/g, " ").match(/[A-Za-z0-9][A-Za-z0-9'’.,:/_-]*/g) ?? []).length;
 }
-function stripNotNumbers(text: string): string {
+export function stripNotNumbers(text: string): string {
   return NOT_NUMBERS.reduce((t, re) => t.replace(re, " "), text);
+}
+/**
+ * The same text with everything that the number check does not read blanked out, character for character
+ * (comments, markers, code spans, addresses, citation keys, names such as T1 and "Table 2"), so that the place of
+ * each number stays what it is in the text. Used by scripts/paper/latex-lib.ts to turn the numbers into macros;
+ * a test holds it to stripNotNumbers.
+ */
+export function maskNotNumbers(text: string): string {
+  const blank = (m: string) => " ".repeat(m.length);
+  const seen = text.replace(ANY_COMMENT, blank).replace(/\[(?:ROBERT WRITES|PENDING|UNVERIFIED|Build)[^\]]*\]/g, blank);
+  return NOT_NUMBERS.reduce((t, re) => t.replace(re, blank), seen);
+}
+/** The row ids that a "fig:" comment names, and the place of each such comment in a text. */
+export function figComments(text: string): { index: number; length: number; ids: string[] }[] {
+  return [...text.matchAll(new RegExp(FIG.source, "g"))].map((m) => ({ index: m.index!, length: m[0].length, ids: m[1].split(",").map((s) => s.trim()).filter(Boolean) }));
 }
 
 type Block = { kind: "heading" | "comment" | "table" | "list" | "text" | "code"; line: number; text: string };

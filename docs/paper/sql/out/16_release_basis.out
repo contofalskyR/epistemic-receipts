@@ -1,5 +1,5 @@
 -- query: docs/paper/sql/16_release_basis.sql
--- run:   2026-12-25T00:21:15Z · git bc5b206 · role app_ro (read-only session)
+-- run:   2026-12-25T17:42:43Z · git 58b2f59 · role app_ro (read-only session)
 
 == 16a. accounting: corpus, exclusions, release
         figure         |  value  

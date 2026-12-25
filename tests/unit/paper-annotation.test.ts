@@ -13,7 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   ADJUDICATION_COLUMNS, BULK_ENRICHED, BULK_NOT_ENRICHED, AXES, CANNOT_JUDGE, KEY_COLUMNS, RARE_AXES, SINGLE_DESIGN, adjudicationRows, allocate, allocateParts, analyse, analyseSingle, bootstrap, cohenKappa, csvCell, disagreements, guardFormula,
   keyRecord, normaliseLabel, normaliseSupport, plannedHalfWidth, readAdjudication, readAnnotations, readCsv, readKey, render, renderSingle, rng, score, toCsv, type Annotation, type KeyRow, type PartCell,
-  drawRank, nestedOrder, planMargins, planTable, prefixDeviation, prefixState, rebaseDifference, sha256,
+  drawRank, nestedOrder, planMargins, planTable, prefixDeviation, prefixState, rebaseDifference, refreshDifference, sha256,
 } from "../../scripts/paper/annotation-lib";
 import { drawSample } from "../../scripts/paper/annotation-draw";
 
@@ -211,6 +211,24 @@ describe("key and annotator files", () => {
     expect(rebaseDifference(key4, key4.map((k, i) => (i === 0 ? { ...k, modelLabel: "REVERSED" } : k))).problems[0]).toMatch(/^1 item\(s\) differ/);
     expect(rebaseDifference(key4, key4.map((k, i) => (i === 1 ? { ...k, sourcesTotal: 5 } : k))).problems[0]).toMatch(/^1 item\(s\) differ/);
     expect(rebaseDifference(key4, key4.map((k) => ({ ...k, stratumSample: 3 }))).problems[0]).toMatch(/^4 item\(s\) differ/);
+  });
+  it("lets a new export change the text of an item only on the importers whose texts were corrected, and nothing else", () => {
+    const header = ["item", "claim_id", "claim_date", "claim_text", "source_1", "sources_total", "annotator_label", "source_supports", "notes"];
+    const row = (item: number, id: string, text: string, source = "https://example.org/a") => ({ item: String(item), claim_id: id, claim_date: "2001-05-16", claim_text: text, source_1: source, sources_total: "1", annotator_label: "", source_supports: "", notes: "" });
+    const before = [row(1, "syn-1", "The opening of an abstract, cut short"), row(2, "syn-2", "A sentence the importer built."), row(3, "syn-3", "A title that was a title before")];
+    const importerOf = (id: string) => ({ "syn-1": "papers_v1", "syn-2": "votes_v1", "syn-3": "papers_v1" } as Record<string, string>)[id];
+    const titled = before.map((r, i) => (i === 0 ? { ...r, claim_text: "The title" } : r));
+    expect(refreshDifference(header, before, titled, importerOf, ["papers_v1"])).toEqual({ problems: [], problemCount: 0, changed: [{ item: 1, claimId: "syn-1", pipeline: "papers_v1", charactersBefore: 37, charactersAfter: 9 }] });
+    expect(refreshDifference(header, before, before, importerOf, ["papers_v1"])).toEqual({ problems: [], problemCount: 0, changed: [] });
+    // A text of another importer, another source, another order, a missing item: each is refused, and no text is in the message.
+    expect(refreshDifference(header, before, before.map((r, i) => (i === 1 ? { ...r, claim_text: "Another sentence." } : r)), importerOf, ["papers_v1"]).problems).toEqual(["item 2: the text of a claim of votes_v1 would change"]);
+    expect(refreshDifference(header, before, titled.map((r, i) => (i === 0 ? { ...r, source_1: "https://example.org/b" } : r)), importerOf, ["papers_v1"]).problems).toEqual(["row 1 (item 1): source_1 would change"]);
+    expect(refreshDifference(header, before, [titled[1], titled[0], titled[2]], importerOf, ["papers_v1"]).problems).toEqual(["row 1 (item 1): item, claim_id would change", "row 2 (item 2): item, claim_id would change"]);
+    expect(refreshDifference(header, before, titled.slice(0, 2), importerOf, ["papers_v1"]).problems).toEqual(["sample.csv holds 3 items, the draw gives 2"]);
+    expect(refreshDifference(header, before, titled, () => undefined, ["papers_v1"]).problems).toEqual(["item 1: the text of a claim of an importer the key does not name would change"]);
+    const many = Array.from({ length: 30 }, (_x, i) => row(i + 1, `syn-${i + 1}`, "before"));
+    const all = refreshDifference(header, many, many.map((r) => ({ ...r, claim_text: "after" })), () => "votes_v1", ["papers_v1"]);
+    expect([all.problems.length, all.problemCount, all.changed.length]).toEqual([20, 30, 0]);
   });
   it("accepts a complete file in any row order and letter case", () => {
     const got = readAnnotations(annotatorFile("ok.csv", [["syn-3", "recorded"], ["syn-1", "Settled"], ["syn-4", "cannot judge"], ["syn-2", "REVERSED"]]), key4);

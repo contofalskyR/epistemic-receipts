@@ -8,6 +8,9 @@
  *   npx tsx scripts/paper/url-liveness.ts --export ~/er-export/<date>                    # 1,000 Edge-linked URLs
  *   npx tsx scripts/paper/url-liveness.ts --export ~/er-export/<date> --markers --n 300  # transition marker sources
  *   npx tsx scripts/paper/url-liveness.ts --export ~/er-export/<date> --plan             # print the sample, request nothing
+ *   npx tsx scripts/paper/url-liveness.ts --export ~/er-export/<date> --same-sample [--markers]   # request nothing: is the
+ *     sample that the rule draws from this export the one whose answers are stored? (the release was exported again
+ *     after the run; the record is docs/paper/url-liveness/sample-on-release.json, which release-figures.ts reads)
  *   npx tsx scripts/paper/url-liveness.ts --release --summary [--markers]                # rebuild a summary from its CSV
  *     For the release, the rebuild leaves out the URLs of an importer that the release has left out since the run
  *     (docs/paper/release-exclusions.csv). The results file keeps every row that was checked; the summary says how
@@ -62,6 +65,7 @@
  */
 import { config as loadEnv } from "dotenv";
 import { execSync } from "child_process";
+import { createHash } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 import { Pool } from "pg";
@@ -457,16 +461,48 @@ async function main() {
   }
   let basis = "the corpus in the database (deleted = false)";
   let rows: Row[];
+  let drawnFrom: { export: string; snapshot: string } | null = null;
   if (EXPORT !== undefined) {
     const dir = path.resolve(EXPORT.replace(/^~(?=\/)/, process.env.HOME ?? "~"));
     const manifest = JSON.parse(fs.readFileSync(path.join(dir, "MANIFEST.json"), "utf8")) as { snapshot: { at: string }; sample: number | null };
     if (manifest.sample) throw new Error(`${dir} is a sample export; the liveness sample needs the full release`);
     basis = `the released dataset (export of snapshot ${manifest.snapshot.at}; released claims only)`;
+    drawnFrom = { export: path.basename(dir), snapshot: manifest.snapshot.at };
     rows = await sampleFromExport(dir);
   } else {
     rows = await sample();
   }
   console.error(`sampled ${rows.length} URLs across ${new Set(rows.map((r) => r.pipeline)).size} pipelines (seed ${SEED}) from ${basis}`);
+  // --same-sample: the release was exported again after the run. The rule draws from the files of the export
+  // given; the rows it draws are compared with the rows whose answers are stored (importer, source row, address,
+  // the importer's number of such sources and of released claims). Nothing is requested. The record says for which
+  // export the comparison was made; scripts/paper/release-figures.ts reads it.
+  if (argv.includes("--same-sample")) {
+    if (!drawnFrom) throw new Error("--same-sample needs --export <dir>");
+    const keyOf = (r: Row) => [r.pipeline, r.source_id, r.url, Number(r.pipeline_urls), Number(r.pipeline_claims)].join("\t");
+    const stored = parseCsv(fs.readFileSync(RESULTS, "utf8"));
+    const storedKeys = new Set(stored.map(keyOf)), drawnKeys = new Set(rows.map(keyOf));
+    const notStored = [...drawnKeys].filter((k) => !storedKeys.has(k)).length, notDrawn = [...storedKeys].filter((k) => !drawnKeys.has(k)).length;
+    const same = stored.length === rows.length && storedKeys.size === stored.length && notStored === 0 && notDrawn === 0;
+    if (!same) throw new Error(`${RESULTS} holds ${stored.length} source rows; the rule draws ${rows.length} from ${drawnFrom.export}: ${notStored} of them are not in the results, or are there with another address or another count, and ${notDrawn} rows of the results are not drawn. The stored answers are not answers for the sample of this export. Nothing was written.`);
+    const RECORD = `${OUT_DIR}/sample-on-release.json`;
+    const storedSnapshot = (fs.existsSync(SUMMARY) ? fs.readFileSync(SUMMARY, "utf8") : "").match(/export of snapshot ([0-9TZ:.-]+);/)?.[1] ?? null;
+    type Record_ = { what: string; export: string; snapshot: string; samples: Record<string, unknown> };
+    const before = fs.existsSync(RECORD) ? JSON.parse(fs.readFileSync(RECORD, "utf8")) as Record_ : null;
+    const record: Record_ = {
+      what: "The samples of the link check, drawn again by the same rule and seed from the files of an export made after the run, with no request: the rule draws the source rows whose answers are stored, with the same importers, addresses and counts. Written by scripts/paper/url-liveness.ts --same-sample.",
+      export: drawnFrom.export, snapshot: drawnFrom.snapshot,
+      samples: before && before.export === drawnFrom.export && before.snapshot === drawnFrom.snapshot ? before.samples : {},
+    };
+    record.samples[MARKERS ? "B" : "A"] = {
+      results: path.basename(RESULTS), resultsSha256: createHash("sha256").update(fs.readFileSync(RESULTS)).digest("hex"),
+      storedRows: stored.length, drawnRows: rows.length, same, n: N, seed: SEED,
+      answersAreOfTheSampleDrawnFromSnapshot: storedSnapshot, comparedAt: new Date().toISOString(),
+    };
+    fs.writeFileSync(RECORD, JSON.stringify(record, null, 2) + "\n");
+    console.log(`same sample: the rule draws from ${drawnFrom.export} (snapshot ${drawnFrom.snapshot}) the ${rows.length} source rows of ${RESULTS}, whose answers are of the sample drawn from the export of snapshot ${storedSnapshot ?? "(not stated)"}. Nothing was requested. Wrote ${RECORD}`);
+    return;
+  }
   if (PLAN) {
     const hosts = new Map<string, number>();
     for (const r of rows) hosts.set(host(r.url), (hosts.get(host(r.url)) ?? 0) + 1);

@@ -1,4 +1,4 @@
-# Figure 4: claims by period of claims.claimEmergedAt (UTC year) and domain, and the claims of the trajectory layer by kind; not on the figure: 176260 claims without a date and 6603 with a placeholder date; release release-2026-12-25, snapshot 2026-12-25T00:00:17.824Z, export code bc5b206
+# Figure 4: claims by period of claims.claimEmergedAt (UTC year) and domain, and the claims of the trajectory layer by kind; not on the figure: 176260 claims without a date and 6603 with a placeholder date; release release-2026-12-25b, snapshot 2026-12-25T17:24:31.471Z, export code 58b2f59
 period,legislation_regulation,scholarly_literature,history_archives,medicine_health,legislative_votes,international_governance,natural_sciences_technology,courts,economics_finance,curated_editorial,claims,t1_upstream_record,t1_enrichment_script,t1_curated_trajectory,t1,t2_only,t2
 before 1800,36,2,4123,0,1039,0,169,0,0,1419,6788,0,1,1386,1387,0,1387
 1800s,47,1,1300,0,1358,0,27,1,0,35,2769,0,0,33,33,0,33

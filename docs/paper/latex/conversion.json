@@ -1,0 +1,6113 @@
+{
+ "note": "What scripts/paper/review-packet.ts (latex) did when it wrote manuscript.tex from manuscript.md. The prose of manuscript.tex is the author's afterwards; this file is not written again while manuscript.tex is kept.",
+ "manuscriptMd": {
+  "sha256": "e0983fdd935b9a580a16b32ad5a55e8d51780b29364c5b0f9841ff80fa372261"
+ },
+ "figuresTable": {
+  "sha256": "444b04df9604860c593cc91f8bcf9e942e8da0dfcfb426d66dc607b3bd76dae5",
+  "snapshot": "2026-12-25T17:24:31.471Z"
+ },
+ "numbers": {
+  "macros": 602,
+  "keys": 451,
+  "defined": 3754
+ },
+ "summary": [
+  "602 numbers are macros (451 keys): 535 from a row's value, 8 from a row's label, 44 from a table without ids, 13 version numbers, 2 dates in figures, 0 from a row's other cells, 0 from the digits of a row's id",
+  "the same number stood in more than one of the rows cited for 71 of them: 4 chosen by hand (ties.json), 19 by the order of the citation, the others by the rule",
+  "left as text: 29 dates (0 of them in figures, which no cited row names), 3 years standing alone (1900, 1990, 1800), 0 version numbers that no cited row names ()"
+ ],
+ "spelledOtherwiseInTheTable": [],
+ "fromOtherCells": [],
+ "fromTheDigitsOfAnId": [],
+ "chosenByHand": [
+  {
+   "line": 353,
+   "number": "7",
+   "key": "URL-B-BLK:3",
+   "before": "quest to federalregister.gov or ecfr.gov (5 and "
+  },
+  {
+   "line": 353,
+   "number": "5",
+   "key": "URL-B-BLK:23",
+   "before": "a page titled \"Request Access\"), among them all "
+  },
+  {
+   "line": 353,
+   "number": "3",
+   "key": "URL-B-BLK:25",
+   "before": "led for the importer of Drugs@FDA approvals, at "
+  },
+  {
+   "line": 410,
+   "number": "18",
+   "key": "URL-A-BLK:1",
+   "before": "nt, not whether the document is at the address: "
+  }
+ ],
+ "decidedByTheOrderOfCitation": [
+  {
+   "line": 235,
+   "number": "1,690,270",
+   "key": "FIL/claims.csv.gz:1",
+   "before": "|---|---|---:|---:|---:| | `claims` | a claim | ",
+   "otherRow": "FIL/claims.parquet:1"
+  },
+  {
+   "line": 235,
+   "number": "1,755,961",
+   "key": "FIL/status_history.csv.gz:1",
+   "before": "atus_history` | a status of a claim on a date | ",
+   "otherRow": "FIL/status_history.parquet:1"
+  },
+  {
+   "line": 235,
+   "number": "1,625,388",
+   "key": "FIL/sources.csv.gz:1",
+   "before": "44.1 | 46.3 | | `sources` | a source document | ",
+   "otherRow": "FIL/sources.parquet:1"
+  },
+  {
+   "line": 235,
+   "number": "1,652,537",
+   "key": "FIL/edges.csv.gz:1",
+   "before": "| | `edges` | a link from a claim to a source | ",
+   "otherRow": "FIL/edges.parquet:1"
+  },
+  {
+   "line": 235,
+   "number": "1,085,347",
+   "key": "FIL/claim_relations.csv.gz:1",
+   "before": "rom an upstream record or an identifier match | ",
+   "otherRow": "FIL/claim_relations.parquet:1"
+  },
+  {
+   "line": 235,
+   "number": "3,575,794",
+   "key": "FIL/claim_relations_context.csv.gz:1",
+   "before": "chine-derived context link between two claims | ",
+   "otherRow": "FIL/claim_relations_context.parquet:1"
+  },
+  {
+   "line": 235,
+   "number": "173",
+   "key": "FIL/pipelines.csv.gz:1",
+   "before": "icence status and the form of its claim texts | ",
+   "otherRow": "FIL/pipelines.parquet:1"
+  },
+  {
+   "line": 299,
+   "number": "4",
+   "key": "REC-AXIS-OPEN:1",
+   "before": ", and ABANDONED, OPEN and UNRESOLVABLE have 34, ",
+   "otherRow": "REC-AXIS-UNRESOLVABLE:1"
+  },
+  {
+   "line": 299,
+   "number": "4",
+   "key": "REC-AXIS-UNRESOLVABLE:1",
+   "before": "ABANDONED, OPEN and UNRESOLVABLE have 34, 4 and ",
+   "otherRow": "REC-AXIS-OPEN:1"
+  },
+  {
+   "line": 334,
+   "number": "17",
+   "key": "REC-AXIS-none:1",
+   "before": "",
+   "otherRow": "REC-6:3"
+  },
+  {
+   "line": 347,
+   "number": "1,000",
+   "key": "URL-A0:1",
+   "before": "an address were requested on 25 December 2026: ",
+   "otherRow": "URL-A-RUN:1"
+  },
+  {
+   "line": 347,
+   "number": "300",
+   "key": "URL-B0:1",
+   "before": ": 1,000 sources linked to claims (sample A) and ",
+   "otherRow": "URL-B-RUN:1"
+  },
+  {
+   "line": 353,
+   "number": "5",
+   "key": "URL-A-BLK:3",
+   "before": "ery request to federalregister.gov or ecfr.gov (",
+   "otherRow": "URL-B-BLK:23"
+  },
+  {
+   "line": 353,
+   "number": "2",
+   "key": "URL-A-BLK:12",
+   "before": "\"; and every answer of pubmed.ncbi.nlm.nih.gov (",
+   "otherRow": "URL-B-BLK:30"
+  },
+  {
+   "line": 353,
+   "number": "203",
+   "key": "URL-A-BLK:16",
+   "before": "ncbi.nlm.nih.gov (2 and 14), served with status ",
+   "otherRow": "URL-B-BLK:9"
+  },
+  {
+   "line": 381,
+   "number": "31",
+   "key": "CHK-9:2",
+   "before": "For ",
+   "otherRow": "CHK-18:1"
+  },
+  {
+   "line": 381,
+   "number": "31",
+   "key": "CHK-18:1",
+   "before": "nt may stand in a text that was not read. These ",
+   "otherRow": "CHK-9:2"
+  },
+  {
+   "line": 395,
+   "number": "202",
+   "key": "ACC-11:3",
+   "before": "clear tests was withdrawn from the release: its ",
+   "otherRow": "LST-18:1"
+  },
+  {
+   "line": 400,
+   "number": "218,771",
+   "key": "COR-2:3",
+   "before": "(22.511 %) carry a correction of another kind: ",
+   "otherRow": "MTH-29:20"
+  }
+ ],
+ "inMoreThanOneCitedRow": [
+  {
+   "line": 80,
+   "number": "11",
+   "key": "COV-D/history_archives:1",
+   "before": "ords [@src_jacar]; Europeana [@src_europeana] | ",
+   "otherRow": "COV-D/courts:4"
+  },
+  {
+   "line": 80,
+   "number": "6",
+   "key": "COV-D/international_governance:1",
+   "before": "em [@src_vdem]; OFAC SDN list [@src_ofac_sdn] | ",
+   "otherRow": "COV-D/economics_finance:1"
+  },
+  {
+   "line": 80,
+   "number": "6",
+   "key": "COV-D/economics_finance:1",
+   "before": "` | a campaign-finance total, a filing | none | ",
+   "otherRow": "COV-D/international_governance:1"
+  },
+  {
+   "line": 80,
+   "number": "11",
+   "key": "COV-D/curated_editorial:1",
+   "before": "udies; a claim extracted from one book | none | ",
+   "otherRow": "COV-D/courts:4"
+  },
+  {
+   "line": 175,
+   "number": "367",
+   "key": "TRJ-15:21",
+   "before": "them have a later row that names a source, and ",
+   "otherRow": "TRJ-13:1"
+  },
+  {
+   "line": 235,
+   "number": "0.0",
+   "key": "FIL/pipelines.parquet:2",
+   "before": "status and the form of its claim texts | 173 | ",
+   "otherRow": "FIL/pipelines.csv.gz:2"
+  },
+  {
+   "line": 235,
+   "number": "0.0",
+   "key": "FIL/pipelines.csv.gz:2",
+   "before": "s and the form of its claim texts | 173 | 0.0 | ",
+   "otherRow": "FIL/pipelines.parquet:2"
+  },
+  {
+   "line": 245,
+   "number": "16",
+   "key": "FIL/16-files-MANIFEST.json:1",
+   "before": "nt --> **Table 3.** Files of version 2.0.0. The ",
+   "otherRow": "FIL/header:H2"
+  },
+  {
+   "line": 299,
+   "number": "428,688",
+   "key": "COV-D/legislation_regulation:2",
+   "before": "Legislation is the largest domain, with ",
+   "otherRow": "COV-6:1"
+  },
+  {
+   "line": 299,
+   "number": "25.4",
+   "key": "COV-D/legislation_regulation:3",
+   "before": "ion is the largest domain, with 428,688 claims (",
+   "otherRow": "COV-6:2"
+  },
+  {
+   "line": 299,
+   "number": "34,434",
+   "key": "COV-D/all:5",
+   "before": "ry layer is concentrated in two domains: of the ",
+   "otherRow": "TRJ-1:1"
+  },
+  {
+   "line": 299,
+   "number": "15,723",
+   "key": "COV-D/all:4",
+   "before": "rature and 5,077 in the curated set, and of the ",
+   "otherRow": "TRJ-2:1"
+  },
+  {
+   "line": 304,
+   "number": "218,771",
+   "key": "ACC-14:4",
+   "before": "rom the release in the text and metadata of the ",
+   "otherRow": "ACC-15:1"
+  },
+  {
+   "line": 304,
+   "number": "202",
+   "key": "ACC-14:1",
+   "before": "xport that differs from the release also in the ",
+   "otherRow": "ACC-11:3"
+  },
+  {
+   "line": 309,
+   "number": "289",
+   "key": "CHK-1:1",
+   "before": "thout web access, against the page each names | ",
+   "otherRow": "CHK-5:3"
+  },
+  {
+   "line": 309,
+   "number": "4",
+   "key": "LST-16:7",
+   "before": "rticular agrees for 13, agrees when rounded for ",
+   "otherRow": "LST-18:6"
+  },
+  {
+   "line": 309,
+   "number": "10",
+   "key": "LST-16:8",
+   "before": "13, agrees when rounded for 4, is not given for ",
+   "otherRow": "LST-18:8"
+  },
+  {
+   "line": 309,
+   "number": "3",
+   "key": "LST-16:9",
+   "before": "rounded for 4, is not given for 10, differs for ",
+   "otherRow": "COR-4:X2"
+  },
+  {
+   "line": 309,
+   "number": "88",
+   "key": "LST-17:1",
+   "before": "llations among them, against Wikipedia's list | ",
+   "otherRow": "LST-16:11"
+  },
+  {
+   "line": 309,
+   "number": "78",
+   "key": "LST-17:3",
+   "before": "ng them, against Wikipedia's list | 88 claims | ",
+   "otherRow": "CHK-3:2"
+  },
+  {
+   "line": 309,
+   "number": "10",
+   "key": "LST-17:4",
+   "before": "st Wikipedia's list | 88 claims | 78 agree; for ",
+   "otherRow": "LST-16:8"
+  },
+  {
+   "line": 309,
+   "number": "202",
+   "key": "LST-18:1",
+   "before": "s (withdrawn from the release on this result) | ",
+   "otherRow": "URL-B1:1"
+  },
+  {
+   "line": 309,
+   "number": "113",
+   "key": "LST-18:2",
+   "before": "from the release on this result) | 202 claims | ",
+   "otherRow": "LST-8:1"
+  },
+  {
+   "line": 309,
+   "number": "4",
+   "key": "LST-18:6",
+   "before": "to compare with; of the 89 compared, 67 agree, ",
+   "otherRow": "LST-16:13"
+  },
+  {
+   "line": 309,
+   "number": "8",
+   "key": "LST-18:7",
+   "before": "he 89 compared, 67 agree, 4 agree when rounded, ",
+   "otherRow": "LST-16:17"
+  },
+  {
+   "line": 309,
+   "number": "10",
+   "key": "LST-18:8",
+   "before": "d, 8 state a particular the page does not give, ",
+   "otherRow": "LST-16:8"
+  },
+  {
+   "line": 309,
+   "number": "113",
+   "key": "LST-8:1",
+   "before": "ts without a page, against Wikipedia's tables | ",
+   "otherRow": "LST-18:3"
+  },
+  {
+   "line": 309,
+   "number": "32",
+   "key": "LST-8:2",
+   "before": "page, against Wikipedia's tables | 113 claims | ",
+   "otherRow": "LST-18:11"
+  },
+  {
+   "line": 309,
+   "number": "7",
+   "key": "LST-8:3",
+   "before": "nst Wikipedia's tables | 113 claims | 32 agree, ",
+   "otherRow": "LST-18:13"
+  },
+  {
+   "line": 309,
+   "number": "4",
+   "key": "LST-8:4",
+   "before": "| 113 claims | 32 agree, 7 agree when rounded, ",
+   "otherRow": "LST-18:14"
+  },
+  {
+   "line": 309,
+   "number": "46",
+   "key": "LST-8:5",
+   "before": "| 32 agree, 7 agree when rounded, 4 not found, ",
+   "otherRow": "LST-18:10"
+  },
+  {
+   "line": 309,
+   "number": "24",
+   "key": "LST-8:6",
+   "before": ", 7 agree when rounded, 4 not found, 46 differ, ",
+   "otherRow": "LST-18:12"
+  },
+  {
+   "line": 359,
+   "number": "14",
+   "key": "URL-B-CMP:15",
+   "before": "T, 27 of them the answers of 503 above, and the ",
+   "otherRow": "URL-B-BLK:6"
+  },
+  {
+   "line": 362,
+   "number": "119",
+   "key": "FIG-2A:3",
+   "before": "for the sources of all 368 history rows of the ",
+   "otherRow": "FIG-2:11"
+  },
+  {
+   "line": 378,
+   "number": "189",
+   "key": "CHK-1:L1",
+   "before": "The ",
+   "otherRow": "MTH-25:10"
+  },
+  {
+   "line": 378,
+   "number": "167",
+   "key": "CHK-1:2",
+   "before": "ss left 289 history rows that name a source, on ",
+   "otherRow": "MTH-25:27"
+  },
+  {
+   "line": 389,
+   "number": "404",
+   "key": "LST-2:3",
+   "before": "to compare with: the address they name answers ",
+   "otherRow": "LST-3:L1"
+  },
+  {
+   "line": 389,
+   "number": "1",
+   "key": "LST-2:9",
+   "before": "a disambiguation page for 7 and is missing for ",
+   "otherRow": "LST-3:3"
+  },
+  {
+   "line": 389,
+   "number": "8",
+   "key": "LST-4:3",
+   "before": "cular agrees for 80 and agrees once rounded for ",
+   "otherRow": "LST-5:4"
+  },
+  {
+   "line": 389,
+   "number": "13",
+   "key": "LST-4:5",
+   "before": "a particular is not given on the page, and for ",
+   "otherRow": "LST-5:7"
+  },
+  {
+   "line": 392,
+   "number": "4",
+   "key": "LST-8:4",
+   "before": "ble on every particular and 7 once rounded; for ",
+   "otherRow": "LST-14:3"
+  },
+  {
+   "line": 392,
+   "number": "113",
+   "key": "LST-8:1",
+   "before": "70 of the ",
+   "otherRow": "LST-11:2"
+  },
+  {
+   "line": 400,
+   "number": "383,104",
+   "key": "COR-11:4",
+   "before": "rection of any kind on the day of the snapshot, ",
+   "otherRow": "COR-10:1"
+  },
+  {
+   "line": 410,
+   "number": "119",
+   "key": "FIG-2A:3",
+   "before": "he 193 rows whose page could be read, among the ",
+   "otherRow": "FIG-2:11"
+  },
+  {
+   "line": 553,
+   "number": "34,434",
+   "key": "FIG-1:6",
+   "before": "ry row of `claims`. The trajectory layer is the ",
+   "otherRow": "TRJ-1:1"
+  },
+  {
+   "line": 553,
+   "number": "15,723",
+   "key": "FIG-1:8",
+   "before": "t one counted change (`trajectoryT2`), of which ",
+   "otherRow": "TRJ-2:1"
+  },
+  {
+   "line": 562,
+   "number": "34,434",
+   "key": "FIG-4:10",
+   "before": "ther panel, so that panel b holds 34,432 of the ",
+   "otherRow": "TRJ-1:1"
+  },
+  {
+   "line": 562,
+   "number": "15,723",
+   "key": "FIG-4:13",
+   "before": "4,432 of the 34,434 T2 claims and 15,721 of the ",
+   "otherRow": "TRJ-2:1"
+  }
+ ],
+ "leftAsText": [
+  {
+   "what": "date",
+   "text": "December 2026",
+   "line": 64
+  },
+  {
+   "what": "date",
+   "text": "4 May",
+   "line": 75
+  },
+  {
+   "what": "date",
+   "text": "19 November 2026",
+   "line": 75
+  },
+  {
+   "what": "date",
+   "text": "25 December 2026",
+   "line": 98
+  },
+  {
+   "what": "date",
+   "text": "20 May 2026",
+   "line": 101
+  },
+  {
+   "what": "date",
+   "text": "16 June",
+   "line": 161
+  },
+  {
+   "what": "date",
+   "text": "2 July 2026",
+   "line": 161
+  },
+  {
+   "what": "date",
+   "text": "17 June 2026",
+   "line": 164
+  },
+  {
+   "what": "date",
+   "text": "2 and 24 July 2026",
+   "line": 169
+  },
+  {
+   "what": "date",
+   "text": "2 and 3 July",
+   "line": 172
+  },
+  {
+   "what": "date",
+   "text": "5 July",
+   "line": 172
+  },
+  {
+   "what": "date",
+   "text": "12 July",
+   "line": 172
+  },
+  {
+   "what": "date",
+   "text": "October 2026",
+   "line": 183
+  },
+  {
+   "what": "date",
+   "text": "10 July 2026",
+   "line": 193
+  },
+  {
+   "what": "date",
+   "text": "5 May 2026",
+   "line": 199
+  },
+  {
+   "what": "date",
+   "text": "12 May 2026",
+   "line": 199
+  },
+  {
+   "what": "date",
+   "text": "24 October 2026",
+   "line": 204
+  },
+  {
+   "what": "date",
+   "text": "25 December 2026",
+   "line": 212
+  },
+  {
+   "what": "date",
+   "text": "30 September 2026",
+   "line": 227
+  },
+  {
+   "what": "date",
+   "text": "25 December 2026",
+   "line": 227
+  },
+  {
+   "what": "date",
+   "text": "9 September 1998",
+   "line": 291
+  },
+  {
+   "what": "year",
+   "text": "1900",
+   "line": 299
+  },
+  {
+   "what": "year",
+   "text": "1990",
+   "line": 299
+  },
+  {
+   "what": "date",
+   "text": "25 December 2026",
+   "line": 304
+  },
+  {
+   "what": "date",
+   "text": "24 December 2026",
+   "line": 339
+  },
+  {
+   "what": "date",
+   "text": "25 December 2026",
+   "line": 347
+  },
+  {
+   "what": "date",
+   "text": "24 December 2026",
+   "line": 367
+  },
+  {
+   "what": "date",
+   "text": "25 December",
+   "line": 367
+  },
+  {
+   "what": "date",
+   "text": "24 December 2026",
+   "line": 389
+  },
+  {
+   "what": "date",
+   "text": "25 December 2026",
+   "line": 400
+  },
+  {
+   "what": "date",
+   "text": "25 December 2026",
+   "line": 556
+  },
+  {
+   "what": "year",
+   "text": "1800",
+   "line": 562
+  }
+ ],
+ "todoNotes": 24,
+ "tables": 5,
+ "figures": [
+  "figures/fig1-structure.png",
+  "figures/fig2-examples.png",
+  "figures/fig3-axis.png",
+  "figures/fig4-coverage.png"
+ ],
+ "statusComments": 100,
+ "uses": [
+  [
+   1,
+   "1.7",
+   "ACC-9:1",
+   "value",
+   1,
+   "# A cross-domain corpus of ",
+   null
+  ],
+  [
+   35,
+   "1,690,270",
+   "ACC-8:1",
+   "value",
+   1,
+   "arate record. Epistemic Receipts is a corpus of ",
+   null
+  ],
+  [
+   35,
+   "173",
+   "REC-1:1",
+   "value",
+   1,
+   "c Receipts is a corpus of 1,690,270 claims from ",
+   null
+  ],
+  [
+   35,
+   "97.25",
+   "SRC-4:2",
+   "value",
+   1,
+   "nds for one public record, links to its source (",
+   null
+  ],
+  [
+   35,
+   "34,434",
+   "TRJ-1:1",
+   "value",
+   1,
+   "A second layer holds dated changes: ",
+   null
+  ],
+  [
+   35,
+   "15,723",
+   "TRJ-2:1",
+   "value",
+   1,
+   "ave a documented change of status (T2), and for ",
+   null
+  ],
+  [
+   35,
+   "5,697",
+   "TRJ-5:1",
+   "value",
+   1,
+   "text, date and label from the upstream record; ",
+   null
+  ],
+  [
+   44,
+   "1,690,270",
+   "ACC-8:1",
+   "value",
+   1,
+   "to one schema. The release described here holds ",
+   null
+  ],
+  [
+   44,
+   "173",
+   "REC-1:1",
+   "value",
+   1,
+   "ease described here holds 1,690,270 claims from ",
+   null
+  ],
+  [
+   44,
+   "1,625,388",
+   "SRC-1:1",
+   "value",
+   1,
+   "m a vocabulary of seven values. The release has ",
+   null
+  ],
+  [
+   44,
+   "97.25",
+   "SRC-4:2",
+   "value",
+   1,
+   "The release has 1,625,388 source documents, and ",
+   null
+  ],
+  [
+   47,
+   "34,434",
+   "TRJ-1:1",
+   "value",
+   1,
+   "yer and is always reported as a pair of counts: ",
+   null
+  ],
+  [
+   47,
+   "15,723",
+   "TRJ-2:1",
+   "value",
+   1,
+   "4 claims have a documented change (T2), and for ",
+   null
+  ],
+  [
+   50,
+   "5,697",
+   "TRJ-5:1",
+   "value",
+   1,
+   "ed curated trajectory, of which the release has ",
+   null
+  ],
+  [
+   69,
+   "1,690,270",
+   "ACC-8:1",
+   "value",
+   1,
+   "inks it to the record's source. The release has ",
+   null
+  ],
+  [
+   69,
+   "173",
+   "REC-1:1",
+   "value",
+   1,
+   "ce. The release has 1,690,270 claims written by ",
+   null
+  ],
+  [
+   80,
+   "10,000",
+   "MTH-1:L1",
+   "label",
+   1,
+   "in (`domain`) | What a record is | Sources with ",
+   null
+  ],
+  [
+   80,
+   "88",
+   "COV-D/legislation_regulation:1",
+   "table",
+   1,
+   "zette_ph]; Legilux, Luxembourg [@src_legilux] | ",
+   null
+  ],
+  [
+   80,
+   "11",
+   "COV-D/history_archives:1",
+   "table",
+   3,
+   "ords [@src_jacar]; Europeana [@src_europeana] | ",
+   "COV-D/courts:4"
+  ],
+  [
+   80,
+   "7",
+   "COV-D/scholarly_literature:1",
+   "table",
+   1,
+   "etraction notices [@src_crossref_retractions] | ",
+   null
+  ],
+  [
+   80,
+   "10",
+   "COV-D/medicine_health:1",
+   "table",
+   1,
+   "v [@src_clinicaltrials_gov]; MeSH [@src_mesh] | ",
+   null
+  ],
+  [
+   80,
+   "3",
+   "COV-D/legislative_votes:1",
+   "table",
+   1,
+   "tes` | a roll call | Voteview [@src_voteview] | ",
+   null
+  ],
+  [
+   80,
+   "6",
+   "COV-D/international_governance:1",
+   "table",
+   2,
+   "em [@src_vdem]; OFAC SDN list [@src_ofac_sdn] | ",
+   "COV-D/economics_finance:1"
+  ],
+  [
+   80,
+   "18",
+   "COV-D/natural_sciences_technology:1",
+   "table",
+   1,
+   "et or an event catalogue | ChEBI [@src_chebi] | ",
+   null
+  ],
+  [
+   80,
+   "13",
+   "COV-D/courts:1",
+   "table",
+   1,
+   "ts` | an opinion, a judgment or a case | none | ",
+   null
+  ],
+  [
+   80,
+   "6",
+   "COV-D/economics_finance:1",
+   "table",
+   2,
+   "` | a campaign-finance total, a filing | none | ",
+   "COV-D/international_governance:1"
+  ],
+  [
+   80,
+   "11",
+   "COV-D/curated_editorial:1",
+   "table",
+   3,
+   "udies; a claim extracted from one book | none | ",
+   "COV-D/courts:4"
+  ],
+  [
+   93,
+   "30",
+   "MTH-1:1",
+   "value",
+   1,
+   "upstream record in each, and the sources of the ",
+   null
+  ],
+  [
+   93,
+   "10,000",
+   "MTH-1:L1",
+   "label",
+   1,
+   "each, and the sources of the 30 importers with ",
+   null
+  ],
+  [
+   93,
+   "173",
+   "REC-1:1",
+   "value",
+   1,
+   "Supplementary Table 1 lists all ",
+   null
+  ],
+  [
+   98,
+   "93",
+   "MTH-27:4",
+   "value",
+   1,
+   "of three forms, depending on the importer. For ",
+   null
+  ],
+  [
+   98,
+   "35.4",
+   "MTH-27:6",
+   "value",
+   1,
+   "pending on the importer. For 93 importers, with ",
+   null
+  ],
+  [
+   98,
+   "55",
+   "MTH-27:1",
+   "value",
+   1,
+   "belled statement from fields of the record. For ",
+   null
+  ],
+  [
+   98,
+   "41.9",
+   "MTH-27:3",
+   "value",
+   1,
+   "ed statement from fields of the record. For 55 (",
+   null
+  ],
+  [
+   98,
+   "13",
+   "MTH-27:7",
+   "value",
+   1,
+   "e alone, in the language of the source, and for ",
+   null
+  ],
+  [
+   98,
+   "22.4",
+   "MTH-27:9",
+   "value",
+   1,
+   "one, in the language of the source, and for 13 (",
+   null
+  ],
+  [
+   98,
+   "218,771",
+   "MTH-29:20",
+   "value",
+   1,
+   "December 2026 a correction replaced the text of ",
+   null
+  ],
+  [
+   101,
+   "9,984",
+   "MTH-30:3",
+   "value",
+   1,
+   "repository, so the same cannot be shown for its ",
+   null
+  ],
+  [
+   104,
+   "123",
+   "MTH-32:2",
+   "value",
+   1,
+   "h holds them as a list written into its script (",
+   null
+  ],
+  [
+   104,
+   "202",
+   "ACC-11:3",
+   "value",
+   1,
+   "A fifth list of this kind, ",
+   null
+  ],
+  [
+   107,
+   "5,697",
+   "TRJ-5:1",
+   "value",
+   1,
+   "claim were not written by a bulk importer: the ",
+   null
+  ],
+  [
+   107,
+   "16",
+   "LLM-8:4",
+   "value",
+   1,
+   "",
+   null
+  ],
+  [
+   107,
+   "23",
+   "MTH-24:2",
+   "value",
+   1,
+   "and ",
+   null
+  ],
+  [
+   107,
+   "22",
+   "MTH-24:3",
+   "value",
+   1,
+   "how they were entered: `reviewedBy` names me on ",
+   null
+  ],
+  [
+   115,
+   "162",
+   "MTH-4:2",
+   "value",
+   1,
+   "a judgement about the individual record. Of the ",
+   null
+  ],
+  [
+   115,
+   "109",
+   "MTH-4:3",
+   "value",
+   1,
+   "ers with released claims that have such a rule, ",
+   null
+  ],
+  [
+   115,
+   "50",
+   "MTH-4:4",
+   "value",
+   1,
+   "such a rule, 109 start their claims as SETTLED, ",
+   null
+  ],
+  [
+   115,
+   "3",
+   "MTH-4:5",
+   "value",
+   1,
+   "art their claims as SETTLED, 50 as RECORDED and ",
+   null
+  ],
+  [
+   118,
+   "1,513,994",
+   "REC-5:1",
+   "value",
+   1,
+   "on, and nothing in this paper counts it as one. ",
+   null
+  ],
+  [
+   118,
+   "1,273,011",
+   "REC-7:1",
+   "value",
+   1,
+   "one. 1,513,994 claims have a first row, and for ",
+   null
+  ],
+  [
+   118,
+   "176,259",
+   "REC-6:2",
+   "value",
+   1,
+   "w and carries the label of its importer's rule (",
+   null
+  ],
+  [
+   121,
+   "18,722",
+   "HIS-4:1",
+   "value",
+   1,
+   "pealed act as SETTLED on its date of enactment (",
+   null
+  ],
+  [
+   121,
+   "205,182",
+   "HIS-3:1",
+   "value",
+   1,
+   "CORDED to SETTLED on the date of its first row (",
+   null
+  ],
+  [
+   144,
+   "1,755,961",
+   "HIS-1:1",
+   "value",
+   1,
+   "cument of its own (`sourceId`). The release has ",
+   null
+  ],
+  [
+   144,
+   "18,722",
+   "HIS-4:1",
+   "value",
+   1,
+   "rows and the same-day relabels described above, ",
+   null
+  ],
+  [
+   144,
+   "17,952",
+   "HIS-5:1",
+   "value",
+   1,
+   "cause the claim's own source link documents it. ",
+   null
+  ],
+  [
+   144,
+   "111",
+   "HIS-6:1",
+   "value",
+   1,
+   "which name a source document of their own, and ",
+   null
+  ],
+  [
+   150,
+   "6,640",
+   "HIS-7:1",
+   "value",
+   1,
+   "older date, left where an importer had no date (",
+   null
+  ],
+  [
+   150,
+   "161",
+   "HIS-12:1",
+   "value",
+   1,
+   "he check of its source that is described below (",
+   null
+  ],
+  [
+   150,
+   "34,434",
+   "TRJ-1:1",
+   "value",
+   1,
+   "east one change of either type. The release has ",
+   null
+  ],
+  [
+   150,
+   "2.04",
+   "TRJ-1:2",
+   "value",
+   1,
+   "either type. The release has 34,434 T2 claims (",
+   null
+  ],
+  [
+   150,
+   "15,723",
+   "TRJ-2:1",
+   "value",
+   1,
+   "release has 34,434 T2 claims (2.04 %), of which ",
+   null
+  ],
+  [
+   150,
+   "0.93",
+   "TRJ-2:2",
+   "value",
+   1,
+   "434 T2 claims (2.04 %), of which 15,723 are T1 (",
+   null
+  ],
+  [
+   150,
+   "18,711",
+   "TRJ-3:1",
+   "value",
+   1,
+   "The ",
+   null
+  ],
+  [
+   153,
+   "15,723",
+   "TRJ-2:1",
+   "value",
+   1,
+   "ee origins, and the release marks which. Of the ",
+   null
+  ],
+  [
+   153,
+   "10,279",
+   "TRJ-14:1",
+   "value",
+   1,
+   "e release marks which. Of the 15,723 T1 claims, ",
+   null
+  ],
+  [
+   153,
+   "367",
+   "TRJ-13:1",
+   "value",
+   1,
+   "that an importer read from an upstream record, ",
+   null
+  ],
+  [
+   153,
+   "5,077",
+   "TRJ-7:1",
+   "value",
+   1,
+   "a per-claim script (`enrichedTrajectory`), and ",
+   null
+  ],
+  [
+   156,
+   "6,403",
+   "TRJ-23:1",
+   "value",
+   1,
+   "is in T2 only, and on the work, which is in T1 (",
+   null
+  ],
+  [
+   161,
+   "5,697",
+   "TRJ-5:1",
+   "value",
+   1,
+   "The curated set is ",
+   null
+  ],
+  [
+   164,
+   "490",
+   "MTH-20:6",
+   "value",
+   1,
+   "mpt of the earliest loop on 17 June 2026, after ",
+   null
+  ],
+  [
+   164,
+   "21",
+   "TRJ-8:1",
+   "value",
+   1,
+   "hecked the link; `reviewedBy` names a person on ",
+   null
+  ],
+  [
+   164,
+   "5,263",
+   "TRJ-6:1",
+   "value",
+   1,
+   "",
+   null
+  ],
+  [
+   164,
+   "5,077",
+   "TRJ-7:1",
+   "value",
+   1,
+   "d trajectories have two or more dated rows, and ",
+   null
+  ],
+  [
+   169,
+   "602",
+   "MTH-9:1",
+   "value",
+   1,
+   ", ran it against the database and committed it (",
+   null
+  ],
+  [
+   172,
+   "189",
+   "MTH-25:10",
+   "value",
+   1,
+   "and no code fetched an address. The rows of the ",
+   null
+  ],
+  [
+   172,
+   "2",
+   "MTH-25:31",
+   "value",
+   1,
+   "the call granted web search and page fetching (",
+   null
+  ],
+  [
+   172,
+   "411",
+   "MTH-25:41",
+   "value",
+   1,
+   "s code also checked that each address answered (",
+   null
+  ],
+  [
+   175,
+   "603",
+   "TRJ-15:1",
+   "value",
+   1,
+   "The release marks ",
+   null
+  ],
+  [
+   175,
+   "435",
+   "TRJ-15:15",
+   "value",
+   1,
+   "mn `enrichedTrajectory` (Supplementary Note 5). ",
+   null
+  ],
+  [
+   175,
+   "367",
+   "TRJ-15:21",
+   "value",
+   2,
+   "them have a later row that names a source, and ",
+   "TRJ-13:1"
+  ],
+  [
+   175,
+   "100",
+   "MTH-25:29",
+   "value",
+   1,
+   "later row that names a source, and 367 meet T1, ",
+   null
+  ],
+  [
+   178,
+   "189",
+   "MTH-25:10",
+   "value",
+   1,
+   "> Because no step had checked the rows of those ",
+   null
+  ],
+  [
+   178,
+   "289",
+   "CHK-1:1",
+   "value",
+   1,
+   "The release carries the outcome on each of the ",
+   null
+  ],
+  [
+   178,
+   "161",
+   "HIS-12:1",
+   "value",
+   1,
+   "289 rows compared (`sourceCheck`) and marks the ",
+   null
+  ],
+  [
+   183,
+   "5,518",
+   "LLM-3:1",
+   "value",
+   1,
+   "de-sonnet-5-5`) for a primary source of each of ",
+   null
+  ],
+  [
+   183,
+   "1,148",
+   "LLM-4:1",
+   "value",
+   1,
+   "dence (Supplementary Note 6). The rule accepted ",
+   null
+  ],
+  [
+   183,
+   "1,040",
+   "SRC-12:1",
+   "value",
+   1,
+   "). The rule accepted 1,148 sources, released as ",
+   null
+  ],
+  [
+   183,
+   "1,119",
+   "SRC-12:2",
+   "value",
+   1,
+   ",148 sources, released as 1,040 source rows and ",
+   null
+  ],
+  [
+   183,
+   "972",
+   "SRC-12:3",
+   "value",
+   1,
+   "eleased as 1,040 source rows and 1,119 links on ",
+   null
+  ],
+  [
+   183,
+   "4,209",
+   "LLM-5:1",
+   "value",
+   1,
+   "on 972 claims tagged `claude_sourcing_v1`; the ",
+   null
+  ],
+  [
+   188,
+   "1,652,537",
+   "SRC-3:1",
+   "value",
+   1,
+   "a source document is a row of the `edges` file (",
+   null
+  ],
+  [
+   188,
+   "1,085,347",
+   "REL-1:1",
+   "value",
+   1,
+   "they were made in two ways: `claim_relations` (",
+   null
+  ],
+  [
+   188,
+   "3,575,794",
+   "REL-2:1",
+   "value",
+   1,
+   "g an identifier, and `claim_relations_context` (",
+   null
+  ],
+  [
+   193,
+   "170",
+   "MTH-3:1",
+   "value",
+   1,
+   "ds existed, and neither is a check of the data: ",
+   null
+  ],
+  [
+   193,
+   "180",
+   "MTH-3:2",
+   "value",
+   1,
+   "and neither is a check of the data: 170 of the ",
+   null
+  ],
+  [
+   193,
+   "43",
+   "REC-12:1",
+   "value",
+   1,
+   "ome of a review; `reviewedBy` names a person on ",
+   null
+  ],
+  [
+   199,
+   "182",
+   "ACC-7:1",
+   "value",
+   1,
+   "patents. It was retired on 12 May 2026, and its ",
+   null
+  ],
+  [
+   204,
+   "66,949",
+   "ACC-5:1",
+   "value",
+   1,
+   "Twelve importers, with ",
+   null
+  ],
+  [
+   204,
+   "65",
+   "REC-13:2",
+   "value",
+   1,
+   "tream terms (`upstreamLicenceStatus`): open for ",
+   null
+  ],
+  [
+   204,
+   "2",
+   "REC-13:8",
+   "value",
+   1,
+   "tatus`): open for 65 importers, share-alike for ",
+   null
+  ],
+  [
+   204,
+   "15",
+   "REC-13:10",
+   "value",
+   1,
+   "mporters, share-alike for 2, non-commercial for ",
+   null
+  ],
+  [
+   204,
+   "17",
+   "REC-13:4",
+   "value",
+   1,
+   "alike for 2, non-commercial for 15, unclear for ",
+   null
+  ],
+  [
+   204,
+   "74",
+   "REC-13:6",
+   "value",
+   1,
+   "ial for 15, unclear for 17, and not checked for ",
+   null
+  ],
+  [
+   207,
+   "202",
+   "ACC-11:3",
+   "value",
+   1,
+   "enth importer is left out on other grounds: its ",
+   null
+  ],
+  [
+   212,
+   "1,758,122",
+   "ACC-1:1",
+   "value",
+   1,
+   "Of the ",
+   null
+  ],
+  [
+   212,
+   "519",
+   "ACC-2:1",
+   "value",
+   1,
+   "ble at the snapshot, the release leaves out the ",
+   null
+  ],
+  [
+   212,
+   "66,949",
+   "ACC-5:1",
+   "value",
+   1,
+   "release leaves out the 519 marked deleted, the ",
+   null
+  ],
+  [
+   212,
+   "202",
+   "ACC-11:3",
+   "value",
+   1,
+   "importers excluded for their licence terms, the ",
+   null
+  ],
+  [
+   212,
+   "182",
+   "ACC-7:1",
+   "value",
+   1,
+   "importer withdrawn after the list check and the ",
+   null
+  ],
+  [
+   212,
+   "1,690,270",
+   "ACC-8:1",
+   "value",
+   1,
+   "and the 182 retired patent claims, which leaves ",
+   null
+  ],
+  [
+   217,
+   "1",
+   "RED-1:1",
+   "value",
+   1,
+   "ions list. Email addresses found in the text of ",
+   null
+  ],
+  [
+   217,
+   "8",
+   "RED-1:2",
+   "value",
+   1,
+   "d in the text of 1 claim and in the metadata of ",
+   null
+  ],
+  [
+   227,
+   "2.0.0",
+   "ID-3:V1",
+   "version",
+   1,
+   "This paper describes version ",
+   null
+  ],
+  [
+   227,
+   "1.0.0",
+   "ID-2:V1",
+   "version",
+   1,
+   "The earlier version, ",
+   null
+  ],
+  [
+   230,
+   "2.0.0",
+   "ID-3:V1",
+   "version",
+   1,
+   "Version ",
+   null
+  ],
+  [
+   235,
+   "1,690,270",
+   "FIL/claims.csv.gz:1",
+   "table",
+   2,
+   "|---|---|---:|---:|---:| | `claims` | a claim | ",
+   "FIL/claims.parquet:1"
+  ],
+  [
+   235,
+   "154.2",
+   "FIL/claims.parquet:2",
+   "table",
+   1,
+   ":|---:|---:| | `claims` | a claim | 1,690,270 | ",
+   null
+  ],
+  [
+   235,
+   "168.5",
+   "FIL/claims.csv.gz:2",
+   "table",
+   1,
+   "--:| | `claims` | a claim | 1,690,270 | 154.2 | ",
+   null
+  ],
+  [
+   235,
+   "1,755,961",
+   "FIL/status_history.csv.gz:1",
+   "table",
+   2,
+   "atus_history` | a status of a claim on a date | ",
+   "FIL/status_history.parquet:1"
+  ],
+  [
+   235,
+   "44.1",
+   "FIL/status_history.parquet:2",
+   "table",
+   1,
+   "` | a status of a claim on a date | 1,755,961 | ",
+   null
+  ],
+  [
+   235,
+   "46.3",
+   "FIL/status_history.csv.gz:2",
+   "table",
+   1,
+   "tatus of a claim on a date | 1,755,961 | 44.1 | ",
+   null
+  ],
+  [
+   235,
+   "1,625,388",
+   "FIL/sources.csv.gz:1",
+   "table",
+   2,
+   "44.1 | 46.3 | | `sources` | a source document | ",
+   "FIL/sources.parquet:1"
+  ],
+  [
+   235,
+   "64.2",
+   "FIL/sources.parquet:2",
+   "table",
+   1,
+   "| | `sources` | a source document | 1,625,388 | ",
+   null
+  ],
+  [
+   235,
+   "74.2",
+   "FIL/sources.csv.gz:2",
+   "table",
+   1,
+   "urces` | a source document | 1,625,388 | 64.2 | ",
+   null
+  ],
+  [
+   235,
+   "1,652,537",
+   "FIL/edges.csv.gz:1",
+   "table",
+   2,
+   "| | `edges` | a link from a claim to a source | ",
+   "FIL/edges.parquet:1"
+  ],
+  [
+   235,
+   "67.7",
+   "FIL/edges.parquet:2",
+   "table",
+   1,
+   "| a link from a claim to a source | 1,652,537 | ",
+   null
+  ],
+  [
+   235,
+   "71.6",
+   "FIL/edges.csv.gz:2",
+   "table",
+   1,
+   "k from a claim to a source | 1,652,537 | 67.7 | ",
+   null
+  ],
+  [
+   235,
+   "1,085,347",
+   "FIL/claim_relations.csv.gz:1",
+   "table",
+   2,
+   "rom an upstream record or an identifier match | ",
+   "FIL/claim_relations.parquet:1"
+  ],
+  [
+   235,
+   "29.9",
+   "FIL/claim_relations.parquet:2",
+   "table",
+   1,
+   "eam record or an identifier match | 1,085,347 | ",
+   null
+  ],
+  [
+   235,
+   "37.3",
+   "FIL/claim_relations.csv.gz:2",
+   "table",
+   1,
+   "ord or an identifier match | 1,085,347 | 29.9 | ",
+   null
+  ],
+  [
+   235,
+   "3,575,794",
+   "FIL/claim_relations_context.csv.gz:1",
+   "table",
+   2,
+   "chine-derived context link between two claims | ",
+   "FIL/claim_relations_context.parquet:1"
+  ],
+  [
+   235,
+   "43.7",
+   "FIL/claim_relations_context.parquet:2",
+   "table",
+   1,
+   "d context link between two claims | 3,575,794 | ",
+   null
+  ],
+  [
+   235,
+   "66.8",
+   "FIL/claim_relations_context.csv.gz:2",
+   "table",
+   1,
+   "xt link between two claims | 3,575,794 | 43.7 | ",
+   null
+  ],
+  [
+   235,
+   "173",
+   "FIL/pipelines.csv.gz:1",
+   "table",
+   2,
+   "icence status and the form of its claim texts | ",
+   "FIL/pipelines.parquet:1"
+  ],
+  [
+   235,
+   "0.0",
+   "FIL/pipelines.parquet:2",
+   "table",
+   4,
+   "status and the form of its claim texts | 173 | ",
+   "FIL/pipelines.csv.gz:2"
+  ],
+  [
+   235,
+   "0.0",
+   "FIL/pipelines.csv.gz:2",
+   "table",
+   4,
+   "s and the form of its claim texts | 173 | 0.0 | ",
+   "FIL/pipelines.parquet:2"
+  ],
+  [
+   245,
+   "2.0.0",
+   "ID-3:V1",
+   "version",
+   1,
+   "DRAFT: agent --> **Table 3.** Files of version ",
+   null
+  ],
+  [
+   245,
+   "16",
+   "FIL/16-files-MANIFEST.json:1",
+   "table",
+   2,
+   "nt --> **Table 3.** Files of version 2.0.0. The ",
+   "FIL/header:H2"
+  ],
+  [
+   245,
+   "868.4",
+   "FIL/16-files-MANIFEST.json:2",
+   "table",
+   1,
+   "rsion 2.0.0. The 16 files and the manifest take ",
+   null
+  ],
+  [
+   253,
+   "18",
+   "REL-4:1",
+   "value",
+   1,
+   "the relation files | The type of the relation; ",
+   null
+  ],
+  [
+   294,
+   "13",
+   "ACC-12:2",
+   "value",
+   1,
+   "The release does not contain the claims of the ",
+   null
+  ],
+  [
+   294,
+   "39",
+   "MTH-14:1",
+   "value",
+   1,
+   "ms, the candidates of the source search, or the ",
+   null
+  ],
+  [
+   299,
+   "1,690,270",
+   "ACC-8:1",
+   "value",
+   1,
+   "T: agent --> Two labels cover nearly all of the ",
+   null
+  ],
+  [
+   299,
+   "943,758",
+   "REC-AXIS-RECORDED:1",
+   "value",
+   1,
+   "abels cover nearly all of the 1,690,270 claims: ",
+   null
+  ],
+  [
+   299,
+   "55.83",
+   "REC-AXIS-RECORDED:2",
+   "value",
+   1,
+   "er nearly all of the 1,690,270 claims: 943,758 (",
+   null
+  ],
+  [
+   299,
+   "702,786",
+   "REC-AXIS-SETTLED:1",
+   "value",
+   1,
+   ",270 claims: 943,758 (55.83 %) are RECORDED and ",
+   null
+  ],
+  [
+   299,
+   "41.58",
+   "REC-AXIS-SETTLED:2",
+   "value",
+   1,
+   "ms: 943,758 (55.83 %) are RECORDED and 702,786 (",
+   null
+  ],
+  [
+   299,
+   "43,156",
+   "REC-AXIS-REVERSED:1",
+   "value",
+   1,
+   "",
+   null
+  ],
+  [
+   299,
+   "2.55",
+   "REC-AXIS-REVERSED:2",
+   "value",
+   1,
+   "43,156 (",
+   null
+  ],
+  [
+   299,
+   "511",
+   "REC-AXIS-CONTESTED:1",
+   "value",
+   1,
+   "43,156 (2.55 %) are REVERSED and ",
+   null
+  ],
+  [
+   299,
+   "0.03",
+   "REC-AXIS-CONTESTED:2",
+   "value",
+   1,
+   "43,156 (2.55 %) are REVERSED and 511 (",
+   null
+  ],
+  [
+   299,
+   "34",
+   "REC-AXIS-ABANDONED:1",
+   "value",
+   1,
+   "STED, and ABANDONED, OPEN and UNRESOLVABLE have ",
+   null
+  ],
+  [
+   299,
+   "4",
+   "REC-AXIS-OPEN:1",
+   "value",
+   2,
+   ", and ABANDONED, OPEN and UNRESOLVABLE have 34, ",
+   "REC-AXIS-UNRESOLVABLE:1"
+  ],
+  [
+   299,
+   "4",
+   "REC-AXIS-UNRESOLVABLE:1",
+   "value",
+   2,
+   "ABANDONED, OPEN and UNRESOLVABLE have 34, 4 and ",
+   "REC-AXIS-OPEN:1"
+  ],
+  [
+   299,
+   "333",
+   "TRJ-12:3",
+   "value",
+   1,
+   "values sit mostly in the curated set, which has ",
+   null
+  ],
+  [
+   299,
+   "27",
+   "TRJ-12:5",
+   "value",
+   1,
+   "curated set, which has 333 of the CONTESTED and ",
+   null
+  ],
+  [
+   299,
+   "174",
+   "TRJ-16:4",
+   "value",
+   1,
+   "nd every OPEN and UNRESOLVABLE one; outside it, ",
+   null
+  ],
+  [
+   299,
+   "178",
+   "TRJ-16:3",
+   "value",
+   1,
+   "EN and UNRESOLVABLE one; outside it, 174 of the ",
+   null
+  ],
+  [
+   299,
+   "428,688",
+   "COV-D/legislation_regulation:2",
+   "table",
+   2,
+   "Legislation is the largest domain, with ",
+   "COV-6:1"
+  ],
+  [
+   299,
+   "25.4",
+   "COV-D/legislation_regulation:3",
+   "table",
+   2,
+   "ion is the largest domain, with 428,688 claims (",
+   "COV-6:2"
+  ],
+  [
+   299,
+   "88",
+   "COV-D/legislation_regulation:1",
+   "table",
+   1,
+   "rgest domain, with 428,688 claims (25.4 %) from ",
+   null
+  ],
+  [
+   299,
+   "380,790",
+   "COV-D/history_archives:2",
+   "table",
+   1,
+   "5.4 %) from 88 importers, followed by archives (",
+   null
+  ],
+  [
+   299,
+   "373,927",
+   "COV-D/scholarly_literature:2",
+   "table",
+   1,
+   "rchives (380,790) and the scholarly literature (",
+   null
+  ],
+  [
+   299,
+   "34,434",
+   "COV-D/all:5",
+   "table",
+   2,
+   "ry layer is concentrated in two domains: of the ",
+   "TRJ-1:1"
+  ],
+  [
+   299,
+   "28,481",
+   "COV-D/scholarly_literature:5",
+   "table",
+   1,
+   "trated in two domains: of the 34,434 T2 claims, ",
+   null
+  ],
+  [
+   299,
+   "5,077",
+   "COV-D/curated_editorial:4",
+   "table",
+   1,
+   "ims, 28,481 are in the scholarly literature and ",
+   null
+  ],
+  [
+   299,
+   "15,723",
+   "COV-D/all:4",
+   "table",
+   2,
+   "rature and 5,077 in the curated set, and of the ",
+   "TRJ-2:1"
+  ],
+  [
+   299,
+   "10,210",
+   "COV-D/scholarly_literature:4",
+   "table",
+   1,
+   "n the curated set, and of the 15,723 T1 claims, ",
+   null
+  ],
+  [
+   299,
+   "5,077",
+   "COV-D/curated_editorial:5",
+   "table",
+   1,
+   "ed set, and of the 15,723 T1 claims, 10,210 and ",
+   null
+  ],
+  [
+   299,
+   "52.9",
+   "COV-8:1",
+   "value",
+   1,
+   "The five largest importers hold ",
+   null
+  ],
+  [
+   299,
+   "0001-03-15",
+   "COV-3:D1",
+   "date",
+   1,
+   "carry a placeholder; the stored dates run from ",
+   null
+  ],
+  [
+   299,
+   "2026-12-17",
+   "COV-3:D2",
+   "date",
+   1,
+   "holder; the stored dates run from 0001-03-15 to ",
+   null
+  ],
+  [
+   299,
+   "1,507,407",
+   "COV-1:1",
+   "value",
+   1,
+   "",
+   null
+  ],
+  [
+   299,
+   "89.2",
+   "COV-1:2",
+   "value",
+   1,
+   "1,507,407 claims (",
+   null
+  ],
+  [
+   299,
+   "176,260",
+   "COV-2:1",
+   "value",
+   1,
+   "1,507,407 claims (89.2 %) carry a date, ",
+   null
+  ],
+  [
+   299,
+   "10.4",
+   "COV-2:2",
+   "value",
+   1,
+   ",507,407 claims (89.2 %) carry a date, 176,260 (",
+   null
+  ],
+  [
+   299,
+   "6,603",
+   "HIS-8:1",
+   "value",
+   1,
+   ") carry a date, 176,260 (10.4 %) carry none and ",
+   null
+  ],
+  [
+   299,
+   "74,708",
+   "COV-4:1",
+   "value",
+   1,
+   "d dates run from 0001-03-15 to 2026-12-17, with ",
+   null
+  ],
+  [
+   299,
+   "4.4",
+   "COV-4:2",
+   "value",
+   1,
+   "m 0001-03-15 to 2026-12-17, with 74,708 claims (",
+   null
+  ],
+  [
+   299,
+   "1,102,696",
+   "COV-5:1",
+   "value",
+   1,
+   "ith 74,708 claims (4.4 %) dated before 1900 and ",
+   null
+  ],
+  [
+   299,
+   "65.2",
+   "COV-5:2",
+   "value",
+   1,
+   "claims (4.4 %) dated before 1900 and 1,102,696 (",
+   null
+  ],
+  [
+   304,
+   "218,771",
+   "ACC-14:4",
+   "value",
+   2,
+   "rom the release in the text and metadata of the ",
+   "ACC-15:1"
+  ],
+  [
+   304,
+   "202",
+   "ACC-14:1",
+   "value",
+   2,
+   "xport that differs from the release also in the ",
+   "ACC-11:3"
+  ],
+  [
+   309,
+   "76",
+   "VAL-1:1",
+   "value",
+   1,
+   "sult | |---|---|---| | Structure of the files | ",
+   null
+  ],
+  [
+   309,
+   "16",
+   "VAL-2:1",
+   "value",
+   1,
+   "files | 76 hard checks of the validator on the ",
+   "LST-16:I1"
+  ],
+  [
+   309,
+   "1,690,270",
+   "ACC-8:1",
+   "value",
+   1,
+   "on the 16 files | all passed | | Source links | ",
+   null
+  ],
+  [
+   309,
+   "97.25",
+   "SRC-4:2",
+   "value",
+   1,
+   "ll passed | | Source links | 1,690,270 claims | ",
+   null
+  ],
+  [
+   309,
+   "96.03",
+   "SRC-5:2",
+   "value",
+   1,
+   "90,270 claims | 97.25 % are linked to a source, ",
+   null
+  ],
+  [
+   309,
+   "1,000",
+   "URL-A0:1",
+   "value",
+   1,
+   "h a URL | | Liveness of the sources of claims | ",
+   null
+  ],
+  [
+   309,
+   "67.6",
+   "URL-A1:2",
+   "value",
+   1,
+   "urces with an address, stratified by importer | ",
+   null
+  ],
+  [
+   309,
+   "26.0",
+   "URL-A2:2",
+   "value",
+   1,
+   "by importer | 67.6 % answered without an error; ",
+   null
+  ],
+  [
+   309,
+   "5.2",
+   "URL-A4:2",
+   "value",
+   1,
+   "ed without an error; 26.0 % refused the client; ",
+   null
+  ],
+  [
+   309,
+   "1.2",
+   "URL-A3:2",
+   "value",
+   1,
+   "; 26.0 % refused the client; 5.2 % unreachable; ",
+   null
+  ],
+  [
+   309,
+   "300",
+   "URL-B0:1",
+   "value",
+   1,
+   "s of the sources that later history rows name | ",
+   null
+  ],
+  [
+   309,
+   "67.3",
+   "URL-B1:2",
+   "value",
+   1,
+   "urces with an address, stratified by importer | ",
+   null
+  ],
+  [
+   309,
+   "21.7",
+   "URL-B2:2",
+   "value",
+   1,
+   "by importer | 67.3 % answered without an error; ",
+   null
+  ],
+  [
+   309,
+   "9.3",
+   "URL-B4:2",
+   "value",
+   1,
+   "ed without an error; 21.7 % refused the client; ",
+   null
+  ],
+  [
+   309,
+   "1.7",
+   "URL-B3:2",
+   "value",
+   1,
+   "; 21.7 % refused the client; 9.3 % unreachable; ",
+   null
+  ],
+  [
+   309,
+   "289",
+   "CHK-1:1",
+   "value",
+   2,
+   "thout web access, against the page each names | ",
+   "CHK-5:3"
+  ],
+  [
+   309,
+   "167",
+   "CHK-1:2",
+   "value",
+   1,
+   "cess, against the page each names | 289 rows on ",
+   null
+  ],
+  [
+   309,
+   "128",
+   "CHK-3:1",
+   "value",
+   1,
+   "the page each names | 289 rows on 167 claims | ",
+   null
+  ],
+  [
+   309,
+   "161",
+   "CHK-5:1",
+   "value",
+   1,
+   "names | 289 rows on 167 claims | 128 supported; ",
+   null
+  ],
+  [
+   309,
+   "123",
+   "LST-16:1",
+   "value",
+   1,
+   "held in scripts, against the pages they cite | ",
+   null
+  ],
+  [
+   309,
+   "93",
+   "LST-16:2",
+   "value",
+   1,
+   "pts, against the pages they cite | 123 claims | ",
+   null
+  ],
+  [
+   309,
+   "30",
+   "LST-16:5",
+   "value",
+   1,
+   "laims | 93 have no page to compare with; of the ",
+   null
+  ],
+  [
+   309,
+   "13",
+   "LST-16:6",
+   "value",
+   1,
+   "of the 30 compared, every particular agrees for ",
+   null
+  ],
+  [
+   309,
+   "4",
+   "LST-16:7",
+   "value",
+   3,
+   "rticular agrees for 13, agrees when rounded for ",
+   "LST-18:6"
+  ],
+  [
+   309,
+   "10",
+   "LST-16:8",
+   "value",
+   3,
+   "13, agrees when rounded for 4, is not given for ",
+   "LST-18:8"
+  ],
+  [
+   309,
+   "3",
+   "LST-16:9",
+   "value",
+   2,
+   "rounded for 4, is not given for 10, differs for ",
+   "COR-4:X2"
+  ],
+  [
+   309,
+   "88",
+   "LST-17:1",
+   "value",
+   2,
+   "llations among them, against Wikipedia's list | ",
+   "LST-16:11"
+  ],
+  [
+   309,
+   "78",
+   "LST-17:3",
+   "value",
+   2,
+   "ng them, against Wikipedia's list | 88 claims | ",
+   "CHK-3:2"
+  ],
+  [
+   309,
+   "10",
+   "LST-17:4",
+   "value",
+   3,
+   "st Wikipedia's list | 88 claims | 78 agree; for ",
+   "LST-16:8"
+  ],
+  [
+   309,
+   "202",
+   "LST-18:1",
+   "value",
+   2,
+   "s (withdrawn from the release on this result) | ",
+   "URL-B1:1"
+  ],
+  [
+   309,
+   "113",
+   "LST-18:2",
+   "value",
+   2,
+   "from the release on this result) | 202 claims | ",
+   "LST-8:1"
+  ],
+  [
+   309,
+   "89",
+   "LST-18:4",
+   "value",
+   1,
+   "aims | 113 have no page to compare with; of the ",
+   null
+  ],
+  [
+   309,
+   "67",
+   "LST-18:5",
+   "value",
+   1,
+   "ve no page to compare with; of the 89 compared, ",
+   null
+  ],
+  [
+   309,
+   "4",
+   "LST-18:6",
+   "value",
+   3,
+   "to compare with; of the 89 compared, 67 agree, ",
+   "LST-16:13"
+  ],
+  [
+   309,
+   "8",
+   "LST-18:7",
+   "value",
+   3,
+   "he 89 compared, 67 agree, 4 agree when rounded, ",
+   "LST-16:17"
+  ],
+  [
+   309,
+   "10",
+   "LST-18:8",
+   "value",
+   3,
+   "d, 8 state a particular the page does not give, ",
+   "LST-16:8"
+  ],
+  [
+   309,
+   "113",
+   "LST-8:1",
+   "value",
+   2,
+   "ts without a page, against Wikipedia's tables | ",
+   "LST-18:3"
+  ],
+  [
+   309,
+   "32",
+   "LST-8:2",
+   "value",
+   2,
+   "page, against Wikipedia's tables | 113 claims | ",
+   "LST-18:11"
+  ],
+  [
+   309,
+   "7",
+   "LST-8:3",
+   "value",
+   3,
+   "nst Wikipedia's tables | 113 claims | 32 agree, ",
+   "LST-18:13"
+  ],
+  [
+   309,
+   "4",
+   "LST-8:4",
+   "value",
+   3,
+   "| 113 claims | 32 agree, 7 agree when rounded, ",
+   "LST-18:14"
+  ],
+  [
+   309,
+   "46",
+   "LST-8:5",
+   "value",
+   2,
+   "| 32 agree, 7 agree when rounded, 4 not found, ",
+   "LST-18:10"
+  ],
+  [
+   309,
+   "24",
+   "LST-8:6",
+   "value",
+   3,
+   ", 7 agree when rounded, 4 not found, 46 differ, ",
+   "LST-18:12"
+  ],
+  [
+   309,
+   "850",
+   "ANN-1:1",
+   "value",
+   1,
+   "labels, one annotator | a stratified sample of ",
+   null
+  ],
+  [
+   309,
+   "1,690,270",
+   "ACC-8:1",
+   "value",
+   1,
+   "ened] | | Corrections recorded in the release | ",
+   null
+  ],
+  [
+   309,
+   "466,077",
+   "COR-1:1",
+   "value",
+   1,
+   "ns recorded in the release | 1,690,270 claims | ",
+   null
+  ],
+  [
+   309,
+   "27.57",
+   "COR-1:2",
+   "value",
+   1,
+   "ed in the release | 1,690,270 claims | 466,077 (",
+   null
+  ],
+  [
+   309,
+   "380,489",
+   "COR-4:1",
+   "value",
+   1,
+   "| 466,077 (27.57 %) carry a correction record; ",
+   null
+  ],
+  [
+   309,
+   "22.511",
+   "COR-4:2",
+   "value",
+   1,
+   "7 (27.57 %) carry a correction record; 380,489 (",
+   null
+  ],
+  [
+   329,
+   "76",
+   "VAL-1:1",
+   "value",
+   1,
+   "The validator ran ",
+   null
+  ],
+  [
+   329,
+   "16",
+   "VAL-2:1",
+   "value",
+   1,
+   "The SHA-256 checksum of each of the ",
+   null
+  ],
+  [
+   329,
+   "1,755,961",
+   "VAL-7:2",
+   "value",
+   1,
+   "nd the marked rows set aside, and no row of the ",
+   null
+  ],
+  [
+   334,
+   "17",
+   "REC-AXIS-none:1",
+   "value",
+   2,
+   "",
+   "REC-6:3"
+  ],
+  [
+   334,
+   "1,643,751",
+   "SRC-4:1",
+   "value",
+   1,
+   "",
+   null
+  ],
+  [
+   334,
+   "97.25",
+   "SRC-4:2",
+   "value",
+   1,
+   "1,643,751 claims (",
+   null
+  ],
+  [
+   334,
+   "1,623,240",
+   "SRC-5:1",
+   "value",
+   1,
+   "(97.25 %) are linked to at least one source and ",
+   null
+  ],
+  [
+   334,
+   "96.03",
+   "SRC-5:2",
+   "value",
+   1,
+   "re linked to at least one source and 1,623,240 (",
+   null
+  ],
+  [
+   334,
+   "98.7",
+   "SRC-2:2",
+   "value",
+   1,
+   "and 1,623,240 (96.03 %) to a source with a URL; ",
+   null
+  ],
+  [
+   334,
+   "46,030",
+   "SRC-7:1",
+   "value",
+   1,
+   "",
+   null
+  ],
+  [
+   334,
+   "2.72",
+   "SRC-7:2",
+   "value",
+   1,
+   "46,030 claims (",
+   null
+  ],
+  [
+   334,
+   "45,987",
+   "SRC-8:2",
+   "value",
+   1,
+   "has a URL are concentrated in a few importers: ",
+   null
+  ],
+  [
+   334,
+   "3,935",
+   "SRC-8:4",
+   "value",
+   1,
+   "are approval records of Drugs@FDA, followed by ",
+   null
+  ],
+  [
+   334,
+   "3,184",
+   "SRC-8:6",
+   "value",
+   1,
+   "5 claims of the Taiwanese archives importer and ",
+   null
+  ],
+  [
+   339,
+   "165",
+   "REC-18:1",
+   "value",
+   1,
+   "-status of the latest row of its own history on ",
+   null
+  ],
+  [
+   339,
+   "127",
+   "REC-19:1",
+   "value",
+   1,
+   "65 claims, all of them curated trajectories; on ",
+   null
+  ],
+  [
+   339,
+   "414",
+   "REC-21:1",
+   "value",
+   1,
+   "ts order the label differs from the last row on ",
+   null
+  ],
+  [
+   339,
+   "761",
+   "REC-22:1",
+   "value",
+   1,
+   "",
+   null
+  ],
+  [
+   339,
+   "570",
+   "REC-22:2",
+   "value",
+   1,
+   "761 history rows on ",
+   null
+  ],
+  [
+   339,
+   "161,116",
+   "REC-14:1",
+   "value",
+   1,
+   "laims carry the label of their importer's rule, ",
+   null
+  ],
+  [
+   339,
+   "15,144",
+   "REC-14:2",
+   "value",
+   1,
+   "of their importer's rule, 161,116 RECORDED and ",
+   null
+  ],
+  [
+   342,
+   "6,640",
+   "HIS-7:1",
+   "value",
+   1,
+   "",
+   null
+  ],
+  [
+   342,
+   "6,639",
+   "HIS-7:2",
+   "value",
+   1,
+   "6,640 history rows on ",
+   null
+  ],
+  [
+   342,
+   "6,603",
+   "HIS-8:1",
+   "value",
+   1,
+   "d are set aside before changes are counted, and ",
+   null
+  ],
+  [
+   342,
+   "154",
+   "COV-9:1",
+   "value",
+   1,
+   "",
+   null
+  ],
+  [
+   342,
+   "149",
+   "COV-9:3",
+   "value",
+   1,
+   "store its year as a year of the common era, and ",
+   null
+  ],
+  [
+   342,
+   "19,085",
+   "MTH-17:3",
+   "value",
+   1,
+   "es the status of its importer's rule on all but ",
+   null
+  ],
+  [
+   342,
+   "1,508,206",
+   "MTH-17:1",
+   "value",
+   1,
+   "tus of its importer's rule on all but 19,085 of ",
+   null
+  ],
+  [
+   342,
+   "18,722",
+   "MTH-17:18",
+   "value",
+   1,
+   "rule on all but 19,085 of 1,508,206 first rows: ",
+   null
+  ],
+  [
+   342,
+   "20",
+   "MTH-17:19",
+   "value",
+   1,
+   "ts whose first row a later script put in front, ",
+   null
+  ],
+  [
+   342,
+   "343",
+   "MTH-17:9",
+   "value",
+   1,
+   "pt put in front, 20 are on enriched claims, and ",
+   null
+  ],
+  [
+   347,
+   "1,000",
+   "URL-A0:1",
+   "value",
+   2,
+   "an address were requested on 25 December 2026: ",
+   "URL-A-RUN:1"
+  ],
+  [
+   347,
+   "300",
+   "URL-B0:1",
+   "value",
+   2,
+   ": 1,000 sources linked to claims (sample A) and ",
+   "URL-B-RUN:1"
+  ],
+  [
+   347,
+   "1,000",
+   "URL-A-UNIT:1",
+   "value",
+   1,
+   "its own, and because some share an address the ",
+   null
+  ],
+  [
+   347,
+   "975",
+   "URL-A-UNIT:2",
+   "value",
+   1,
+   "ome share an address the 1,000 requests went to ",
+   null
+  ],
+  [
+   347,
+   "300",
+   "URL-B-UNIT:1",
+   "value",
+   1,
+   "requests went to 975 distinct addresses and the ",
+   null
+  ],
+  [
+   347,
+   "295",
+   "URL-B-UNIT:2",
+   "value",
+   1,
+   "s went to 975 distinct addresses and the 300 to ",
+   null
+  ],
+  [
+   347,
+   "3",
+   "URL-UA:5",
+   "value",
+   1,
+   "Each sample is stratified by importer, with ",
+   null
+  ],
+  [
+   347,
+   "300",
+   "URL-B0:1",
+   "value",
+   1,
+   "ed claims. Sample B is reported unweighted: its ",
+   null
+  ],
+  [
+   347,
+   "18",
+   "URL-B-W:1",
+   "value",
+   1,
+   "reported unweighted: its 300 sources come from ",
+   null
+  ],
+  [
+   347,
+   "17.8",
+   "URL-B-W:6",
+   "value",
+   1,
+   "and under that weight one importer would carry ",
+   null
+  ],
+  [
+   347,
+   "1.5",
+   "URL-UA:2",
+   "value",
+   1,
+   "e, made one request at a time per host at least ",
+   null
+  ],
+  [
+   347,
+   "10",
+   "URL-UA:3",
+   "value",
+   1,
+   "at a time per host at least 1.5 s apart, waited ",
+   null
+  ],
+  [
+   347,
+   "256",
+   "URL-UA:4",
+   "value",
+   1,
+   "er to begin, and read of an HTML answer at most ",
+   null
+  ],
+  [
+   350,
+   "676",
+   "URL-A1:1",
+   "value",
+   1,
+   "agent --> In sample A, the address resolved for ",
+   null
+  ],
+  [
+   350,
+   "67.6",
+   "URL-A1:2",
+   "value",
+   1,
+   "sample A, the address resolved for 676 sources (",
+   null
+  ],
+  [
+   350,
+   "74.7",
+   "URL-A1:3",
+   "value",
+   1,
+   ", the address resolved for 676 sources (67.6 %; ",
+   null
+  ],
+  [
+   350,
+   "260",
+   "URL-A2:1",
+   "value",
+   1,
+   "d), the server refused the automated client for ",
+   null
+  ],
+  [
+   350,
+   "26.0",
+   "URL-A2:2",
+   "value",
+   1,
+   "he server refused the automated client for 260 (",
+   null
+  ],
+  [
+   350,
+   "20.7",
+   "URL-A2:3",
+   "value",
+   1,
+   "r refused the automated client for 260 (26.0 %; ",
+   null
+  ],
+  [
+   350,
+   "52",
+   "URL-A4:1",
+   "value",
+   1,
+   ".7 %), and the address could not be reached for ",
+   null
+  ],
+  [
+   350,
+   "5.2",
+   "URL-A4:2",
+   "value",
+   1,
+   "), and the address could not be reached for 52 (",
+   null
+  ],
+  [
+   350,
+   "4.3",
+   "URL-A4:3",
+   "value",
+   1,
+   "the address could not be reached for 52 (5.2 %; ",
+   null
+  ],
+  [
+   350,
+   "12",
+   "URL-A3:1",
+   "value",
+   1,
+   "reached for 52 (5.2 %; 4.3 %) and was gone for ",
+   null
+  ],
+  [
+   350,
+   "1.2",
+   "URL-A3:2",
+   "value",
+   1,
+   "ched for 52 (5.2 %; 4.3 %) and was gone for 12 (",
+   null
+  ],
+  [
+   350,
+   "0.3",
+   "URL-A3:3",
+   "value",
+   1,
+   "r 52 (5.2 %; 4.3 %) and was gone for 12 (1.2 %; ",
+   null
+  ],
+  [
+   350,
+   "202",
+   "URL-B1:1",
+   "value",
+   1,
+   "In sample B, the address resolved for ",
+   null
+  ],
+  [
+   350,
+   "67.3",
+   "URL-B1:2",
+   "value",
+   1,
+   "In sample B, the address resolved for 202 (",
+   null
+  ],
+  [
+   350,
+   "65",
+   "URL-B2:1",
+   "value",
+   1,
+   "ed for 202 (67.3 %), the client was refused for ",
+   null
+  ],
+  [
+   350,
+   "21.7",
+   "URL-B2:2",
+   "value",
+   1,
+   "or 202 (67.3 %), the client was refused for 65 (",
+   null
+  ],
+  [
+   350,
+   "28",
+   "URL-B4:1",
+   "value",
+   1,
+   ".7 %), and the address could not be reached for ",
+   null
+  ],
+  [
+   350,
+   "9.3",
+   "URL-B4:2",
+   "value",
+   1,
+   "), and the address could not be reached for 28 (",
+   null
+  ],
+  [
+   350,
+   "5",
+   "URL-B3:1",
+   "value",
+   1,
+   "not be reached for 28 (9.3 %) and was gone for ",
+   null
+  ],
+  [
+   350,
+   "1.7",
+   "URL-B3:2",
+   "value",
+   1,
+   "t be reached for 28 (9.3 %) and was gone for 5 (",
+   null
+  ],
+  [
+   350,
+   "404",
+   "URL-CAT:8",
+   "value",
+   1,
+   "An address counts as gone on a final answer of ",
+   null
+  ],
+  [
+   350,
+   "410",
+   "URL-CAT:9",
+   "value",
+   1,
+   "ress counts as gone on a final answer of 404 or ",
+   null
+  ],
+  [
+   350,
+   "403",
+   "URL-CAT:4",
+   "value",
+   1,
+   "on a final answer of 404 or 410, as refused on ",
+   null
+  ],
+  [
+   350,
+   "429",
+   "URL-CAT:5",
+   "value",
+   1,
+   "final answer of 404 or 410, as refused on 403, ",
+   null
+  ],
+  [
+   350,
+   "405",
+   "URL-CAT:6",
+   "value",
+   1,
+   "l answer of 404 or 410, as refused on 403, 429, ",
+   null
+  ],
+  [
+   350,
+   "202",
+   "URL-CAT:3",
+   "value",
+   1,
+   "wer of 404 or 410, as refused on 403, 429, 405, ",
+   null
+  ],
+  [
+   350,
+   "167",
+   "URL-A-403:1",
+   "value",
+   1,
+   "nt, not that the document is gone. In sample A, ",
+   null
+  ],
+  [
+   350,
+   "403",
+   "URL-A-403:L1",
+   "label",
+   1,
+   "gone. In sample A, 167 refusals were answers of ",
+   null
+  ],
+  [
+   350,
+   "20",
+   "URL-A-403:2",
+   "value",
+   1,
+   "were answers of 403, led by data.worldbank.org (",
+   null
+  ],
+  [
+   350,
+   "15",
+   "URL-A-403:3",
+   "value",
+   1,
+   "ed by data.worldbank.org (20) and congress.gov (",
+   null
+  ],
+  [
+   350,
+   "54",
+   "URL-A-202:1",
+   "value",
+   1,
+   "a.worldbank.org (20) and congress.gov (15), and ",
+   null
+  ],
+  [
+   350,
+   "202",
+   "URL-A-202:L1",
+   "label",
+   1,
+   "congress.gov (15), and 54 were empty answers of ",
+   null
+  ],
+  [
+   350,
+   "16",
+   "URL-A-202:2",
+   "value",
+   1,
+   "2 from six hosts, among them courtlistener.com (",
+   null
+  ],
+  [
+   350,
+   "14",
+   "URL-A-202:3",
+   "value",
+   1,
+   "courtlistener.com (16) and legislation.govt.nz (",
+   null
+  ],
+  [
+   353,
+   "18",
+   "URL-A-BLK:1",
+   "value",
+   1,
+   "It applied to ",
+   null
+  ],
+  [
+   353,
+   "21",
+   "URL-B-BLK:1",
+   "value",
+   1,
+   "It applied to 18 answers of sample A and ",
+   null
+  ],
+  [
+   353,
+   "5",
+   "URL-A-BLK:3",
+   "value",
+   2,
+   "ery request to federalregister.gov or ecfr.gov (",
+   "URL-B-BLK:23"
+  ],
+  [
+   353,
+   "7",
+   "URL-B-BLK:3",
+   "value",
+   2,
+   "quest to federalregister.gov or ecfr.gov (5 and ",
+   null
+  ],
+  [
+   353,
+   "5",
+   "URL-B-BLK:23",
+   "value",
+   2,
+   "a page titled \"Request Access\"), among them all ",
+   null
+  ],
+  [
+   353,
+   "3",
+   "URL-B-BLK:25",
+   "value",
+   2,
+   "led for the importer of Drugs@FDA approvals, at ",
+   null
+  ],
+  [
+   353,
+   "11",
+   "URL-A-BLK:7",
+   "value",
+   1,
+   "f Drugs@FDA approvals, at 3 distinct addresses; ",
+   null
+  ],
+  [
+   353,
+   "2",
+   "URL-A-BLK:12",
+   "value",
+   3,
+   "\"; and every answer of pubmed.ncbi.nlm.nih.gov (",
+   "URL-B-BLK:30"
+  ],
+  [
+   353,
+   "14",
+   "URL-B-BLK:6",
+   "value",
+   1,
+   "every answer of pubmed.ncbi.nlm.nih.gov (2 and ",
+   null
+  ],
+  [
+   353,
+   "203",
+   "URL-A-BLK:16",
+   "value",
+   2,
+   "ncbi.nlm.nih.gov (2 and 14), served with status ",
+   "URL-B-BLK:9"
+  ],
+  [
+   356,
+   "676",
+   "URL-A1:1",
+   "value",
+   1,
+   "s not show that the document was served. Of the ",
+   null
+  ],
+  [
+   356,
+   "654",
+   "URL-A-TTL:1",
+   "value",
+   1,
+   "erved. Of the 676 resolved answers of sample A, ",
+   null
+  ],
+  [
+   356,
+   "335",
+   "URL-A-TTL:12",
+   "value",
+   1,
+   "676 resolved answers of sample A, 654 are HTML: ",
+   null
+  ],
+  [
+   356,
+   "199",
+   "URL-A-TTL:11",
+   "value",
+   1,
+   "other sampled address of the same host carries; ",
+   null
+  ],
+  [
+   356,
+   "120",
+   "URL-A-TTL:6",
+   "value",
+   1,
+   "ich does not tell a document from its site; and ",
+   null
+  ],
+  [
+   356,
+   "101",
+   "URL-A-TTL:7",
+   "value",
+   1,
+   "l a document from its site; and 120 carry none, ",
+   null
+  ],
+  [
+   356,
+   "115",
+   "URL-B-TTL:7",
+   "value",
+   1,
+   "In sample B, ",
+   null
+  ],
+  [
+   356,
+   "202",
+   "URL-B1:1",
+   "value",
+   1,
+   "In sample B, 115 of the ",
+   null
+  ],
+  [
+   356,
+   "27",
+   "URL-B-UNR:2",
+   "value",
+   1,
+   "r counts as unreachable whatever its page says: ",
+   null
+  ],
+  [
+   356,
+   "28",
+   "URL-B4:1",
+   "value",
+   1,
+   "s unreachable whatever its page says: 27 of the ",
+   null
+  ],
+  [
+   356,
+   "503",
+   "URL-B-UNR:1",
+   "value",
+   1,
+   "28 unreachable answers of sample B have status ",
+   null
+  ],
+  [
+   356,
+   "24",
+   "URL-B-UNR:3",
+   "value",
+   1,
+   "itle \"Springer Nature\", from link.springer.com (",
+   null
+  ],
+  [
+   356,
+   "3",
+   "URL-B-UNR:4",
+   "value",
+   1,
+   "e\", from link.springer.com (24) and nature.com (",
+   null
+  ],
+  [
+   359,
+   "68",
+   "URL-A-CMP:3",
+   "value",
+   1,
+   "used or got no answer, gave another outcome for ",
+   null
+  ],
+  [
+   359,
+   "997",
+   "URL-A-CMP:1",
+   "value",
+   1,
+   "t no answer, gave another outcome for 68 of the ",
+   null
+  ],
+  [
+   359,
+   "43",
+   "URL-B-CMP:3",
+   "value",
+   1,
+   "urces of sample A that are in both runs and for ",
+   null
+  ],
+  [
+   359,
+   "300",
+   "URL-B-CMP:1",
+   "value",
+   1,
+   "ample A that are in both runs and for 43 of the ",
+   null
+  ],
+  [
+   359,
+   "243",
+   "URL-B-CMP:6",
+   "value",
+   1,
+   "In that run ",
+   null
+  ],
+  [
+   359,
+   "202",
+   "URL-B1:1",
+   "value",
+   1,
+   "t run 243 sources of sample B resolved, against ",
+   null
+  ],
+  [
+   359,
+   "28",
+   "URL-B-CMP:10",
+   "value",
+   1,
+   "of sample B resolved, against 202 in this one: ",
+   null
+  ],
+  [
+   359,
+   "27",
+   "URL-B-UNR:2",
+   "value",
+   1,
+   "EAD without an error were unreachable with GET, ",
+   null
+  ],
+  [
+   359,
+   "503",
+   "URL-B-UNR:1",
+   "value",
+   1,
+   "unreachable with GET, 27 of them the answers of ",
+   null
+  ],
+  [
+   359,
+   "14",
+   "URL-B-CMP:15",
+   "value",
+   2,
+   "T, 27 of them the answers of 503 above, and the ",
+   "URL-B-BLK:6"
+  ],
+  [
+   362,
+   "368",
+   "FIG-2A:1",
+   "value",
+   1,
+   "2, the same client asked for the sources of all ",
+   null
+  ],
+  [
+   362,
+   "119",
+   "FIG-2A:3",
+   "value",
+   2,
+   "for the sources of all 368 history rows of the ",
+   "FIG-2:11"
+  ],
+  [
+   362,
+   "315",
+   "FIG-2A:2",
+   "value",
+   1,
+   "ies that meet the conditions of that figure, at ",
+   null
+  ],
+  [
+   362,
+   "193",
+   "FIG-2A:4",
+   "value",
+   1,
+   "dress resolved to a page that could be read for ",
+   null
+  ],
+  [
+   362,
+   "102",
+   "FIG-2A:11",
+   "value",
+   1,
+   "d for 193 rows, and the test found the date for ",
+   null
+  ],
+  [
+   362,
+   "91",
+   "FIG-2A:12",
+   "value",
+   1,
+   "test found the date for 102 of them and not for ",
+   null
+  ],
+  [
+   367,
+   "850",
+   "ANN-1:1",
+   "value",
+   1,
+   "A sample of ",
+   null
+  ],
+  [
+   367,
+   "500",
+   "ANN-1:2",
+   "value",
+   1,
+   "the release for a check of the labels by hand: ",
+   null
+  ],
+  [
+   367,
+   "350",
+   "ANN-1:3",
+   "value",
+   1,
+   "s by hand: 500 claims of the bulk importers and ",
+   null
+  ],
+  [
+   367,
+   "1,690,202",
+   "ANN-2:1",
+   "value",
+   1,
+   "The frame is ",
+   null
+  ],
+  [
+   367,
+   "1,690,270",
+   "ANN-2:2",
+   "value",
+   1,
+   "The frame is 1,690,202 of the ",
+   null
+  ],
+  [
+   367,
+   "17",
+   "ANN-2:3",
+   "value",
+   1,
+   "he 1,690,270 released claims; it leaves out the ",
+   null
+  ],
+  [
+   367,
+   "43",
+   "ANN-2:4",
+   "value",
+   1,
+   "ims; it leaves out the 17 claims with no label, ",
+   null
+  ],
+  [
+   367,
+   "8",
+   "ANN-2:5",
+   "value",
+   1,
+   "label, 43 whose `reviewedBy` names a person and ",
+   null
+  ],
+  [
+   367,
+   "56",
+   "ANN-3:1",
+   "value",
+   1,
+   "The sample has ",
+   null
+  ],
+  [
+   367,
+   "15",
+   "ANN-3:4",
+   "value",
+   1,
+   "o the square root of a stratum's size, at least ",
+   null
+  ],
+  [
+   367,
+   "30",
+   "ANN-3:5",
+   "value",
+   1,
+   "ratum's size, at least 15 items per stratum and ",
+   null
+  ],
+  [
+   367,
+   "32",
+   "ANN-4:1",
+   "value",
+   1,
+   "",
+   null
+  ],
+  [
+   367,
+   "12",
+   "ANN-7:1",
+   "value",
+   1,
+   "32 items are on enriched claims, ",
+   null
+  ],
+  [
+   367,
+   "850",
+   "ANN-8:10",
+   "value",
+   1,
+   ". The same draw from the release gives the same ",
+   null
+  ],
+  [
+   367,
+   "46",
+   "ANN-8:11",
+   "value",
+   1,
+   "ase gives the same 850 items in the same order; ",
+   null
+  ],
+  [
+   370,
+   "400",
+   "ANN-5:6",
+   "value",
+   1,
+   "gives the margin for each size: with the first ",
+   null
+  ],
+  [
+   370,
+   "95",
+   "ANN-5:L1",
+   "label",
+   1,
+   "e first 400 items labelled, the half-width of a ",
+   null
+  ],
+  [
+   370,
+   "50",
+   "ANN-5:L2",
+   "label",
+   1,
+   "he half-width of a 95 % interval for a share of ",
+   null
+  ],
+  [
+   370,
+   "8.5",
+   "ANN-5:7",
+   "value",
+   1,
+   "width of a 95 % interval for a share of 50 % is ",
+   null
+  ],
+  [
+   370,
+   "12.3",
+   "ANN-5:9",
+   "value",
+   1,
+   "8.5 percentage points for the bulk records and ",
+   null
+  ],
+  [
+   370,
+   "850",
+   "ANN-5:16",
+   "value",
+   1,
+   "12.3 for the curated trajectories, and with all ",
+   null
+  ],
+  [
+   370,
+   "5.8",
+   "ANN-5:17",
+   "value",
+   1,
+   "he curated trajectories, and with all 850 it is ",
+   null
+  ],
+  [
+   370,
+   "8.6",
+   "ANN-5:19",
+   "value",
+   1,
+   "ed trajectories, and with all 850 it is 5.8 and ",
+   null
+  ],
+  [
+   378,
+   "189",
+   "CHK-1:L1",
+   "label",
+   2,
+   "The ",
+   "MTH-25:10"
+  ],
+  [
+   378,
+   "289",
+   "CHK-1:1",
+   "value",
+   1,
+   "ichment scripts drafted without web access left ",
+   null
+  ],
+  [
+   378,
+   "167",
+   "CHK-1:2",
+   "value",
+   2,
+   "ss left 289 history rows that name a source, on ",
+   "MTH-25:27"
+  ],
+  [
+   378,
+   "276",
+   "CHK-2:1",
+   "value",
+   1,
+   "name a source, on 167 claims; before the check, ",
+   null
+  ],
+  [
+   378,
+   "154",
+   "CHK-2:2",
+   "value",
+   1,
+   "ck, 276 of the rows were counted as changes, on ",
+   null
+  ],
+  [
+   381,
+   "128",
+   "CHK-3:1",
+   "value",
+   1,
+   "",
+   null
+  ],
+  [
+   381,
+   "161",
+   "CHK-5:1",
+   "value",
+   1,
+   "-> 128 rows passed all four tests. Of the other ",
+   null
+  ],
+  [
+   381,
+   "55.7",
+   "CHK-5:2",
+   "value",
+   1,
+   "8 rows passed all four tests. Of the other 161 (",
+   null
+  ],
+  [
+   381,
+   "78",
+   "CHK-3:2",
+   "value",
+   1,
+   "ssed all four tests. Of the other 161 (55.7 %), ",
+   null
+  ],
+  [
+   381,
+   "53",
+   "CHK-3:3",
+   "value",
+   1,
+   "8 name a page on which the event was not found, ",
+   null
+  ],
+  [
+   381,
+   "18",
+   "CHK-3:4",
+   "value",
+   1,
+   "vent was not found, 53 an address that is dead, ",
+   null
+  ],
+  [
+   381,
+   "8",
+   "CHK-3:5",
+   "value",
+   1,
+   "that is dead, 18 a page whose date differs and ",
+   null
+  ],
+  [
+   381,
+   "2",
+   "CHK-3:6",
+   "value",
+   1,
+   "whose date differs and 8 a different document; ",
+   null
+  ],
+  [
+   381,
+   "2",
+   "CHK-3:7",
+   "value",
+   1,
+   "nt document; 2 addresses refused the client and ",
+   null
+  ],
+  [
+   381,
+   "31",
+   "CHK-9:2",
+   "value",
+   2,
+   "For ",
+   "CHK-18:1"
+  ],
+  [
+   381,
+   "78",
+   "CHK-3:2",
+   "value",
+   1,
+   "For 31 of the ",
+   null
+  ],
+  [
+   381,
+   "31",
+   "CHK-18:1",
+   "value",
+   2,
+   "nt may stand in a text that was not read. These ",
+   "CHK-9:2"
+  ],
+  [
+   381,
+   "4",
+   "CHK-19:1",
+   "value",
+   1,
+   "For ",
+   null
+  ],
+  [
+   381,
+   "51",
+   "CHK-10:1",
+   "value",
+   1,
+   "",
+   null
+  ],
+  [
+   381,
+   "110",
+   "CHK-8:3",
+   "value",
+   1,
+   "By importer, ",
+   null
+  ],
+  [
+   381,
+   "261",
+   "CHK-8:2",
+   "value",
+   1,
+   "By importer, 110 of ",
+   null
+  ],
+  [
+   381,
+   "10",
+   "CHK-8:9",
+   "value",
+   1,
+   "0 of 261 rows on drug labels were supported and ",
+   null
+  ],
+  [
+   381,
+   "11",
+   "CHK-8:8",
+   "value",
+   1,
+   "61 rows on drug labels were supported and 10 of ",
+   null
+  ],
+  [
+   384,
+   "161",
+   "CHK-15:1",
+   "value",
+   1,
+   "The release marks the ",
+   null
+  ],
+  [
+   384,
+   "154",
+   "CHK-6:3",
+   "value",
+   1,
+   "Of the ",
+   null
+  ],
+  [
+   384,
+   "100",
+   "CHK-6:1",
+   "value",
+   1,
+   "Of the 154 claims, ",
+   null
+  ],
+  [
+   384,
+   "54",
+   "CHK-6:2",
+   "value",
+   1,
+   "ims, 100 keep at least one supported change and ",
+   null
+  ],
+  [
+   384,
+   "15,723",
+   "CHK-7:3",
+   "value",
+   1,
+   "ted change and 54 lose every one, so that T1 is ",
+   null
+  ],
+  [
+   384,
+   "15,777",
+   "CHK-7:2",
+   "value",
+   1,
+   ", so that T1 is 15,723 claims where it would be ",
+   null
+  ],
+  [
+   384,
+   "34,434",
+   "CHK-7:6",
+   "value",
+   1,
+   "ld be 15,777 with those rows counted, and T2 is ",
+   null
+  ],
+  [
+   384,
+   "34,488",
+   "CHK-7:5",
+   "value",
+   1,
+   "ows counted, and T2 is 34,434 where it would be ",
+   null
+  ],
+  [
+   384,
+   "87",
+   "CHK-16:1",
+   "value",
+   1,
+   "side does not change the label of its claim: on ",
+   null
+  ],
+  [
+   384,
+   "33",
+   "CHK-17:1",
+   "value",
+   1,
+   "",
+   null
+  ],
+  [
+   384,
+   "2",
+   "MTH-25:31",
+   "value",
+   1,
+   "he rows of the scripts drafted with web access (",
+   null
+  ],
+  [
+   384,
+   "411",
+   "MTH-25:41",
+   "value",
+   1,
+   "s of the scripts drafted with web access (2 and ",
+   null
+  ],
+  [
+   389,
+   "325",
+   "LST-1:1",
+   "value",
+   1,
+   "tests, which was withdrawn on its result. Their ",
+   null
+  ],
+  [
+   389,
+   "1,486",
+   "LST-1:2",
+   "value",
+   1,
+   "aims were compared with the pages they cite, on ",
+   null
+  ],
+  [
+   389,
+   "206",
+   "LST-3:1",
+   "value",
+   1,
+   "",
+   null
+  ],
+  [
+   389,
+   "404",
+   "LST-2:3",
+   "value",
+   2,
+   "to compare with: the address they name answers ",
+   "LST-3:L1"
+  ],
+  [
+   389,
+   "198",
+   "LST-2:4",
+   "value",
+   1,
+   "are with: the address they name answers 404 for ",
+   null
+  ],
+  [
+   389,
+   "7",
+   "LST-2:8",
+   "value",
+   1,
+   "swers 404 for 198, is a disambiguation page for ",
+   null
+  ],
+  [
+   389,
+   "1",
+   "LST-2:9",
+   "value",
+   2,
+   "a disambiguation page for 7 and is missing for ",
+   "LST-3:3"
+  ],
+  [
+   389,
+   "113",
+   "LST-3:4",
+   "value",
+   1,
+   "They are ",
+   null
+  ],
+  [
+   389,
+   "202",
+   "LST-3:5",
+   "value",
+   1,
+   "They are 113 of the ",
+   null
+  ],
+  [
+   389,
+   "88",
+   "LST-3:7",
+   "value",
+   1,
+   "They are 113 of the 202 nuclear tests, all ",
+   null
+  ],
+  [
+   389,
+   "4",
+   "LST-3:10",
+   "value",
+   1,
+   "f the 202 nuclear tests, all 88 constellations, ",
+   null
+  ],
+  [
+   389,
+   "5",
+   "LST-3:11",
+   "value",
+   1,
+   "nuclear tests, all 88 constellations, 4 of the ",
+   null
+  ],
+  [
+   389,
+   "1",
+   "LST-3:3",
+   "value",
+   1,
+   "l 88 constellations, 4 of the 5 resolutions and ",
+   null
+  ],
+  [
+   389,
+   "2",
+   "LST-3:14",
+   "value",
+   1,
+   "tellations, 4 of the 5 resolutions and 1 of the ",
+   null
+  ],
+  [
+   389,
+   "119",
+   "LST-4:1",
+   "value",
+   1,
+   "Of the ",
+   null
+  ],
+  [
+   389,
+   "80",
+   "LST-4:2",
+   "value",
+   1,
+   "ed with their page, every particular agrees for ",
+   null
+  ],
+  [
+   389,
+   "8",
+   "LST-4:3",
+   "value",
+   2,
+   "cular agrees for 80 and agrees once rounded for ",
+   "LST-5:4"
+  ],
+  [
+   389,
+   "18",
+   "LST-4:4",
+   "value",
+   1,
+   "grees for 80 and agrees once rounded for 8; for ",
+   null
+  ],
+  [
+   389,
+   "13",
+   "LST-4:5",
+   "value",
+   2,
+   "a particular is not given on the page, and for ",
+   "LST-5:7"
+  ],
+  [
+   389,
+   "10",
+   "LST-5:5",
+   "value",
+   1,
+   "page, and for 13 a particular differs from it (",
+   null
+  ],
+  [
+   389,
+   "3",
+   "LST-5:10",
+   "value",
+   1,
+   "articular differs from it (10 nuclear tests and ",
+   null
+  ],
+  [
+   392,
+   "113",
+   "LST-8:1",
+   "value",
+   1,
+   "Of the ",
+   null
+  ],
+  [
+   392,
+   "32",
+   "LST-8:2",
+   "value",
+   1,
+   "Of the 113 nuclear tests, ",
+   null
+  ],
+  [
+   392,
+   "7",
+   "LST-8:3",
+   "value",
+   1,
+   "ow of Wikipedia's table on every particular and ",
+   null
+  ],
+  [
+   392,
+   "4",
+   "LST-8:4",
+   "value",
+   2,
+   "ble on every particular and 7 once rounded; for ",
+   "LST-14:3"
+  ],
+  [
+   392,
+   "46",
+   "LST-8:5",
+   "value",
+   1,
+   "once rounded; for 4 a particular was not found; ",
+   null
+  ],
+  [
+   392,
+   "23",
+   "LST-14:1",
+   "value",
+   1,
+   "6 differ on a particular, most often the yield (",
+   null
+  ],
+  [
+   392,
+   "21",
+   "LST-14:2",
+   "value",
+   1,
+   "t often the yield (23 particulars) or the date (",
+   null
+  ],
+  [
+   392,
+   "24",
+   "LST-8:6",
+   "value",
+   1,
+   "ield (23 particulars) or the date (21); and for ",
+   null
+  ],
+  [
+   392,
+   "70",
+   "LST-11:1",
+   "value",
+   1,
+   "",
+   null
+  ],
+  [
+   392,
+   "113",
+   "LST-8:1",
+   "value",
+   2,
+   "70 of the ",
+   "LST-11:2"
+  ],
+  [
+   392,
+   "20",
+   "LST-10:12",
+   "value",
+   1,
+   "70 of the 113 thus do not match; ",
+   null
+  ],
+  [
+   392,
+   "24",
+   "LST-8:6",
+   "value",
+   1,
+   "70 of the 113 thus do not match; 20 of the ",
+   null
+  ],
+  [
+   392,
+   "20",
+   "LST-10:17",
+   "value",
+   1,
+   "0 of the 24 without a row are Soviet tests, and ",
+   null
+  ],
+  [
+   392,
+   "46",
+   "LST-8:5",
+   "value",
+   1,
+   "4 without a row are Soviet tests, and 20 of the ",
+   null
+  ],
+  [
+   392,
+   "88",
+   "LST-9:1",
+   "value",
+   1,
+   "Of the ",
+   null
+  ],
+  [
+   392,
+   "78",
+   "LST-9:2",
+   "value",
+   1,
+   "Of the 88 constellations, ",
+   null
+  ],
+  [
+   392,
+   "10",
+   "LST-9:4",
+   "value",
+   1,
+   "llations, 78 agree on every particular, and for ",
+   null
+  ],
+  [
+   395,
+   "70",
+   "LST-11:1",
+   "value",
+   1,
+   "entries also disagree with the other source in ",
+   null
+  ],
+  [
+   395,
+   "113",
+   "LST-11:2",
+   "value",
+   1,
+   "es also disagree with the other source in 70 of ",
+   null
+  ],
+  [
+   395,
+   "202",
+   "ACC-11:3",
+   "value",
+   2,
+   "clear tests was withdrawn from the release: its ",
+   "LST-18:1"
+  ],
+  [
+   395,
+   "123",
+   "LST-16:1",
+   "value",
+   1,
+   "The ",
+   null
+  ],
+  [
+   395,
+   "93",
+   "LST-16:2",
+   "value",
+   1,
+   "s they are, each with its result (`listCheck`): ",
+   null
+  ],
+  [
+   395,
+   "30",
+   "LST-16:5",
+   "value",
+   1,
+   "`): 93 have no page to compare with, and of the ",
+   null
+  ],
+  [
+   395,
+   "3",
+   "LST-16:9",
+   "value",
+   1,
+   "e with, and of the 30 compared with their page, ",
+   null
+  ],
+  [
+   395,
+   "88",
+   "LST-17:1",
+   "value",
+   1,
+   "For the ",
+   null
+  ],
+  [
+   400,
+   "466,077",
+   "COR-1:1",
+   "value",
+   1,
+   "ngs and are not added together. In the release, ",
+   null
+  ],
+  [
+   400,
+   "27.57",
+   "COR-1:2",
+   "value",
+   1,
+   "added together. In the release, 466,077 claims (",
+   null
+  ],
+  [
+   400,
+   "85,588",
+   "COR-3:1",
+   "value",
+   1,
+   "For ",
+   null
+  ],
+  [
+   400,
+   "380,489",
+   "COR-4:1",
+   "value",
+   1,
+   "ord is the restored text of a vote description; ",
+   null
+  ],
+  [
+   400,
+   "22.511",
+   "COR-4:2",
+   "value",
+   1,
+   "red text of a vote description; 380,489 claims (",
+   null
+  ],
+  [
+   400,
+   "218,771",
+   "COR-2:3",
+   "value",
+   2,
+   "(22.511 %) carry a correction of another kind: ",
+   "MTH-29:20"
+  ],
+  [
+   400,
+   "468,692",
+   "COR-9:2",
+   "value",
+   1,
+   "ms of the database that are not marked deleted, ",
+   null
+  ],
+  [
+   400,
+   "383,104",
+   "COR-11:4",
+   "value",
+   2,
+   "rection of any kind on the day of the snapshot, ",
+   "COR-10:1"
+  ],
+  [
+   400,
+   "380,489",
+   "COR-11:1",
+   "value",
+   1,
+   "04 of them by one other than restored text: the ",
+   null
+  ],
+  [
+   400,
+   "182",
+   "COR-11:2",
+   "value",
+   1,
+   "ther than restored text: the 380,489 above, the ",
+   null
+  ],
+  [
+   400,
+   "2,433",
+   "COR-11:3",
+   "value",
+   1,
+   "80,489 above, the 182 retired patent claims and ",
+   null
+  ],
+  [
+   400,
+   "11",
+   "COR-5:1",
+   "value",
+   1,
+   "te, as its main branch held it on that day, has ",
+   null
+  ],
+  [
+   400,
+   "256,973",
+   "COR-5:2",
+   "value",
+   1,
+   "n that day, has 11 entries whose records sum to ",
+   null
+  ],
+  [
+   400,
+   "218,771",
+   "COR-6:L6",
+   "label",
+   1,
+   "th this release, records the replacement of the ",
+   null
+  ],
+  [
+   400,
+   "475,744",
+   "COR-6:2",
+   "value",
+   1,
+   "ment of the 218,771 texts and brings the sum to ",
+   null
+  ],
+  [
+   400,
+   "814",
+   "COR-8:1",
+   "value",
+   1,
+   "The same page lists ",
+   null
+  ],
+  [
+   405,
+   "1,319,155",
+   "REC-8:1",
+   "value",
+   1,
+   ": agent --> `verificationStatus` is VERIFIED on ",
+   null
+  ],
+  [
+   405,
+   "837",
+   "REC-10:1",
+   "value",
+   1,
+   "`humanReviewed` is true on ",
+   null
+  ],
+  [
+   405,
+   "794",
+   "REC-11:1",
+   "value",
+   1,
+   "`humanReviewed` is true on 837 claims, ",
+   null
+  ],
+  [
+   405,
+   "43",
+   "REC-12:1",
+   "value",
+   1,
+   "review is `reviewedBy`, which names a person on ",
+   null
+  ],
+  [
+   405,
+   "21",
+   "TRJ-8:1",
+   "value",
+   1,
+   "reviewedBy`, which names a person on 43 claims, ",
+   null
+  ],
+  [
+   410,
+   "52.9",
+   "COV-8:1",
+   "value",
+   1,
+   "ed records, and the five largest importers hold ",
+   null
+  ],
+  [
+   410,
+   "1,273,011",
+   "REC-7:1",
+   "value",
+   1,
+   "s assigned at ingest by an importer's rule: for ",
+   null
+  ],
+  [
+   410,
+   "176,276",
+   "REC-6:1",
+   "value",
+   1,
+   "3,011 claims the first row is the only row, and ",
+   null
+  ],
+  [
+   410,
+   "18,711",
+   "TRJ-3:1",
+   "value",
+   1,
+   "- The ",
+   null
+  ],
+  [
+   410,
+   "2,612",
+   "TRJ-17:6",
+   "value",
+   1,
+   "es that document is an encyclopedia article: on ",
+   null
+  ],
+  [
+   410,
+   "5,645",
+   "TRJ-17:5",
+   "value",
+   1,
+   "t is an encyclopedia article: on 2,612 of their ",
+   null
+  ],
+  [
+   410,
+   "2,392",
+   "TRJ-19:1",
+   "value",
+   1,
+   "For ",
+   null
+  ],
+  [
+   410,
+   "2,385",
+   "TRJ-19:2",
+   "value",
+   1,
+   "ounted change names a source outside Wikipedia: ",
+   null
+  ],
+  [
+   410,
+   "7",
+   "TRJ-19:3",
+   "value",
+   1,
+   "tside Wikipedia: 2,385 curated trajectories and ",
+   null
+  ],
+  [
+   410,
+   "1,050",
+   "TRJ-20:1",
+   "value",
+   1,
+   "",
+   null
+  ],
+  [
+   410,
+   "801",
+   "TRJ-20:2",
+   "value",
+   1,
+   "to a source outside Wikipedia by another route, ",
+   null
+  ],
+  [
+   410,
+   "1,335",
+   "TRJ-20:3",
+   "value",
+   1,
+   "m by the source search of a language model, and ",
+   null
+  ],
+  [
+   410,
+   "6,403",
+   "TRJ-23:1",
+   "value",
+   1,
+   "two claims, the notice and the retracted work (",
+   null
+  ],
+  [
+   410,
+   "103,434",
+   "MTH-31:1",
+   "value",
+   1,
+   "ng the importers sorted as building a sentence, ",
+   null
+  ],
+  [
+   410,
+   "189",
+   "MTH-25:10",
+   "value",
+   1,
+   "that language models drafted, only those of the ",
+   null
+  ],
+  [
+   410,
+   "87",
+   "CHK-16:1",
+   "value",
+   1,
+   "- The label of ",
+   null
+  ],
+  [
+   410,
+   "123",
+   "LST-16:1",
+   "value",
+   1,
+   "- ",
+   null
+  ],
+  [
+   410,
+   "93",
+   "LST-16:2",
+   "value",
+   1,
+   "are entries of four lists held in scripts, and ",
+   null
+  ],
+  [
+   410,
+   "18",
+   "URL-A-BLK:1",
+   "value",
+   2,
+   "nt, not whether the document is at the address: ",
+   null
+  ],
+  [
+   410,
+   "21",
+   "URL-B-BLK:1",
+   "value",
+   1,
+   "whether the document is at the address: 18 and ",
+   null
+  ],
+  [
+   410,
+   "38",
+   "URL-A-RES:3",
+   "value",
+   1,
+   "tus of success were a page for blocked clients, ",
+   null
+  ],
+  [
+   410,
+   "115",
+   "URL-B-RES:1",
+   "value",
+   1,
+   "success were a page for blocked clients, 38 and ",
+   null
+  ],
+  [
+   410,
+   "68",
+   "URL-A-CMP:3",
+   "value",
+   1,
+   "s stopped at one publisher's redirect page, and ",
+   null
+  ],
+  [
+   410,
+   "997",
+   "URL-A-CMP:1",
+   "value",
+   1,
+   "ped at one publisher's redirect page, and 68 of ",
+   null
+  ],
+  [
+   410,
+   "43",
+   "URL-B-CMP:3",
+   "value",
+   1,
+   "ne publisher's redirect page, and 68 of 997 and ",
+   null
+  ],
+  [
+   410,
+   "300",
+   "URL-B-CMP:1",
+   "value",
+   1,
+   "lisher's redirect page, and 68 of 997 and 43 of ",
+   null
+  ],
+  [
+   410,
+   "102",
+   "FIG-2A:11",
+   "value",
+   1,
+   "e, the page wrote the row's date to the day for ",
+   null
+  ],
+  [
+   410,
+   "193",
+   "FIG-2A:4",
+   "value",
+   1,
+   "wrote the row's date to the day for 102 of the ",
+   null
+  ],
+  [
+   410,
+   "119",
+   "FIG-2A:3",
+   "value",
+   2,
+   "he 193 rows whose page could be read, among the ",
+   "FIG-2:11"
+  ],
+  [
+   410,
+   "17",
+   "REC-13:4",
+   "value",
+   1,
+   "- The upstream terms are unclear for ",
+   null
+  ],
+  [
+   410,
+   "74",
+   "REC-13:6",
+   "value",
+   1,
+   "clear for 17 importers and were not checked for ",
+   null
+  ],
+  [
+   410,
+   "76.7",
+   "REL-3:1",
+   "value",
+   1,
+   "them was not checked (Supplementary Note 9). - ",
+   null
+  ],
+  [
+   430,
+   "2.0.1",
+   "USE-1:V2",
+   "version",
+   1,
+   "below were run on the release files with DuckDB ",
+   null
+  ],
+  [
+   430,
+   "3.1.2",
+   "USE-1:V3",
+   "version",
+   1,
+   "DB 2.0.1 [@raasveldt2019duckdb] and with pandas ",
+   null
+  ],
+  [
+   430,
+   "27.0.0",
+   "USE-1:V4",
+   "version",
+   1,
+   "pandas 3.1.2 [@mckinney2010pandas] and pyarrow ",
+   null
+  ],
+  [
+   430,
+   "3.14.7",
+   "USE-1:V1",
+   "version",
+   1,
+   "nney2010pandas] and pyarrow 27.0.0 under Python ",
+   null
+  ],
+  [
+   468,
+   "1,690,270",
+   "ACC-8:1",
+   "value",
+   1,
+   "-- DRAFT: agent --> The first statement returns ",
+   null
+  ],
+  [
+   468,
+   "34,434",
+   "TRJ-1:1",
+   "value",
+   1,
+   "> The first statement returns 1,690,270 claims, ",
+   null
+  ],
+  [
+   468,
+   "15,723",
+   "TRJ-2:1",
+   "value",
+   1,
+   "ment returns 1,690,270 claims, 34,434 in T2 and ",
+   null
+  ],
+  [
+   468,
+   "10,279",
+   "TRJ-14:1",
+   "value",
+   1,
+   "es the T1 claims by the origin of their change: ",
+   null
+  ],
+  [
+   468,
+   "5,077",
+   "TRJ-7:1",
+   "value",
+   1,
+   "f their change: 10,279 from an upstream record, ",
+   null
+  ],
+  [
+   468,
+   "367",
+   "TRJ-13:1",
+   "value",
+   1,
+   "upstream record, 5,077 curated trajectories and ",
+   null
+  ],
+  [
+   468,
+   "128",
+   "CHK-14:1",
+   "value",
+   1,
+   "ts the rows of the enrichment check by outcome: ",
+   null
+  ],
+  [
+   468,
+   "161",
+   "CHK-15:1",
+   "value",
+   1,
+   ": 128 supported and, in seven other values, the ",
+   null
+  ],
+  [
+   492,
+   "16,358",
+   "TRJ-11:2",
+   "value",
+   1,
+   "same three counts, the counted changes by type (",
+   null
+  ],
+  [
+   492,
+   "18,711",
+   "TRJ-11:4",
+   "value",
+   1,
+   "ounted changes by type (16,358 of type `t1` and ",
+   null
+  ],
+  [
+   492,
+   "10,279",
+   "TRJ-14:1",
+   "value",
+   1,
+   "type `t1` and 18,711 of type `t2_only`) and the ",
+   null
+  ],
+  [
+   495,
+   "205,182",
+   "HIS-3:1",
+   "value",
+   1,
+   "ajectory, and a row of kind `same_day_relabel` (",
+   null
+  ],
+  [
+   495,
+   "18,711",
+   "TRJ-3:1",
+   "value",
+   1,
+   "- Quote T2 together with T1. ",
+   null
+  ],
+  [
+   495,
+   "34,434",
+   "TRJ-1:1",
+   "value",
+   1,
+   "- Quote T2 together with T1. 18,711 of the ",
+   null
+  ],
+  [
+   495,
+   "15,723",
+   "TRJ-2:1",
+   "value",
+   1,
+   "e is documented only by the claim's own record; ",
+   null
+  ],
+  [
+   495,
+   "5,697",
+   "TRJ-5:1",
+   "value",
+   1,
+   "- `curatedTrajectory` (",
+   null
+  ],
+  [
+   495,
+   "603",
+   "TRJ-15:1",
+   "value",
+   1,
+   "ctory` (5,697 claims) and `enrichedTrajectory` (",
+   null
+  ],
+  [
+   495,
+   "289",
+   "CHK-1:1",
+   "value",
+   1,
+   "es the state of the loop for each script. - The ",
+   null
+  ],
+  [
+   495,
+   "161",
+   "CHK-15:1",
+   "value",
+   1,
+   "he outcome of their check in `sourceCheck`. The ",
+   null
+  ],
+  [
+   495,
+   "31",
+   "CHK-18:1",
+   "value",
+   1,
+   "re in the file and never in `trajectoryChange`. ",
+   null
+  ],
+  [
+   495,
+   "87",
+   "CHK-16:1",
+   "value",
+   1,
+   "The flag does not change a claim's label: on ",
+   null
+  ],
+  [
+   495,
+   "64",
+   "TRJ-25:1",
+   "value",
+   1,
+   "- `fromAxis` is the value stored with a row. On ",
+   null
+  ],
+  [
+   495,
+   "33",
+   "TRJ-25:2",
+   "value",
+   1,
+   "not the status of the kept row before them, for ",
+   null
+  ],
+  [
+   495,
+   "123",
+   "LST-16:1",
+   "value",
+   1,
+   "- The ",
+   null
+  ],
+  [
+   495,
+   "93",
+   "LST-16:2",
+   "value",
+   1,
+   "the result of their comparison in `listCheck`; ",
+   null
+  ],
+  [
+   495,
+   "202",
+   "ACC-11:3",
+   "value",
+   1,
+   "The ",
+   null
+  ],
+  [
+   495,
+   "19,896",
+   "REC-13:7",
+   "value",
+   1,
+   "- `upstreamLicenceStatus` applies to each row: ",
+   null
+  ],
+  [
+   495,
+   "16,363",
+   "REC-13:9",
+   "value",
+   1,
+   "to each row: 19,896 claims are share-alike and ",
+   null
+  ],
+  [
+   495,
+   "303,280",
+   "REC-13:3",
+   "value",
+   1,
+   "3 non-commercial, and the terms are unclear for ",
+   null
+  ],
+  [
+   495,
+   "152,518",
+   "REC-13:5",
+   "value",
+   1,
+   "re unclear for 303,280 and were not checked for ",
+   null
+  ],
+  [
+   495,
+   "6,640",
+   "HIS-7:1",
+   "value",
+   1,
+   "Leave out history rows with `placeholderDate` (",
+   null
+  ],
+  [
+   495,
+   "6,603",
+   "HIS-8:1",
+   "value",
+   1,
+   "g a status, and mind `claimEmergedPlaceholder` (",
+   null
+  ],
+  [
+   495,
+   "176,260",
+   "COV-2:1",
+   "value",
+   1,
+   "The ",
+   null
+  ],
+  [
+   495,
+   "154",
+   "COV-9:1",
+   "value",
+   1,
+   "",
+   null
+  ],
+  [
+   495,
+   "761",
+   "REC-22:1",
+   "value",
+   1,
+   "one last), then `occurredAt`, then `createdAt`: ",
+   null
+  ],
+  [
+   495,
+   "165",
+   "REC-18:1",
+   "value",
+   1,
+   "On ",
+   null
+  ],
+  [
+   495,
+   "76.7",
+   "REL-3:1",
+   "value",
+   1,
+   "relations_context` holds machine-derived links, ",
+   null
+  ],
+  [
+   495,
+   "3,316,350",
+   "REL-7:1",
+   "value",
+   1,
+   "ine-derived links, 76.7 % of all relation rows; ",
+   null
+  ],
+  [
+   495,
+   "814",
+   "COR-8:1",
+   "value",
+   1,
+   "or a country and a period, and nothing more. - ",
+   null
+  ],
+  [
+   495,
+   "344,462",
+   "MTH-29:19",
+   "value",
+   1,
+   "The titles of the ",
+   null
+  ],
+  [
+   495,
+   "7,073",
+   "MTH-34:1",
+   "value",
+   1,
+   ",462 OpenAlex claims are as OpenAlex gave them: ",
+   null
+  ],
+  [
+   495,
+   "1,181",
+   "MTH-34:2",
+   "value",
+   1,
+   "OpenAlex gave them: 7,073 carry markup tags and ",
+   null
+  ],
+  [
+   516,
+   "2.0.0",
+   "ID-3:V1",
+   "version",
+   1,
+   "ons [@er_zenodo]; the version described here is ",
+   null
+  ],
+  [
+   516,
+   "4.0",
+   "ID-6:1",
+   "value",
+   1,
+   "released under the Creative Commons Attribution ",
+   null
+  ],
+  [
+   516,
+   "0003343544",
+   "ID-4:1",
+   "value",
+   1,
+   "in the NLM Dataset Catalog under the identifier ",
+   null
+  ],
+  [
+   521,
+   "26.10.0",
+   "MTH-13:V7",
+   "version",
+   1,
+   "L 17.11. The numbers were computed with Node.js ",
+   null
+  ],
+  [
+   521,
+   "1.5.6",
+   "MTH-13:V1",
+   "version",
+   1,
+   "Node.js 26.10.0 and DuckDB (`@duckdb/node-api` ",
+   null
+  ],
+  [
+   521,
+   "6.19.3",
+   "MTH-13:V2",
+   "version",
+   1,
+   "5.6-r.1), and the schema is managed with Prisma ",
+   null
+  ],
+  [
+   521,
+   "17.11",
+   "MTH-13:1",
+   "value",
+   1,
+   "The database at the snapshot was PostgreSQL ",
+   null
+  ],
+  [
+   521,
+   "1",
+   "MTH-13:4",
+   "value",
+   1,
+   "26.10.0 and DuckDB (`@duckdb/node-api` 1.5.6-r.",
+   null
+  ],
+  [
+   539,
+   "5,697",
+   "TRJ-5:1",
+   "value",
+   1,
+   "status histories and fetched the sources of the ",
+   null
+  ],
+  [
+   539,
+   "21",
+   "TRJ-8:1",
+   "value",
+   1,
+   "e model's own. A person's review is recorded on ",
+   null
+  ],
+  [
+   539,
+   "603",
+   "TRJ-15:1",
+   "value",
+   1,
+   "rafted later history rows and their sources for ",
+   null
+  ],
+  [
+   539,
+   "189",
+   "MTH-25:10",
+   "value",
+   1,
+   "lk importers: without access to the web for the ",
+   null
+  ],
+  [
+   539,
+   "1,148",
+   "LLM-4:1",
+   "value",
+   1,
+   "or curated transitions. A rule in code accepted ",
+   null
+  ],
+  [
+   539,
+   "16",
+   "LLM-8:4",
+   "value",
+   1,
+   "de Code client, with no model fixed, to extract ",
+   null
+  ],
+  [
+   539,
+   "2,442",
+   "LLM-13:2",
+   "value",
+   1,
+   "w the figures and typeset this document. Of the ",
+   null
+  ],
+  [
+   539,
+   "1,424",
+   "LLM-13:1",
+   "value",
+   1,
+   "repository up to the commit of the export code, ",
+   null
+  ],
+  [
+   539,
+   "123",
+   "MTH-32:2",
+   "value",
+   1,
+   "ase hold their records as a list in the script (",
+   null
+  ],
+  [
+   539,
+   "202",
+   "MTH-32:20",
+   "value",
+   1,
+   "s), as does a fifth that was withdrawn from it (",
+   null
+  ],
+  [
+   539,
+   "5.2",
+   "LLM-12:1",
+   "value",
+   1,
+   "paper Claude Code, with the model Claude Fable ",
+   null
+  ],
+  [
+   539,
+   "289",
+   "CHK-1:1",
+   "value",
+   1,
+   "laude Fable 5.2, fetched the pages named by the ",
+   null
+  ],
+  [
+   539,
+   "325",
+   "LST-1:1",
+   "value",
+   1,
+   "pports its row, and read the pages cited by the ",
+   null
+  ],
+  [
+   539,
+   "5.2",
+   "LLM-12:1",
+   "value",
+   1,
+   "pt.** Claude Code, with the models Claude Fable ",
+   null
+  ],
+  [
+   539,
+   "5.5",
+   "LLM-12:2",
+   "value",
+   1,
+   "ith the models Claude Fable 5.2 and Claude Opus ",
+   null
+  ],
+  [
+   553,
+   "7",
+   "FIG-1:1",
+   "value",
+   1,
+   "release and how they join.** The boxes are the ",
+   null
+  ],
+  [
+   553,
+   "30,019",
+   "FIG-1:4",
+   "value",
+   1,
+   "me rows: `status_history.sourceId` is filled on ",
+   null
+  ],
+  [
+   553,
+   "34,434",
+   "FIG-1:6",
+   "value",
+   2,
+   "ry row of `claims`. The trajectory layer is the ",
+   "TRJ-1:1"
+  ],
+  [
+   553,
+   "15,723",
+   "FIG-1:8",
+   "value",
+   2,
+   "t one counted change (`trajectoryT2`), of which ",
+   "TRJ-2:1"
+  ],
+  [
+   553,
+   "2.0.0",
+   "ID-3:V1",
+   "version",
+   1,
+   "ounted changes. The counts are those of version ",
+   null
+  ],
+  [
+   553,
+   "5.2",
+   "LLM-12:1",
+   "value",
+   1,
+   "oding assistant Claude Code (model Claude Fable ",
+   null
+  ],
+  [
+   556,
+   "5,077",
+   "FIG-2:2",
+   "value",
+   1,
+   "and are not a sample of the curated set. Of the ",
+   null
+  ],
+  [
+   556,
+   "119",
+   "FIG-2:11",
+   "value",
+   1,
+   "Of the 5,077 curated trajectories that meet T1, ",
+   null
+  ],
+  [
+   556,
+   "240",
+   "FIG-2:9",
+   "value",
+   1,
+   "o year BC or BCE in the text; a text of at most ",
+   null
+  ],
+  [
+   556,
+   "119",
+   "FIG-2:11",
+   "value",
+   1,
+   "s.ts`) requested the source of every row of the ",
+   null
+  ],
+  [
+   556,
+   "85",
+   "FIG-2:17",
+   "value",
+   1,
+   "quested the source of every row of the 119: for ",
+   null
+  ],
+  [
+   556,
+   "21",
+   "FIG-2:23",
+   "value",
+   1,
+   "f the 119: for 85 a source did not resolve, for ",
+   null
+  ],
+  [
+   556,
+   "13",
+   "FIG-2:24",
+   "value",
+   1,
+   "ge did not write its row's date to the day, and ",
+   null
+  ],
+  [
+   556,
+   "13",
+   "FIG-2:24",
+   "value",
+   1,
+   "sts. The AI assistant read the first six of the ",
+   null
+  ],
+  [
+   556,
+   "5.2",
+   "LLM-12:1",
+   "value",
+   1,
+   "oding assistant Claude Code (model Claude Fable ",
+   null
+  ],
+  [
+   559,
+   "10",
+   "FIG-3:9",
+   "value",
+   1,
+   "atus label by domain.** One bar for each of the ",
+   null
+  ],
+  [
+   559,
+   "59",
+   "FIG-3:1",
+   "value",
+   1,
+   "nd UNRESOLVABLE and the claims without a label, ",
+   null
+  ],
+  [
+   559,
+   "1",
+   "FIG-3:7",
+   "value",
+   1,
+   "ims without a label, 59 claims in all and under ",
+   null
+  ],
+  [
+   559,
+   "5.2",
+   "LLM-12:1",
+   "value",
+   1,
+   "oding assistant Claude Code (model Claude Fable ",
+   null
+  ],
+  [
+   562,
+   "1,507,407",
+   "FIG-4:6",
+   "value",
+   1,
+   "jectory layer on the same periods.** **a**, The ",
+   null
+  ],
+  [
+   562,
+   "176,260",
+   "FIG-4:7",
+   "value",
+   1,
+   "he colours are assigned anew in each panel. The ",
+   null
+  ],
+  [
+   562,
+   "6,603",
+   "FIG-4:8",
+   "value",
+   1,
+   "anel. The 176,260 claims without a date and the ",
+   null
+  ],
+  [
+   562,
+   "34,432",
+   "FIG-4:9",
+   "value",
+   1,
+   "ate are on neither panel, so that panel b holds ",
+   null
+  ],
+  [
+   562,
+   "34,434",
+   "FIG-4:10",
+   "value",
+   2,
+   "ther panel, so that panel b holds 34,432 of the ",
+   "TRJ-1:1"
+  ],
+  [
+   562,
+   "15,721",
+   "FIG-4:12",
+   "value",
+   1,
+   "anel b holds 34,432 of the 34,434 T2 claims and ",
+   null
+  ],
+  [
+   562,
+   "15,723",
+   "FIG-4:13",
+   "value",
+   2,
+   "4,432 of the 34,434 T2 claims and 15,721 of the ",
+   "TRJ-2:1"
+  ],
+  [
+   562,
+   "5.2",
+   "LLM-12:1",
+   "value",
+   1,
+   "oding assistant Claude Code (model Claude Fable ",
+   null
+  ]
+ ]
+}

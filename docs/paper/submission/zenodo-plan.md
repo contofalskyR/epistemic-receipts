@@ -6,37 +6,40 @@ was saved on 2026-10-24 (`docs/paper/zenodo/record-23049992-2026-10-24.json`) an
 folder. No call to Zenodo, not even a read of the public record, is made without the owner's yes in the session
 that makes it.
 
-Run on 2026-12-25 with the working tree of Build 5 on top of commit `2523bc0` (the commit before the one that
-added this file). The output names the commit it ran at, in the section on the two documents; the templates of
-those documents have not changed since. **Run it again before any yes**, on the commit that is current then:
+Run on 2026-12-25 at 19:16 UTC, in Build 6b, on the release of that build (`~/er-export/release-2026-12-25b`,
+the second export of the day), with the working tree of the build on top of commit `58b2f59`. The run of Build 5
+was on the export that this one replaces. The output names the commit it ran at, in the section on the two
+documents; the templates of those documents have not changed since that commit. **Run it again before any
+yes**, on the commit that is current then:
 
 ```sh
-npx tsx scripts/paper/zenodo-version.ts --export ~/er-export/release-2026-12-25
+npx tsx scripts/paper/zenodo-version.ts --export ~/er-export/release-2026-12-25b
 ```
 
 ## Before the first yes
 
 The writing handoff (Phase 5) asks for four things before a version is made. Three more come from the work
-since. None of them is done.
+since. One of the seven is done (f); the states are those of the end of Build 6b.
 
 | | What | State | Whose |
 |---|---|---|---|
 | a | The dump of version 1.0.0 (12.06 GB) is inspected for personal data: confirmed clean, or the file is removed by Zenodo support | open (`../before-submission.md`, `../external-facts.md`) | Robert; any contact with Zenodo support is his |
 | b | The annotation results are in | open: no item is labelled (ANN-6) | Robert |
 | c | Feldman has been told | open: "Tell his advisor (sole authorship stands)" is on the list of the owner's items (`../decisions.md` §3) | Robert |
-| d | Every section is read and every `DRAFT` marker replaced | open: 100 `DRAFT` blocks and 1 `STUB` in `manuscript.md`, 65 `DRAFT` blocks in `supplement.md` (which is rendered into `Supplement.pdf`, a file of this upload) | Robert |
-| e | The `/corrections` entry on the withdrawn nuclear-test claims is live: PR #47 merged and `main` deployed | open: the PR waits for the merge, and the hosting account is paused | Robert merges and deploys |
-| f | The question of abstract text is decided (below) | open, new in Build 5 | Robert |
-| g | The two texts of the record are read: the description (in the output below) and the lines of `README_DATA.md` that change | open (`../decisions.md` 2.60) | Robert |
+| d | Every section is read and every `DRAFT` marker replaced | open: 100 `DRAFT` blocks and 1 `STUB` in `manuscript.md`, 65 `DRAFT` blocks in `supplement.md` (which is rendered into `Supplement.pdf`, a file of this upload). From the review packet of Build 6b on, the text he reads and edits is `docs/paper/latex/manuscript.tex`, where each block carries the same marker as a comment | Robert |
+| e | The `/corrections` entries on the withdrawn nuclear-test claims and on the batch `openalex-title-2026-12` are live: PR #47 and PR #48 merged and `main` deployed | open: PR #47 was merged on 2026-12-25; PR #48 is open; `main` is not deployed, the hosting account is paused | Robert merges and deploys |
+| f | The question of abstract text is decided (below) | **done**: decided by him on 2026-12-25 (a correction of the database, which he ran) and carried out in Build 6b (the second export). Left of it, and his: where copies of the former texts still are (`../decisions.md` 2.95; item 8 of the decisions page of the review packet) | Robert |
+| g | The two texts of the record are read: the description (in the output below) and `README_DATA.md` as the second export rendered it (`~/er-export/release-2026-12-25b/README_DATA.md`; its template is `../README_DATA.md`) | open (`../decisions.md` 2.60). Since Build 6a the README also says that the text of the OpenAlex claims is the title as OpenAlex gave it, and names the batch | Robert |
 
 Why (e) comes before the version: the README of the release says that the corrections page records the
-withdrawal, and a published version cannot be changed.
+withdrawal, and it names the batch `openalex-title-2026-12`, whose entry is the one of PR #48. A published
+version cannot be changed.
 
-Why (f) comes before the version: for 218,771 claims of the two OpenAlex importers (207,793 and 10,978; MTH-29)
-the text of the claim is the opening of the work's abstract, and OpenAlex's documentation says that it "does
-not ship plaintext abstracts for legal reasons" (`../decisions.md` 2.66). If the answer is to release the title
-in place of the abstract's opening, the release is exported again and every file below changes. After the
-second yes the files of the version are public for good.
+Why (f) came before the version: for 218,771 claims of the two OpenAlex importers (207,793 and 10,978; MTH-29)
+the text of the claim was the opening of the work's abstract, and OpenAlex's documentation says that it "does
+not ship plaintext abstracts for legal reasons" (`../decisions.md` 2.66). The owner's answer was to put the
+stored title in its place in the database; the release was exported again, and the files below are those of
+the second export. After the second yes the files of the version are public for good.
 
 ## The steps, each on a yes of its own
 
@@ -53,6 +56,11 @@ second yes the files of the version are public for good.
    `cover-letter.md`, `er_zenodo` in `references.bib` (title, version, year), `CITATION.cff`, and the rows ID-2 and
    ID-3 of `figures-for-paper.md`. Then `scripts/paper/build-manuscript.sh` and
    `npx tsx scripts/paper/submission-check.ts --final`. The order from there to the tag is in `../tag-plan.md`.
+   **Since the review packet of Build 6b** the manuscript is `docs/paper/latex/manuscript.tex` and its prose is
+   the owner's: the agent writes the DOI into `references.bib`, `CITATION.cff` and the rows ID-2 and ID-3 (from
+   which `numbers.tex` is written again), and gives him the value for the three notes of his text that mark it.
+   The consistency pass has to read the `.tex` before it is the gate of the tag (`../before-submission.md`, The
+   review packet).
 
 ## What to look at in the output
 
@@ -74,19 +82,20 @@ second yes the files of the version are public for good.
    label. It is one of the two texts of (g).
 6. **The file of version 1.0.0.** The dump is not a file of the new version. It stays a file of version 1.0.0,
    which stays public unless Zenodo support removes the file: that is (a).
-7. **The two documents.** `README_DATA.md` loses the R statement (owner, Build 5 answer 5) and gets the exact
-   sentence on source links (`../decisions.md` 2.60): 11 lines go and 4 come. `DATA_DICTIONARY.md` does not
-   change. The checksums of `README_DATA.md` and `MANIFEST.json` in the list are those of the files as they are
-   now; both files are rewritten at upload.
+7. **The two documents.** Neither changes when it is rendered again: the second export rendered both from the
+   templates as they are now (in Build 5 the README still had the R statement and lacked the exact sentence on
+   source links; the second export has both changes). The checksums of `README_DATA.md` and `MANIFEST.json` in
+   the list are those of the files as they are now; both files are rewritten at upload, for the citation line.
 8. **`Supplement.pdf`.** The 18th file, from `docs/paper/Supplement.pdf`; its checksum in the list is the one of
-   the render of Build 5. If `supplement.md` changes, render before the first yes.
+   the render of Build 6b. If `supplement.md` changes, render before the first yes. The supplement stays a
+   Markdown text that the agent renders; the owner's rule on LaTeX is for the manuscript.
 9. **Review by referees.** The journal asks that the data can be downloaded without registration during the
    first round. A published version gives that, which is why the order of `../tag-plan.md` publishes before the
    submission.
 
 ---
 
-Everything below this line is the output of the dry run of 2026-12-25, unchanged.
+Everything below this line is the output of the dry run of 2026-12-25, 19:16 UTC, unchanged.
 
 # Zenodo new version — dry run
 
@@ -184,8 +193,8 @@ Removed from the new version (inherited from 1.0.0):
 - epistemic_receipts_backup.dump  12.06 GB  md5:8a33f93aefd150aa01160c119e01a94a
 
 Uploaded:
-- claims.csv.gz                           208.7 MB  1,690,270 rows  sha256:7739488e98bdd0d1…
-- claims.parquet                          181.7 MB  1,690,270 rows  sha256:5a74171c8eab1f96…
+- claims.csv.gz                           168.5 MB  1,690,270 rows  sha256:5fb0c533d5ed2121…
+- claims.parquet                          154.2 MB  1,690,270 rows  sha256:1f720ac3249d505d…
 - status_history.csv.gz                    46.3 MB  1,755,961 rows  sha256:e8ea443fb2c88cdf…
 - status_history.parquet                   44.1 MB  1,755,961 rows  sha256:1ad7c307994ee20e…
 - sources.csv.gz                           74.2 MB  1,625,388 rows  sha256:3a24cb60b0ab3bf4…
@@ -196,36 +205,21 @@ Uploaded:
 - claim_relations.parquet                  29.9 MB  1,085,347 rows  sha256:3a96191f7fbef5a0…
 - claim_relations_context.csv.gz           66.8 MB  3,575,794 rows  sha256:368f6b9b93246203…
 - claim_relations_context.parquet          43.7 MB  3,575,794 rows  sha256:db2a0d8634a7663b…
-- pipelines.csv.gz                          0.0 MB  173 rows  sha256:1eaf6655740964ef…
-- pipelines.parquet                         0.0 MB  173 rows  sha256:957c2ccbd05caa00…
-- DATA_DICTIONARY.md                        0.0 MB  sha256:e5a8c9c427d06d50…
-- README_DATA.md                            0.0 MB  sha256:4c34dd9c1a4e3bf2…
+- pipelines.csv.gz                          0.0 MB  173 rows  sha256:9d7c9bd848a837c9…
+- pipelines.parquet                         0.0 MB  173 rows  sha256:e96cfefef6fce65f…
+- DATA_DICTIONARY.md                        0.0 MB  sha256:4afa10e4fd54621e…
+- README_DATA.md                            0.0 MB  sha256:2d7af84b10fd9015…
 - MANIFEST.json                             0.1 MB
-- Supplement.pdf                            0.1 MB  sha256:f8bae2920b8c1430…  (from docs/paper/Supplement.pdf; a document of the record, not a file of the export)
+- Supplement.pdf                            0.1 MB  sha256:e7cc8dde3c2fa60c…  (from docs/paper/Supplement.pdf; a document of the record, not a file of the export)
 
-18 files, 0.94 GB (Zenodo limit: 100 files, 50 GB).
+18 files, 0.87 GB (Zenodo limit: 100 files, 50 GB).
 
 ## Documents rendered again before upload
 
-DATA_DICTIONARY.md and README_DATA.md are renderings of docs/paper/data-dictionary.md and docs/paper/README_DATA.md, filled with the counts the export recorded of its own files (MANIFEST.json → profile). Before upload they are rendered again from the templates at commit 2523bc0; the data files are not touched.
+DATA_DICTIONARY.md and README_DATA.md are renderings of docs/paper/data-dictionary.md and docs/paper/README_DATA.md, filled with the counts the export recorded of its own files (MANIFEST.json → profile). Before upload they are rendered again from the templates at commit 58b2f59; the data files are not touched.
 
 - DATA_DICTIONARY.md: no change
-- README_DATA.md: changes, 13,442 → 13,409 bytes before the citation is filled (11 lines go, 4 come)
-      - 1. **Record layer** — every claim (`claims`), generated from one upstream record and linked to the document it
-      -    came from (`edges` → `sources`). Claims carry an `epistemicAxis` label (RECORDED, SETTLED, CONTESTED, OPEN,
-      - **R (arrow)**
-      - 
-      - ```r
-      - library(arrow); library(dplyr)
-      - claims  <- read_parquet("claims.parquet")
-      - history <- read_parquet("status_history.parquet")
-      - history |> filter(!is.na(trajectoryChange)) |> count(toAxis)
-      - ```
-      - 
-      + 1. **Record layer** — every claim (`claims`). A claim of a bulk importer was generated from one upstream record;
-      +    its links to source documents are rows of `edges` (→ `sources`). Not every claim has such a row; a claim
-      +    without one has a source only where a row of its history names one (`status_history.sourceId`). Claims carry
-      +    an `epistemicAxis` label (RECORDED, SETTLED, CONTESTED, OPEN,
+- README_DATA.md: no change
 
 ## Citation line in README_DATA.md
 

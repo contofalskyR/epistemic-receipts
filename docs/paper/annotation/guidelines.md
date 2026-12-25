@@ -159,8 +159,8 @@ Rule 2 and rule 9 are decided (D1, D2). The other rules are proposals.
    archive catalogue entry, a registry entry, an indicator value, a filing, a bill that was introduced.
    An act that was later undone falls under rule 9.
 3. **A published paper is RECORDED** unless the sources show that its finding has become the accepted view
-   (SETTLED), is actively disputed (CONTESTED) or has been retracted (REVERSED). How plausible the abstract sounds
-   does not count.
+   (SETTLED), is actively disputed (CONTESTED) or has been retracted (REVERSED). How plausible the paper sounds
+   from its title does not count.
 4. **REVERSED needs a formal act** by a body with the authority to undo the claim: a retraction notice, a repeal,
    an overruling judgment, a withdrawal of approval. Where such an act exists, answer REVERSED even if some people
    still defend the claim.
@@ -201,7 +201,7 @@ UNRESOLVABLE have one example each, because the release holds four claims of eac
 
 | Label | Claim | Sources | Why |
 |---|---|---|---|
-| RECORDED | `cmpm8ztf83rtdsadnh6ilzz51` "The scientific study of associative learning began nearly 100 years ago with the pioneering studies of Thorndike and Pavlov, and it continues today as an active area of research and theory. …" (1997) | https://doi.org/10.1146/annurev.psych.48.1.573 | A published paper. Publication puts it in the record; nothing in the sources shows a community verdict on it (rule 3). |
+| RECORDED | `cmpm8ztf83rtdsadnh6ilzz51` "WHAT'S ELEMENTARY ABOUT ASSOCIATIVE LEARNING?" (1997) | https://doi.org/10.1146/annurev.psych.48.1.573 | A published paper. Publication puts it in the record; nothing in the sources shows a community verdict on it (rule 3). |
 | RECORDED | `cmq2rubki00tdsay2rklllnqx` "“Letter from E. W. Kenworthy to John Sengstacke” — archived at NARA, Record Group 220" (1950) | https://catalog.archives.gov/id/284920885 | An archive catalogue entry: a record that the item exists (rule 2). |
 | SETTLED | `cmq5l12065tnwsal8afqclyq9` "The U.S. House of Representatives voted 418-1 on “Providing for the consideration of H.R. 1088, Investor and Capital Markets Fee Relief Act” (Congress 107, Roll Call 161, 2001-06-14) — passed." | https://voteview.com/rollcall/RH1070161 | A certified vote result: a completed institutional act (rule 2). |
 | SETTLED | `cmq7e9w4h0000sa8h5733e00z` "Tobacco smoking is a primary cause of lung cancer in humans." (1950) | https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2038856/ ; https://profiles.nlm.nih.gov/spotlight/nn/catalog/nlm:nlmuid-101584932X202-doc ; https://www.naag.org/our-work/naag-center-for-tobacco-and-public-health/the-master-settlement-agreement/ | Stable consensus of the expert literature and of public-health bodies. |

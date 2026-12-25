@@ -123,6 +123,7 @@ const FIGURES_MD = `# Figures
 | A-1 | Claims | 1,690,270 | release | manifest | Methods |
 | T-1 | T2 | 34,434 | release | x | Methods |
 | T-2 | T1 | 15,723 | release | x | Methods |
+| MTH-33 | The commit of the code that exported the release | abc1234 · yes | release | manifest | Code Availability |
 
 <!-- END GENERATED -->
 `;
@@ -130,6 +131,7 @@ const FIGURES_MD = `# Figures
 const section = (name: string) =>
   name === "Methods" ? `## Methods\n\n<!-- DRAFT: agent -->\nThe corpus holds 1,690,270 rows. <!-- fig: A-1 --> A register is read by an importer [@key_a].`
   : name === "Figure legends" ? `## Figure legends\n\n<!-- DRAFT: agent -->\n**Figure 1. The two layers.** Drawn by a script.`
+  : name === "Code Availability" ? `## Code Availability\n\n<!-- DRAFT: agent -->\nThe release was exported by the code at commit \`abc1234\`. <!-- fig: MTH-33 -->`
   : name === "Data Records" ? `## Data Records\n\n<!-- DRAFT: agent -->\nThe files are listed in Table 1 [@key_b].\n\n<!-- DRAFT: agent -->\n**Table 1.** The files.`
   : `## ${name}\n\n<!-- DRAFT: agent -->\nA sentence of the section, with the first row named as an ordinal.`;
 const MANUSCRIPT = `# A small corpus of records with dated changes\n\n${SECTION_ORDER.map(section).join("\n\n")}\n`;
@@ -147,7 +149,7 @@ const inManuscript = (from: string, to: string) => {
 describe("consistencyPass, on made-up texts", () => {
   it("lets every item hold on a text that keeps the rules, and leaves open only what waits for the author", () => {
     const items = pass();
-    expect([...items.keys()]).toEqual(["numbers", "title", "abstract", "methods", "phrases-manuscript", "phrases-supplement", "first", "rules",
+    expect([...items.keys()]).toEqual(["numbers", "export-commit", "title", "abstract", "methods", "phrases-manuscript", "phrases-supplement", "first", "rules",
       "sections", "figures", "citations", "references", "draft", "robert-writes", "pending"]);
     const notHolding = [...items.values()].filter((i) => i.state !== "holds").map((i) => [i.id, i.state]);
     expect(notHolding).toEqual([["draft", "open"]]);
@@ -162,6 +164,12 @@ describe("consistencyPass, on made-up texts", () => {
   it("fails a number that no cited row carries, in the manuscript or in the supplement", () => {
     expect(state(inManuscript("1,690,270 rows", "1,690,271 rows"), "numbers")).toBe("fails");
     expect(state({ supplement: SUPPLEMENT.replace("listed by importer", "listed by 173 importers") }, "numbers")).toBe("fails");
+  });
+
+  it("fails a commit of the export that the row of the manifest does not carry, and a manuscript that names none", () => {
+    expect(state({}, "export-commit")).toBe("holds");
+    expect(state(inManuscript("commit `abc1234`", "commit `def5678`"), "export-commit")).toBe("fails");
+    expect(state(inManuscript("at commit `abc1234`", "as the manifest records"), "export-commit")).toBe("fails");
   });
 
   it("fails a title with a colon, a parenthesis, a barred word, the dataset's name, or more than 110 characters", () => {

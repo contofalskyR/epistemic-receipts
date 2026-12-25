@@ -31,6 +31,12 @@
  *                     byte as it is, and a key that differs only in the sizes of strata and in the flag of the
  *                     enrichment check, or nothing is written. Writes key.csv and sample-manifest.json; never
  *                     sample.csv)
+ *          --refresh-texts <importer,importer> (a correction changed the text of claims of these importers in the
+ *                     database, and the release was exported again: the draw from the new export must give the
+ *                     same items with the same numbers, claim ids, dates and sources as the sample.csv that is
+ *                     there, and a key that differs only as --rebase allows; only claim_text may differ, and only
+ *                     on claims of the importers named. Writes the three files and records which items changed,
+ *                     with the lengths of the two texts and no text. Not once labels.csv holds a label)
  *
  * The sample is drawn once. After the annotator has started, do not run this again: a second draw from another
  * export gives other items, and a new numbering moves the rows under his labels. The script refuses to overwrite
@@ -39,7 +45,7 @@
  */
 import * as fs from "fs";
 import * as path from "path";
-import { AXES, guardFormula, KEY_COLUMNS, keyRecord, planMargins, plannedHalfWidth, prefixDeviation, readCsv, readKey, rebaseDifference, sha256, toCsv, type GroupMinimum, type KeyRow } from "./annotation-lib";
+import { AXES, guardFormula, KEY_COLUMNS, keyRecord, planMargins, plannedHalfWidth, prefixDeviation, readCsv, readKey, rebaseDifference, refreshDifference, sha256, toCsv, type GroupMinimum, type KeyRow } from "./annotation-lib";
 import { drawSample, type PlanRow } from "./annotation-draw";
 
 const argv = process.argv.slice(2);
@@ -149,9 +155,12 @@ async function main() {
   if (!release && !has("allow-non-release")) throw new Error("this export is a sample or a test fixture; the study sample is drawn from the release (pass --allow-non-release and --out <dir> to write a trial sample elsewhere)");
   if (!release && path.resolve(OUT) === path.resolve("docs/paper/annotation")) throw new Error("a trial sample from a non-release export must not go to docs/paper/annotation; pass --out <dir>");
   const sampleFile = path.join(OUT, "sample.csv"), keyFile = path.join(OUT, "key.csv"), manifestFile = path.join(OUT, "sample-manifest.json"), labelsFile = path.join(OUT, "labels.csv");
-  const reorder = has("reorder"), rebase = has("rebase");
+  const reorder = has("reorder"), rebase = has("rebase"), refresh = has("refresh-texts");
   if (rebase && (reorder || has("force"))) throw new Error("--rebase goes alone: it changes no item and no number, so it takes neither --reorder nor --force");
-  if (fs.existsSync(sampleFile) && !has("force") && !reorder && !rebase) throw new Error(`${sampleFile} exists; a new draw would replace the items the annotator is working on (pass --force only if no one has started, --reorder to number the same items again, or --rebase after a new export of the release)`);
+  if (refresh && (reorder || rebase || has("force"))) throw new Error("--refresh-texts goes alone: it changes no item and no number, so it takes neither --reorder, --rebase nor --force");
+  const refreshImporters = refresh ? opt("refresh-texts", "").split(",").map((x) => x.trim()).filter((x) => x && !x.startsWith("--")) : [];
+  if (refresh && !refreshImporters.length) throw new Error("--refresh-texts needs the importers whose texts were corrected, separated by commas");
+  if (fs.existsSync(sampleFile) && !has("force") && !reorder && !rebase && !refresh) throw new Error(`${sampleFile} exists; a new draw would replace the items the annotator is working on (pass --force only if no one has started, --reorder to number the same items again, or --rebase after a new export of the release)`);
   if (!rebase && fs.existsSync(labelsFile) && readCsv(labelsFile, ["claim_id", "annotator_label"]).some((r) => (r.annotator_label ?? "").trim() !== "")) throw new Error(`${labelsFile} holds labels; the sample is not drawn or numbered again once labelling has started`);
   fs.mkdirSync(OUT, { recursive: true });
 
@@ -199,6 +208,33 @@ async function main() {
     console.log(`\n--rebase: the draw from ${path.basename(dir)} gives sample.csv byte for byte as it is in ${OUT}; ${diff.strata.length} stratum/strata changed size (${diff.strata.map((s2) => `${s2.stratum}: ${fmt(s2.sizeBefore)} → ${fmt(s2.sizeAfter)} claims`).join("; ") || "none"}); items marked unverified_enrichment: ${diff.unverifiedBefore} → ${diff.unverifiedAfter}.`);
   }
 
+  // --refresh-texts: the same items in the same order; only the text of claims of the importers named may differ.
+  let refreshed: unknown[] | null = null, keptRebased: unknown[] | null = null;
+  if (refresh) {
+    if (!fs.existsSync(sampleFile) || !fs.existsSync(keyFile) || !fs.existsSync(manifestFile)) throw new Error(`--refresh-texts needs the sample.csv, key.csv and sample-manifest.json of the draw in ${OUT}`);
+    const before = JSON.parse(fs.readFileSync(manifestFile, "utf8")) as { createdAt?: string; export?: unknown; frame?: unknown; files?: unknown; order?: { sameItemsAs?: unknown }; rebased?: unknown[]; refreshed?: unknown[] };
+    const tmpFile = path.join(OUT, ".sample.refresh.tmp");
+    fs.writeFileSync(tmpFile, toCsv(header, sampleRows, true));
+    const after = readCsv(tmpFile, header);
+    fs.rmSync(tmpFile);
+    const pipelineOf = new Map(draw.key.map((k) => [k.claimId, k.pipeline]));
+    const texts = refreshDifference(header, readCsv(sampleFile, header), after, (id) => pipelineOf.get(id), refreshImporters);
+    const diff = rebaseDifference(readKey(keyFile), draw.key);
+    const problems = [...texts.problems, ...diff.problems];
+    if (problems.length) throw new Error(`--refresh-texts: this draw is not the sample in ${OUT} with other texts of ${refreshImporters.join(", ")}: ${problems.join("; ")}${texts.problemCount > texts.problems.length ? `; and ${texts.problemCount - texts.problems.length} more` : ""}. Nothing was written.`);
+    sameItemsAs = before.order?.sameItemsAs ?? null;
+    keptRebased = before.rebased ?? null;
+    const byImporter = refreshImporters.map((pl) => ({ importer: pl, itemsInSample: draw.key.filter((k) => k.pipeline === pl).length, itemsWithNewText: texts.changed.filter((x) => x.pipeline === pl).length }));
+    refreshed = [...(before.refreshed ?? []), {
+      at: new Date().toISOString(), from: before.export ?? null, fromFrame: before.frame ?? null, fromFiles: before.files ?? null, fromCreatedAt: before.createdAt ?? null,
+      importers: byImporter, itemsWithNewText: texts.changed.length,
+      items: texts.changed.map((x) => ({ item: x.item, claimId: x.claimId, charactersBefore: x.charactersBefore, charactersAfter: x.charactersAfter })),
+      strataResized: diff.strata, itemsMarkedUnverified: { before: diff.unverifiedBefore, after: diff.unverifiedAfter },
+      note: "the same items with the same numbers, claim ids, dates and sources; the text of the items listed was replaced in the database by a correction and is given here as the new export has it; the former texts are not kept",
+    }];
+    console.log(`\n--refresh-texts: the draw from ${path.basename(dir)} gives the ${draw.sample.length} items of ${OUT} in the same order; ${texts.changed.length} have a new text (${byImporter.map((x) => `${x.importer}: ${x.itemsWithNewText} of ${x.itemsInSample}`).join("; ")}); ${diff.strata.length} stratum/strata changed size; items marked unverified_enrichment: ${diff.unverifiedBefore} → ${diff.unverifiedAfter}.`);
+  }
+
   if (!rebase) fs.writeFileSync(sampleFile, toCsv(header, sampleRows, true));
   fs.writeFileSync(keyFile, toCsv(KEY_COLUMNS, draw.key.map(keyRecord)));
   const order = orderRecord(draw.key, options.seed, sameItemsAs);
@@ -208,7 +244,8 @@ async function main() {
     options: { ...options, excludeIds: undefined, guidelines: GUIDELINES, guidelineExampleIds: excludeIds.length, showPipeline },
     frame: draw.frame, excluded: draw.excluded, items: draw.sample.length, enrichedItems: enrichedItems.length, unverifiedEnrichmentItems: unverifiedItems.length, strata: draw.plan, rareValues: draw.rare,
     order,
-    ...(rebased ? { rebased } : {}),
+    ...(rebased ? { rebased } : keptRebased ? { rebased: keptRebased } : {}),
+    ...(refreshed ? { refreshed } : {}),
     // A list, checksum first: the repository's secret scan (gitleaks, generic-api-key) reads `"key.csv": "<64 hex>"` as a key.
     files: [{ sha256: sha256(sampleFile), file: "sample.csv" }, { sha256: sha256(keyFile), file: "key.csv" }],
   }, null, 2) + "\n");

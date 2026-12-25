@@ -21,21 +21,21 @@ Conventions for all sections:
 - No "first", no "novel", no "hand-curated" or "human-curated". Judgements are Robert's (§5).
 - Length targets are the least a section needs, in words of running text without tables, captions and references.
 
-| Section | Target (words) | Drafted in Build 2 | After Build 3 | After Build 4 | After Build 5 |
-|---|---:|---:|---:|---:|---:|
-| Abstract | 150 to 170 | | 162 | 162 | 162 |
-| Background & Summary | 500 | | 629 | 629 | 629 |
-| Methods | 1,950; under 3,000 (owner, 2026-12-24) | 5,231 | 2,966 | 2,991 | 2,990 |
-| Data Records | 650 | 556 | 558 | 627 | 623 |
-| Data Overview | 150 | | 180 | 180 | 180 |
-| Technical Validation | 1,100 | | 2,163 | 3,074 | 3,501 |
-| Usage Notes | 400 | | 542 | 719 | 719 |
-| Data Availability | 90 | 97 | 97 | 122 | 122 |
-| Code Availability | 110 | 151 | 178 | 199 | 199 |
-| Funding, AI Declaration | 60 + 180 | 24 + 327 | 24 + 425 | 24 + 452 | 24 + 482 |
-| **Total** | **about 5,400** | | **7,924** | **9,179** | **9,631** |
-| Figure legends (four; at most 350 words each) | | | | 911 | 894 |
-| Supplementary Information (`supplement.md`), eleven notes | | | about 5,550 | about 6,620 | about 6,620 |
+| Section | Target (words) | Drafted in Build 2 | After Build 3 | After Build 4 | After Build 5 | After Build 6b |
+|---|---:|---:|---:|---:|---:|---:|
+| Abstract | 150 to 170 | | 162 | 162 | 162 | 162 |
+| Background & Summary | 500 | | 629 | 629 | 629 | 629 |
+| Methods | 1,950; under 3,000 (owner, 2026-12-24) | 5,231 | 2,966 | 2,991 | 2,990 | 2,993 |
+| Data Records | 650 | 556 | 558 | 627 | 623 | 623 |
+| Data Overview | 150 | | 180 | 180 | 180 | 180 |
+| Technical Validation | 1,100 | | 2,163 | 3,074 | 3,501 | 3,643 |
+| Usage Notes | 400 | | 542 | 719 | 719 | 730 |
+| Data Availability | 90 | 97 | 97 | 122 | 122 | 122 |
+| Code Availability | 110 | 151 | 178 | 199 | 199 | 199 |
+| Funding, AI Declaration | 60 + 180 | 24 + 327 | 24 + 425 | 24 + 452 | 24 + 482 | 24 + 482 |
+| **Total** | **about 5,400** | | **7,924** | **9,179** | **9,631** | **9,787** |
+| Figure legends (four; at most 350 words each) | | | | 911 | 894 | 894 |
+| Supplementary Information (`supplement.md`), eleven notes | | | about 5,550 | about 6,620 | about 6,620 | about 7,020 |
 
 Build 2 left Methods at 5,231 words. On the owner's decision of 2026-12-24 the detail moved to the Supplementary
 Information and Methods is 2,966 words; nothing was cut, and a test fails at 3,000 (`decisions.md` 1c item 5,
@@ -59,6 +59,17 @@ the link check as he asked for it again: the run of 2026-12-25 with page titles,
 and does not show, the paragraph on how the outcome depends on the request, and the count of rows whose page
 gives their date (`decisions.md` 2.56, 2.58). "Do the source links resolve?" is 935 words. The supplement did
 not change in Build 5.
+
+Build 6 (6a and 6b) added 123 words to the main text and 290 to the supplement. They follow from the owner's
+answers of 2026-12-25: the text of the OpenAlex claims is now the stored title (the forms of the text in
+Methods, the correction among the corrections, and what titles that were not cleaned carry, in the limits and in
+Usage Notes), and two importers went to `unclear` (`decisions.md` 2.90, 2.91). One sentence ties the samples of
+the link check to the second export (2.87). Methods is 2,993 words. The column "After Build 5" was written before
+the last commit of that build: at its end (`f0cd1f1`) Methods was 2,992 words, Technical Validation 3,532 and
+the total 9,664, as item 27 of §6 and `submission/checklist.md` say, and the supplement was 6,727. The column
+"After Build 6b" is counted on the text that the review packet was made from. **From the packet on the prose is
+the owner's in `docs/paper/latex/manuscript.tex`, and these counts are not those of the text he edits**
+(`decisions.md` 2.94).
 
 ## 1. Section skeletons
 
@@ -565,7 +576,8 @@ Found in Build 5 (`decisions.md` 2e):
     (`decisions.md` 2.56, 2.67).
 28. **The README of the release still prints a statement in R** until the step that writes the version DOI
     renders it again from its template; the dry run of that step shows the lines that go and come
-    (`decisions.md` 2.59).
+    (`decisions.md` 2.59). *Settled in Build 6b:* the second export rendered the README from the template as it
+    is now, without the statement; the dry run shows no change for either document.
 29. **The description of the record and the README said that each claim is linked to its source and
     labelled.** Both now say what the files hold; he reads the two texts before any yes at Zenodo
     (`decisions.md` 2.60; corrections log 78; `submission/zenodo-plan.md`). Three sentences of the manuscript
@@ -575,12 +587,17 @@ Found in Build 5 (`decisions.md` 2e):
     opening of the work's abstract, and OpenAlex says that it does not distribute abstracts as plain text "for
     legal reasons". The licence table marks both importers open. Nothing was changed. He decides before any
     yes at Zenodo; the recommended option releases the stored title in place of the abstract's opening and
-    means another export (`decisions.md` 2.66; `submission/reviewer-questions.md`, question 8).
+    means another export (`decisions.md` 2.66; `submission/reviewer-questions.md`, question 8). *Settled by the
+    owner on 2026-12-25 (`decisions.md` 1f, 1g):* not an export rule but a correction of the database, which he
+    ran (218,771 claims); the second export of that day has the stored title (2.81 to 2.92). What is left is
+    where copies of the former texts still are (2.95; item 36).
 31. **Entries of the licence table marked open with a caveat in their note.** Methods and Supplementary Note 9
     said that the terms "were read … with the page each statement came from"; for some importers the table's
     note says otherwise, and the two sentences were made exact. Whether any status changes is his: the World
     Bank entry has a check that was noted and not done, and the Nobel Prize entry records the condition "do
-    not alter data" (`decisions.md` 2.67; corrections log 79).
+    not alter data" (`decisions.md` 2.67; corrections log 79). *Answered on 2026-12-25:* `worldbank_v1` and
+    `nobel_v1` are `unclear` in the second export, each with an item of `before-submission.md` that is his; the
+    three importers read through a search summary stay `open` and are item 9 of the decisions page.
 32. **Inputs cited by the address of the service.** The journal asks that input data be described so that a
     reader can source the exact data, and not by "non-specific URLs or just homepages". The reference list
     cites many sources by the address of the service; the identifier and the link of each record are in the
@@ -589,3 +606,22 @@ Found in Build 5 (`decisions.md` 2e):
 33. **The submission package** is in `submission/`: the covering letter is his to rewrite, the reviewer
     questions are for his reading, and the Zenodo plan and the plan for the paper PR each wait for his yes
     (`decisions.md` 2.61 to 2.65).
+
+Found in Build 6b (2026-12-25; the decisions page of the review packet has the choices among them, each with a
+recommendation):
+
+34. **From the review packet on, the prose is the owner's in LaTeX** (his message of 2026-12-25).
+    `docs/paper/latex/manuscript.tex` was written once from `manuscript.md`; every number is a macro of
+    `numbers.tex`, and the markers are notes in the margin. The skeletons of §1 and the lengths above describe
+    `manuscript.md`, which stays as it was at the handover. The checks of the text (numbers, lengths, the words
+    kept out, the markers) still read `manuscript.md` and have to read the `.tex` before they gate anything
+    (`decisions.md` 2.94; `before-submission.md`, The review packet).
+35. **The journal's LaTeX class is not in the zip, and the files were compiled with a stand-in class only**
+    (`decisions.md` 2.94). How the journal's reference style prints the entries of kind online, dataset and
+    report is not known until the files are compiled with it.
+36. **Former abstract openings outside the database**: version 1.0.0 at Zenodo, the server's backups, the two
+    older export folders, and working files of the public repository (`decisions.md` 2.95). The corrections
+    entry says "not in a backup", which is true of the batch and not of copies made before it.
+37. **The link check was not run again on the second export**: its 1,300 sampled source rows are the same rows
+    in the new files (`decisions.md` 2.87).
+38. **The paper branch conflicts with `main` until PR #48 is merged** (`decisions.md` 2.98).

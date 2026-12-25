@@ -1,5 +1,5 @@
-# Export validation: ~/er-export/release-2026-12-25
-snapshot 2026-12-25T00:00:17.824Z · git bc5b206 · sample none
+# Export validation: ~/er-export/release-2026-12-25b
+snapshot 2026-12-25T17:24:31.471Z · git 58b2f59 · sample none
 
 ## Checksums and row counts
 ok   sha256 claims.csv.gz
@@ -97,7 +97,7 @@ ok   example claim cmq5l0zit5oyfsal83wd26glu is in the release with 2 history ro
 note citation in README_DATA.md: version DOI not filled yet (scripts/paper/zenodo-version.ts --execute fills it)
 
 ## Figures: export beside the release-basis census
-census: docs/paper/sql/out/16_release_basis.out (2026-12-25T00:21:15Z · git bc5b206 · role app_ro (read-only session))
+census: docs/paper/sql/out/16_release_basis.out (2026-12-25T17:42:43Z · git 58b2f59 · role app_ro (read-only session))
 - claims: 1,690,270 (census 1,690,270)
 - T2 claims (documented change): 34,434 (census 34,434)
 - T1 claims (a dated source of its own): 15,723 (census 15,723)
@@ -121,7 +121,7 @@ census: docs/paper/sql/out/16_release_basis.out (2026-12-25T00:21:15Z · git bc5
 - claim_relations_context: 3,575,794 (census 3,575,794)
 every figure equals the census
 - linkKind: time_window 3,471,746 · upstream_record 1,050,001 · name_or_text_match 104,048 · identifier_match 35,346
-- claims by upstreamLicenceStatus: open 1,254,468 · unclear 247,025 · not_checked 152,518 · sa 19,896 · nc 16,363
-- rows carrying "[email removed]": claims.text 134 · claims.metadata 8 · status_history.reason 0 · sources.name 0 · claim_relations.followUpContext 0 · claim_relations_context.followUpContext 0
+- claims by upstreamLicenceStatus: open 1,198,213 · unclear 303,280 · not_checked 152,518 · sa 19,896 · nc 16,363
+- rows carrying "[email removed]": claims.text 1 · claims.metadata 8 · status_history.reason 0 · sources.name 0 · claim_relations.followUpContext 0 · claim_relations_context.followUpContext 0
 
 all hard checks passed

@@ -1,5 +1,5 @@
 -- query: docs/paper/sql/05_source_linkage.sql
--- run:   2026-12-25T00:12:33Z · git bc5b206 · role app_ro (read-only session)
+-- run:   2026-12-25T17:34:55Z · git 58b2f59 · role app_ro (read-only session)
 
 == 5a. claims with ≥1 Edge to a Source / with ≥1 URL-bearing Source
  corpus  | with_edge_to_source | pct_with_edge | with_url_via_edge | pct_url_via_edge | with_url_via_edge_or_marker | pct_url_edge_or_marker | with_no_source_link | pct_no_source_link 

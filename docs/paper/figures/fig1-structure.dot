@@ -1,4 +1,4 @@
-// Figure 1 of the Data Descriptor. Written by scripts/paper/figures/fig1_structure.py from release release-2026-12-25, snapshot 2026-12-25T00:00:17.824Z, export code bc5b206.
+// Figure 1 of the Data Descriptor. Written by scripts/paper/figures/fig1_structure.py from release release-2026-12-25b, snapshot 2026-12-25T17:24:31.471Z, export code 58b2f59.
 // Do not edit: run the script again.
 digraph release {
   graph [rankdir=TB, nodesep=0.11, ranksep=0.3, margin=0, pad=0.02, bgcolor="white", splines=true];

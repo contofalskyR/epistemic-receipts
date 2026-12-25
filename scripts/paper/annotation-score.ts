@@ -6,7 +6,8 @@
  *   npx tsx scripts/paper/annotation-score.ts --labels docs/paper/annotation/labels.csv
  *
  * The labels file is a copy of sample.csv with annotator_label, source_supports and notes filled in, from the first
- * row down. The items are numbered in a nested order (sample-manifest.json, order): the first m items are a
+ * row down, or the filled annotation.xlsx of the review packet (the sheet "Items" has the same columns; the
+ * checksum recorded for a workbook is that of its rows, not of the file, which changes each time it is saved). The items are numbered in a nested order (sample-manifest.json, order): the first m items are a
  * stratified sample for every m. The annotator may stop after any item; **the labelled rows are the sample**, and
  * every figure is weighted for that number of items (owner, 2026-12-23).
  *
@@ -36,7 +37,7 @@
 import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
-import { analyseSingle, CANNOT_JUDGE, LABELS, planMargins, planTable, prefixState, readAnnotations, readKey, renderSingle, sha256, SINGLE_DESIGN, SUPPORT, type Annotation, type KeyRow } from "./annotation-lib";
+import { analyseSingle, CANNOT_JUDGE, LABELS, labelsChecksum, planMargins, planTable, prefixState, readAnnotations, readKey, renderSingle, sha256, SINGLE_DESIGN, SUPPORT, type Annotation, type KeyRow } from "./annotation-lib";
 
 const argv = process.argv.slice(2);
 const has = (k: string) => argv.includes(`--${k}`);
@@ -109,7 +110,8 @@ function main() {
     if (state.noSourceAnswer.length) problems.push(`${state.noSourceAnswer.length} item(s) with a label and a source have no source_supports answer yet (items ${some(state.noSourceAnswer)})`);
     if (problems.length) throw new Error(`${labelsFile}: ${problems.join("; ")}`);
   }
-  const labelsSha = sha256(labelsFile);
+  const labelsSha = labelsChecksum(labelsFile);
+  const sumOf = (name: string, f: string) => (name === "labels" ? labelsSha : sha256(f));
   const resultsFile = path.join(out, "results.json");
   let earlier: string | null = null;
   if (fs.existsSync(resultsFile)) {
@@ -134,7 +136,7 @@ function main() {
     ...(state.labelled < key.length ? [`> **Sample: ${state.labelled} of the ${key.length} items${state.gaps.length ? "" : `, items 1 to ${state.last}`}.** The annotator stopped there; labels given after this score would not be blind to it.`, ""] : []),
     ...(earlier ? [`> **Scored again.** The results this run replaces were the score of ${earlier}.`, ""] : []),
     `Run ${new Date().toISOString()}${annotator ? `. Annotator: ${annotator}` : ""}. Inputs:`, "",
-    ...inputs.map(([name, f]) => `- ${name}: \`${f}\` (sha256 ${sha256(f).slice(0, 16)})`),
+    ...inputs.map(([name, f]) => `- ${name}: \`${f}\` (sha256 ${sumOf(name, f).slice(0, 16)}${name === "labels" && /\.xlsx$/i.test(f) ? ", of the rows of the workbook: claim id, label, answer, note" : ""})`),
     `- labels file in git: ${labelsInGit}`,
     ...(head ? [`- code at git commit ${head.slice(0, 12)}`] : []),
     ...(manifest ? [`- sample drawn from export \`${manifest.export?.dir}\` (snapshot ${manifest.export?.snapshot}), seed \`${manifest.options?.seed}\`, ${manifest.items} items${manifest.order ? ", numbered in the nested order" : ""}`] : []),
@@ -143,7 +145,7 @@ function main() {
   fs.mkdirSync(out, { recursive: true });
   fs.writeFileSync(path.join(out, "results.md"), renderSingle(study, banner) + "\n");
   fs.writeFileSync(resultsFile, JSON.stringify({
-    inputs: Object.fromEntries(inputs.map(([name, f]) => [name, { sha256: sha256(f), file: f }])),
+    inputs: Object.fromEntries(inputs.map(([name, f]) => [name, { sha256: sumOf(name, f), file: f }])),
     annotator, labelsInGit, codeCommit: head, rescoredAfter: earlier, ...study,
   }, null, 2) + "\n");
 

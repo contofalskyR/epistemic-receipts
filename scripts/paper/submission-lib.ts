@@ -156,6 +156,13 @@ export function consistencyPass(input: PassInput): Item[] {
     `manuscript: ${mNum.length} not in a cited row${mNum.length ? ` (lines ${lines(m, "number", "unknown-figure")})` : ""}, ${m.figuresCited.length} rows cited · supplement: ${sNum.length}${sNum.length ? ` (lines ${lines(s, "number", "unknown-figure")})` : ""}, ${s.figuresCited.length} rows cited`,
     !mNum.length && !sNum.length);
 
+  // The commit of the export code stands in a code span, which the number check does not read.
+  const exportRow = figures.get("MTH-33") ?? "";
+  const namedCommits = [...input.manuscript.matchAll(/commit `([0-9a-f]{7,40})`/g)].map((x) => x[1]);
+  add("export-commit", "the commit that the manuscript names as the code of the export is the one the manifest of the release records (MTH-33)",
+    `named: ${namedCommits.length ? namedCommits.join(", ") : "none"} · MTH-33: ${exportRow.split(" | ")[2] ?? "no such row"}`,
+    namedCommits.length > 0 && namedCommits.every((c) => exportRow.includes(c.slice(0, 7))));
+
   // Title
   const title = m.title?.text ?? "";
   const titleWords = TITLE_WORDS.filter(([, re]) => re.test(title)).map(([w]) => w);

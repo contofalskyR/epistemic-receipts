@@ -1,5 +1,5 @@
 -- query: docs/paper/sql/03_status_history.sql
--- run:   2026-12-25T00:10:19Z · git bc5b206 · role app_ro (read-only session)
+-- run:   2026-12-25T17:32:40Z · git 58b2f59 · role app_ro (read-only session)
 
 == 3a. rows and claims with history (all rows / deleted = false)
  rows_all | claims_with_history_all | rows_corpus | claims_with_history_corpus | corpus_claims_without_history 

@@ -1,5 +1,5 @@
 -- query: docs/paper/sql/10_verification_status.sql
--- run:   2026-12-25T00:14:08Z · git bc5b206 · role app_ro (read-only session)
+-- run:   2026-12-25T17:36:28Z · git 58b2f59 · role app_ro (read-only session)
 
 == 10a. verificationStatus × humanReviewed × autoApproved (deleted = false)
  verificationStatus | claims  | human_reviewed | auto_approved | neither | pipelines 

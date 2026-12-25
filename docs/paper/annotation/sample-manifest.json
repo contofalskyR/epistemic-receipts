@@ -1,10 +1,10 @@
 {
-  "createdAt": "2026-12-25T00:17:43.803Z",
+  "createdAt": "2026-12-25T17:35:06.697Z",
   "release": true,
   "export": {
-    "dir": "release-2026-12-25",
-    "snapshot": "2026-12-25T00:00:17.824Z",
-    "claimsParquetSha256": "5a74171c8eab1f9618cc3679f5c382e6b6142a04266a4c97ffdefe930e76300b"
+    "dir": "release-2026-12-25b",
+    "snapshot": "2026-12-25T17:24:31.471Z",
+    "claimsParquetSha256": "1f720ac3249d505d615960dc1b1f1188dd3dec45612b383bfb5143068481df2c"
   },
   "options": {
     "n": 850,
@@ -1021,9 +1021,335 @@
       "note": "the same items with the same numbers, texts, dates and sources; only the number of claims in the strata listed, and the unverified_enrichment column of the key, changed"
     }
   ],
+  "refreshed": [
+    {
+      "at": "2026-12-25T17:35:06.687Z",
+      "from": {
+        "dir": "release-2026-12-25",
+        "snapshot": "2026-12-25T00:00:17.824Z",
+        "claimsParquetSha256": "5a74171c8eab1f9618cc3679f5c382e6b6142a04266a4c97ffdefe930e76300b"
+      },
+      "fromFrame": {
+        "claims": 1690270,
+        "labelled": 1690253,
+        "inFrame": 1690202,
+        "curated": 5672,
+        "bulk": 1684530,
+        "enriched": 603
+      },
+      "fromFiles": [
+        {
+          "sha256": "fe2fcdfbdab008af6efa4da5f925cbad68c70ebebbe1ec5d6c54b7f1f4f52f07",
+          "file": "sample.csv"
+        },
+        {
+          "sha256": "d21a06847e375f3db107bba3ff7f1a1f13506aaa6d8a425c9832fff53e1890ce",
+          "file": "key.csv"
+        }
+      ],
+      "fromCreatedAt": "2026-12-25T00:17:43.803Z",
+      "importers": [
+        {
+          "importer": "openalex_v1",
+          "itemsInSample": 67,
+          "itemsWithNewText": 45
+        },
+        {
+          "importer": "openalex_journals_v1",
+          "itemsInSample": 1,
+          "itemsWithNewText": 1
+        }
+      ],
+      "itemsWithNewText": 46,
+      "items": [
+        {
+          "item": 5,
+          "claimId": "cmplxyepl06m1sa7fgyvktxrp",
+          "charactersBefore": 499,
+          "charactersAfter": 81
+        },
+        {
+          "item": 23,
+          "claimId": "cmplyno48005nsaqkuf6sg7t6",
+          "charactersBefore": 500,
+          "charactersAfter": 117
+        },
+        {
+          "item": 47,
+          "claimId": "cmq3zxrp7djs1savc4opgb335",
+          "charactersBefore": 500,
+          "charactersAfter": 53
+        },
+        {
+          "item": 57,
+          "claimId": "cmq3k5de741fjsavc0l4itnwr",
+          "charactersBefore": 500,
+          "charactersAfter": 82
+        },
+        {
+          "item": 71,
+          "claimId": "cmq3vgyk1auk7savccylbqcco",
+          "charactersBefore": 500,
+          "charactersAfter": 88
+        },
+        {
+          "item": 103,
+          "claimId": "cmpmawbyi4l4rsafw42gnz84v",
+          "charactersBefore": 500,
+          "charactersAfter": 107
+        },
+        {
+          "item": 124,
+          "claimId": "cmpm47ozf1g4asaeruhbmk499",
+          "charactersBefore": 500,
+          "charactersAfter": 88
+        },
+        {
+          "item": 146,
+          "claimId": "cmpm117pg017vsadnu56jmh1b",
+          "charactersBefore": 500,
+          "charactersAfter": 85
+        },
+        {
+          "item": 156,
+          "claimId": "1a4613b0-ba79-4e74-aba5-59af0595d799",
+          "charactersBefore": 500,
+          "charactersAfter": 89
+        },
+        {
+          "item": 166,
+          "claimId": "cmpoo6weo0my7sawxsysevw7u",
+          "charactersBefore": 500,
+          "charactersAfter": 151
+        },
+        {
+          "item": 176,
+          "claimId": "170648b2-efbd-4167-9b92-3265d2d5bb5d",
+          "charactersBefore": 500,
+          "charactersAfter": 94
+        },
+        {
+          "item": 199,
+          "claimId": "cmpm1ba7205w7sadnjsd1pl0t",
+          "charactersBefore": 500,
+          "charactersAfter": 53
+        },
+        {
+          "item": 212,
+          "claimId": "cmpm51rx01ug3safwt9ppv4yg",
+          "charactersBefore": 199,
+          "charactersAfter": 40
+        },
+        {
+          "item": 221,
+          "claimId": "cmq3mhfxt5fyjsavcpnvkhys1",
+          "charactersBefore": 500,
+          "charactersAfter": 75
+        },
+        {
+          "item": 231,
+          "claimId": "cmpmavrnw4kv3safwyax1v05a",
+          "charactersBefore": 500,
+          "charactersAfter": 111
+        },
+        {
+          "item": 241,
+          "claimId": "cmpm054tp0bzjsat03i8j7p3d",
+          "charactersBefore": 500,
+          "charactersAfter": 150
+        },
+        {
+          "item": 260,
+          "claimId": "cmplxl1ue007vsa7fjs3mob5l",
+          "charactersBefore": 500,
+          "charactersAfter": 31
+        },
+        {
+          "item": 321,
+          "claimId": "cmplxrrym03hdsa7f2juumq27",
+          "charactersBefore": 500,
+          "charactersAfter": 53
+        },
+        {
+          "item": 329,
+          "claimId": "cmpm6glrr2i4asaerdwfhp6g3",
+          "charactersBefore": 500,
+          "charactersAfter": 42
+        },
+        {
+          "item": 343,
+          "claimId": "cmpm7d1cl2xl9safw5i71bv2y",
+          "charactersBefore": 500,
+          "charactersAfter": 96
+        },
+        {
+          "item": 350,
+          "claimId": "cmq3ehxqk0n8jsavcd1uvj9r5",
+          "charactersBefore": 500,
+          "charactersAfter": 59
+        },
+        {
+          "item": 362,
+          "claimId": "cmplyrkff021zsaqkqm90qvrh",
+          "charactersBefore": 499,
+          "charactersAfter": 33
+        },
+        {
+          "item": 384,
+          "claimId": "cmpm8ca3u3dvmsaerb0bkmkoz",
+          "charactersBefore": 500,
+          "charactersAfter": 204
+        },
+        {
+          "item": 392,
+          "claimId": "cmq3z7ya7d451savcx7agnl5c",
+          "charactersBefore": 500,
+          "charactersAfter": 85
+        },
+        {
+          "item": 403,
+          "claimId": "5c7d372c-4a28-4b66-96d6-8069ae5430c6",
+          "charactersBefore": 113,
+          "charactersAfter": 96
+        },
+        {
+          "item": 421,
+          "claimId": "cmply8t3u02b9saihyvzn9exi",
+          "charactersBefore": 500,
+          "charactersAfter": 70
+        },
+        {
+          "item": 433,
+          "claimId": "62ded472-e568-4ef6-a21a-9f0bdd5fc9e3",
+          "charactersBefore": 500,
+          "charactersAfter": 135
+        },
+        {
+          "item": 448,
+          "claimId": "cmpm2j1v00o0lsafwgdkvjnvt",
+          "charactersBefore": 499,
+          "charactersAfter": 81
+        },
+        {
+          "item": 459,
+          "claimId": "cmpmbi3sw4y51sadnkylqjxrx",
+          "charactersBefore": 500,
+          "charactersAfter": 90
+        },
+        {
+          "item": 467,
+          "claimId": "cmq3hobvz2jupsavc9zhj66kz",
+          "charactersBefore": 269,
+          "charactersAfter": 96
+        },
+        {
+          "item": 477,
+          "claimId": "cmplxkovh001dsa7fxxyld6tq",
+          "charactersBefore": 500,
+          "charactersAfter": 32
+        },
+        {
+          "item": 501,
+          "claimId": "facb7930-c02c-42b9-ae41-eca38476f770",
+          "charactersBefore": 500,
+          "charactersAfter": 75
+        },
+        {
+          "item": 508,
+          "claimId": "cmpm9ktkz41ndsadnyqvet0di",
+          "charactersBefore": 500,
+          "charactersAfter": 132
+        },
+        {
+          "item": 522,
+          "claimId": "cmq3qz6aw856jsavc5kaxp0o2",
+          "charactersBefore": 499,
+          "charactersAfter": 113
+        },
+        {
+          "item": 578,
+          "claimId": "cmpm99m0z3tiasaery55ux62p",
+          "charactersBefore": 500,
+          "charactersAfter": 62
+        },
+        {
+          "item": 610,
+          "claimId": "cmq3us49hafj7savc5rlzqopz",
+          "charactersBefore": 500,
+          "charactersAfter": 110
+        },
+        {
+          "item": 649,
+          "claimId": "cmpm1ssd80e2jsadnwbwjwijn",
+          "charactersBefore": 499,
+          "charactersAfter": 67
+        },
+        {
+          "item": 675,
+          "claimId": "cmq3h49sv27rpsavcynqt8bxf",
+          "charactersBefore": 500,
+          "charactersAfter": 147
+        },
+        {
+          "item": 685,
+          "claimId": "cmpm1gbtw06x2safw2mw9kb73",
+          "charactersBefore": 500,
+          "charactersAfter": 129
+        },
+        {
+          "item": 698,
+          "claimId": "cmply5m5100rfsaih84em6gqe",
+          "charactersBefore": 500,
+          "charactersAfter": 184
+        },
+        {
+          "item": 710,
+          "claimId": "cmpm1js3509v1sadntwuhv1xi",
+          "charactersBefore": 500,
+          "charactersAfter": 51
+        },
+        {
+          "item": 736,
+          "claimId": "cmpm160n10szjsat0e1l3ei62",
+          "charactersBefore": 500,
+          "charactersAfter": 86
+        },
+        {
+          "item": 748,
+          "claimId": "cmpm2cdbm1777sa86ycby5jfc",
+          "charactersBefore": 224,
+          "charactersAfter": 24
+        },
+        {
+          "item": 804,
+          "claimId": "cmq2w6l3w01krsa8h9xwn5jhx",
+          "charactersBefore": 500,
+          "charactersAfter": 106
+        },
+        {
+          "item": 833,
+          "claimId": "cmpm3nn4q19b1sadnh1kdm06e",
+          "charactersBefore": 500,
+          "charactersAfter": 101
+        },
+        {
+          "item": 846,
+          "claimId": "cmpm21day0g7nsafw04alygzr",
+          "charactersBefore": 500,
+          "charactersAfter": 91
+        }
+      ],
+      "strataResized": [],
+      "itemsMarkedUnverified": {
+        "before": 12,
+        "after": 12
+      },
+      "note": "the same items with the same numbers, claim ids, dates and sources; the text of the items listed was replaced in the database by a correction and is given here as the new export has it; the former texts are not kept"
+    }
+  ],
   "files": [
     {
-      "sha256": "fe2fcdfbdab008af6efa4da5f925cbad68c70ebebbe1ec5d6c54b7f1f4f52f07",
+      "sha256": "1e35e141495f81b4e8d5ff9c9d2fe3a5c643099c0584be7bc32e758c44e47432",
       "file": "sample.csv"
     },
     {

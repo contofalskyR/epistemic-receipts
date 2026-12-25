@@ -1,6 +1,6 @@
 # Figure 2: candidates of the second draw
 
-Written by `scripts/paper/figures/figure2-candidates.ts verify` from the release `release-2026-12-25`, the pages in its cache and the readings in `docs/paper/figures/fig2-readings.jsonl`. Do not edit: change the readings or the pick and run it again.
+Written by `scripts/paper/figures/figure2-candidates.ts verify` from the release `release-2026-12-25b`, the pages in its cache and the readings in `docs/paper/figures/fig2-readings.jsonl`. Do not edit: change the readings or the pick and run it again.
 
 **For the owner.** You asked for candidates "where every row's source resolves and you can quote a passage giving the row's date to the day", up to six, and said you would pick three by opening the pages yourself. They are below, in the order in which they were tried. To pick, put three claim ids into `docs/paper/figures/fig2-pick.json` (the file says how) or name them, and the figure is drawn again from them.
 
