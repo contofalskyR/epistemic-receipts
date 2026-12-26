@@ -8,7 +8,8 @@
 # Role app_ro (DATABASE_URL_RO from .env.local, never printed), read-only session. The scripts
 # write only with --apply, which this wrapper refuses; DATABASE_URL (role app) is taken out of the
 # environment before the script starts, so it could not write even then. Connection strings
-# are masked in the output, and so is the server address in connection errors.
+# are masked in the output, and so is the server address in connection errors; the home
+# folder is written ~.
 # The write is the owner's, by hand, with the app role (README.md).
 # Output: scripts/paper/corrections/out/<name>.dryrun.out; DRYRUN_LABEL=after keeps a run made
 # after the owner's write beside the one he approved (out/<name>.after.out).
@@ -48,7 +49,7 @@ set +e
   NODE_NO_WARNINGS=1 npx tsx "$f" "$@"
   echo
   echo "-- exit status: $?"
-} 2>&1 | sed -E 's#postgres(ql)?://[^[:space:]"]+#<redacted-url>#g; /(connection to server|could not (connect|translate)|FATAL:|ECONNREFUSED|ETIMEDOUT|ENOTFOUND)/ s/([0-9]{1,3}\.){3}[0-9]{1,3}/<host>/g' > "$out"
+} 2>&1 | sed -E -e 's#postgres(ql)?://[^[:space:]"]+#<redacted-url>#g; /(connection to server|could not (connect|translate)|FATAL:|ECONNREFUSED|ETIMEDOUT|ENOTFOUND)/ s/([0-9]{1,3}\.){3}[0-9]{1,3}/<host>/g' -e "s#$HOME#~#g" > "$out"
 set -e
 if grep -q '^-- exit status: 0$' "$out"; then
   echo "dry run written to $out"
