@@ -1,0 +1,79 @@
+-- query: docs/paper/sql/16_release_basis.sql
+-- run:   2026-12-25T17:42:43Z · git 58b2f59 · role app_ro (read-only session)
+
+== 16a. accounting: corpus, exclusions, release
+        figure         |  value  
+-----------------------+---------
+ claim_rows            | 1758122
+ corpus                | 1757603
+ licence_excluded      |   66949
+ verification_excluded |     202
+ pipelines_excluded    |   67151
+ deprecated_excluded   |     182
+ claims                | 1690270
+ pipelines             |     173
+ curated               |    5697
+
+== 16b. corpus claims left out of the release, by rule and pipeline
+                   rule                    |          pipeline          | claims 
+-------------------------------------------+----------------------------+--------
+ pipeline excluded on licence grounds      | who_gho_v1                 |  33714
+ pipeline excluded on licence grounds      | cyprus_legislation_v1      |  12682
+ pipeline excluded on licence grounds      | sipri_milex_v1             |   8435
+ pipeline excluded on licence grounds      | fred_v1                    |   4349
+ pipeline excluded on licence grounds      | un_sc_resolutions_v1       |   2798
+ pipeline excluded on licence grounds      | omim_v1                    |   1512
+ pipeline excluded on licence grounds      | icd11_v1                   |   1374
+ pipeline excluded on licence grounds      | congress_stock_act_v1      |    921
+ pipeline excluded on licence grounds      | un_ga_resolutions_v1       |    501
+ pipeline excluded on licence grounds      | un_treaties_v1             |    419
+ pipeline excluded on licence grounds      | who_essential_medicines_v1 |    147
+ pipeline excluded on licence grounds      | un_ga_v1                   |     97
+ pipeline excluded on verification grounds | nuclear_tests_v1           |    202
+ verificationStatus = DEPRECATED           | uspto_v1                   |    182
+
+== 16c. status history of released claims: rows, row classes, placeholder dates, rows of the enrichment check
+             figure              |  value  
+---------------------------------+---------
+ history_rows                    | 1755961
+ rowkind_first                   | 1513994
+ rowkind_row_sourced             |   17952
+ rowkind_same_day_relabel        |  205182
+ rowkind_retraction_repeal_entry |   18722
+ rowkind_other                   |     111
+ placeholder_rows                |    6640
+ checked_rows                    |     289
+ unverified_rows                 |     161
+
+== 16d. trajectory layer of the release, placeholder rows and unverified enrichment rows set aside (T1 / T2 as in 3q)
+      figure      | value 
+------------------+-------
+ t1               | 15723
+ t2               | 34434
+ t2_minus_t1      | 18711
+ t1_curated       |  5077
+ t2_curated       |  5077
+ curated_ge2_rows |  5263
+ t1_rows          | 16358
+ t2_only_rows     | 18711
+
+== 16e. released claims with no history row
+             figure             | value  
+--------------------------------+--------
+ claims_without_history         | 176276
+ claims_without_history_undated | 176259
+ claims_without_history_dated   |     17
+
+== 16f. edges and sources of the release
+ figure  |  value  
+---------+---------
+ edges   | 1652537
+ sources | 1625388
+
+== 16g. claim relations with both claims released: core graph and machine-derived context
+      figure       |  value  
+-------------------+---------
+ relations_core    | 1085347
+ relations_context | 3575794
+ relations         | 4661141
+

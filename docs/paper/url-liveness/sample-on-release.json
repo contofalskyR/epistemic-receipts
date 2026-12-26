@@ -1,0 +1,29 @@
+{
+  "what": "The samples of the link check, drawn again by the same rule and seed from the files of an export made after the run, with no request: the rule draws the source rows whose answers are stored, with the same importers, addresses and counts. Written by scripts/paper/url-liveness.ts --same-sample.",
+  "export": "release-2026-12-25b",
+  "snapshot": "2026-12-25T17:24:31.471Z",
+  "samples": {
+    "A": {
+      "results": "results-release.csv",
+      "resultsSha256": "ed406f335759877f43ee3e26a1973bdd07104cf789be12b84e839370021ba57b",
+      "storedRows": 1000,
+      "drawnRows": 1000,
+      "same": true,
+      "n": 1000,
+      "seed": "er-paper-2026-10",
+      "answersAreOfTheSampleDrawnFromSnapshot": "2026-12-25T00:00:17.824Z",
+      "comparedAt": "2026-12-25T17:33:33.379Z"
+    },
+    "B": {
+      "results": "results-release-markers.csv",
+      "resultsSha256": "55a035e93ceb1d2593e49520ed985236a0d4096c523f3ce74b31d286f568a9f4",
+      "storedRows": 300,
+      "drawnRows": 300,
+      "same": true,
+      "n": 300,
+      "seed": "er-paper-2026-10",
+      "answersAreOfTheSampleDrawnFromSnapshot": "2026-12-25T00:00:17.824Z",
+      "comparedAt": "2026-12-25T17:33:34.053Z"
+    }
+  }
+}

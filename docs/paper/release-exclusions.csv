@@ -1,0 +1,2 @@
+pipeline,ground,decided_on,reason,check,see
+nuclear_tests_v1,verification,2026-12-24,failed verification against its own sources; withdrawn from the release pending re-verification,list-check,docs/paper/list-check/README.md;docs/paper/list-check/mismatches.md

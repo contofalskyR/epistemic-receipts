@@ -1,0 +1,29 @@
+{
+  "note": "Choices made by hand for scripts/paper/review-packet.ts (latex): where the same number stands at more than one place of the rows a sentence cites and the rule of scripts/paper/latex-lib.ts (markNumbers) would take the wrong place. 'before' is the end of the text a reader sees before the number. Each line must be found exactly once in docs/paper/manuscript.md, or the conversion stops.",
+  "ties": [
+    {
+      "before": "federalregister.gov or ecfr.gov (5 and ",
+      "number": "7",
+      "key": "URL-B-BLK:3",
+      "why": "the second number of the pair is sample B's: answers told by the host they ended at, 7"
+    },
+    {
+      "before": "among them all ",
+      "number": "5",
+      "key": "URL-B-BLK:23",
+      "why": "the sources sampled for the importer of Drugs@FDA approvals are in sample B: 5 of 5"
+    },
+    {
+      "before": "Drugs@FDA approvals, at ",
+      "number": "3",
+      "key": "URL-B-BLK:25",
+      "why": "the distinct addresses of those five sources: 3 (sample B)"
+    },
+    {
+      "before": "the document is at the address: ",
+      "number": "18",
+      "key": "URL-A-BLK:1",
+      "why": "the answers of sample A that were a page for blocked clients: 18 sources; the rule took an 18 of the comparison of the two runs"
+    }
+  ]
+}

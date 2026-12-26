@@ -1,0 +1,78 @@
+-- script:  scripts/paper/corrections/2026-12-openalex-title.sql
+-- run:     2026-12-25T17:06:46Z · git a9979c3 · role app_ro, read-only session · options: none
+
+== 0. run
+  role  | read_only_session |       utc        | apply |         batch          
+--------+-------------------+------------------+-------+------------------------
+ app_ro | on                | 2026-12-25 17:06 |     0 | openalex-title-2026-12
+
+
+== 1. the claims of the two importers
+   to_change = the text is not the stored title, and the claim stores a usable title
+       importer       | deleted | deprecated | claims | text_is_the_title | to_change | no_usable_title | carrying_the_batch 
+----------------------+---------+------------+--------+-------------------+-----------+-----------------+--------------------
+ openalex_journals_v1 | f       | f          |  25687 |             25687 |         0 |               0 |              10978
+ openalex_v1          | f       | f          | 318775 |            318775 |         0 |               0 |             207793
+
+
+   this run:  0  claims to change; recorded dry run:  218771
+   in the way of the write (each must be 0): no usable title  0  · corrections not a list  0  · to change and already carrying the batch  0
+   claims carrying the batch now:  218771
+
+== 2. the claims to change, by what their text is now (lengths in characters; no text is printed)
+   the opening of the title = the text is the first part of the stored title; other text = anything else
+ importer | text_now | claims | exactly_500 | fewer | more | shortest | longest | under_20 | holds_the_title 
+----------+----------+--------+-------------+-------+------+----------+---------+----------+-----------------
+
+   email addresses in the texts to change and in their titles (counted, none printed)
+ texts_with_an_address | addresses_in_them | titles_with_an_address 
+-----------------------+-------------------+------------------------
+                     0 |                 0 |                      0
+
+
+== 3. the titles that become the text
+ titles | shortest | median | longest | over_500 | 8_or_fewer | with_markup | with_entity | with_line_break_or_tab | with_outer_space 
+--------+----------+--------+---------+----------+------------+-------------+-------------+------------------------+------------------
+      0 |          |        |         |        0 |          0 |           0 |           0 |                      0 |                0
+
+ titles_on_more_than_one_claim_to_change | claims_with_such_a_title 
+-----------------------------------------+--------------------------
+                                       0 |                        0
+
+   the twelve most frequent titles among the claims to change
+ title | claims 
+-------+--------
+
+
+== 4. what the write leaves: rows that were computed from the present text, or that quote it
+   None of them is changed by this script. After the write these lists cannot be made again: they compare with the text that goes.
+   4a. embeddings of the claims to change (ClaimEmbedding; each was computed from the claim text of its day)
+ model | embeddings | computed_from | computed_to 
+-------+------------+---------------+-------------
+
+   4b. tags and search documents made from the text
+ claims_with_method_tags | trajectory_search_documents 
+-------------------------+-----------------------------
+                       0 |                           0
+
+   4c. status-history rows whose reason repeats a piece of the text (40 characters, taken every 20) that the title does not hold
+       pieces = how many of those pieces the reason holds; from/to = where in the text the first and the last begin
+ history_row | pieces | from | to | reason_chars | row_written | change 
+-------------+--------+------+----+--------------+-------------+--------
+
+   4d. book-match reasons that do the same (BookClaimMatch)
+ book_match | pieces | from | to | reason_chars 
+------------+--------+------+----+--------------
+
+
+== 5. sample of 50 claims to change (deterministic: the first rows of each group in md5(id) order)
+   groups, a claim in the first that fits: 1 the text is the opening of the title (3 rows) · 2 a title of more than 500 characters (3) ·
+   3 a title with markup (4) · 4 a text of fewer than 20 characters (3) · 5 openalex_journals_v1 (4) · 6 openalex_v1 (33)
+   The present text is not printed here. The same 50 rows with their present text are made for the owner outside the repository (README.md).
+ grp | id | importer | text_chars_now | title_chars | title_that_becomes_the_text 
+-----+----+----------+----------------+-------------+-----------------------------
+
+
+Dry run: nothing written. The write is -v apply=1, by the owner, with the app role.
+
+-- psql exit status: 0

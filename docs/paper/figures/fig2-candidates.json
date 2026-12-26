@@ -1,0 +1,836 @@
+{
+ "figure": "Figure 2",
+ "draw": "second",
+ "release": "release-2026-12-25b",
+ "snapshot": "2026-12-25T17:24:31.471Z",
+ "requestedOn": [
+  "2026-12-25"
+ ],
+ "client": "link-check/1.0 (research link-rot audit; one request per host at a time)",
+ "seed": "er-figure-2-second-draw",
+ "limits": {
+  "rows": [
+   3,
+   4
+  ],
+  "textCharacters": 240,
+  "wanted": 6
+ },
+ "steps": [
+  {
+   "test": "LLM-drafted curated trajectories that meet T1",
+   "left": 5077
+  },
+  {
+   "test": "three or four history rows",
+   "left": 755
+  },
+  {
+   "test": "no row with a placeholder date",
+   "left": 751
+  },
+  {
+   "test": "every row names a source with an address",
+   "left": 747
+  },
+  {
+   "test": "rows consistent as stored",
+   "left": 696
+  },
+  {
+   "test": "label is the status of the latest row",
+   "left": 671
+  },
+  {
+   "test": "text names no year BC or BCE",
+   "left": 661
+  },
+  {
+   "test": "text of at most 240 characters",
+   "left": 249
+  },
+  {
+   "test": "every row dated to the day",
+   "left": 119
+  }
+ ],
+ "seedScripts": [
+  {
+   "ingestedBy": "seed:human-history-trajectories",
+   "curated": 3479,
+   "candidates": 96,
+   "requested": 96,
+   "passAandB": 11,
+   "listed": 4
+  },
+  {
+   "ingestedBy": "seed:medicine-trajectories",
+   "curated": 1782,
+   "candidates": 8,
+   "requested": 8,
+   "passAandB": 0,
+   "listed": 0
+  },
+  {
+   "ingestedBy": "law-settler",
+   "curated": 220,
+   "candidates": 7,
+   "requested": 7,
+   "passAandB": 2,
+   "listed": 2
+  },
+  {
+   "ingestedBy": "seed:climate-trajectories",
+   "curated": 68,
+   "candidates": 0,
+   "requested": 0,
+   "passAandB": 0,
+   "listed": 0
+  },
+  {
+   "ingestedBy": "seed:astronomy-trajectories",
+   "curated": 62,
+   "candidates": 0,
+   "requested": 0,
+   "passAandB": 0,
+   "listed": 0
+  },
+  {
+   "ingestedBy": "seed:nutrition-trajectories",
+   "curated": 57,
+   "candidates": 0,
+   "requested": 0,
+   "passAandB": 0,
+   "listed": 0
+  },
+  {
+   "ingestedBy": "seed-trajectories",
+   "curated": 11,
+   "candidates": 2,
+   "requested": 2,
+   "passAandB": 0,
+   "listed": 0
+  },
+  {
+   "ingestedBy": "seed:historical-trajectories",
+   "curated": 10,
+   "candidates": 2,
+   "requested": 2,
+   "passAandB": 0,
+   "listed": 0
+  },
+  {
+   "ingestedBy": "seed-court-reversals",
+   "curated": 8,
+   "candidates": 4,
+   "requested": 4,
+   "passAandB": 0,
+   "listed": 0
+  }
+ ],
+ "pool": 119,
+ "requested": 119,
+ "byCode": {
+  "failsA": 85,
+  "failsB": 21,
+  "passBoth": 13
+ },
+ "read": {
+  "candidates": 6,
+  "lastRead": 70,
+  "failsC": 0,
+  "listed": 6,
+  "notRead": [
+   {
+    "tried": 72,
+    "claimId": "cmqg9zsjy00cwsao71saf3ud4",
+    "ingestedBy": "seed:human-history-trajectories"
+   },
+   {
+    "tried": 75,
+    "claimId": "cmqiycjdb02vpsa5urf0e5qo5",
+    "ingestedBy": "seed:human-history-trajectories"
+   },
+   {
+    "tried": 77,
+    "claimId": "cmqil52at02gpsa8x6hjtp9oj",
+    "ingestedBy": "seed:human-history-trajectories"
+   },
+   {
+    "tried": 79,
+    "claimId": "cmqkzbe9s04k5sawlhdzxxejs",
+    "ingestedBy": "seed:human-history-trajectories"
+   },
+   {
+    "tried": 91,
+    "claimId": "cmqkzy6ov01bisa2dlmudy2c4",
+    "ingestedBy": "seed:human-history-trajectories"
+   },
+   {
+    "tried": 110,
+    "claimId": "cmqjcj8ep00tzsa5c0l40xxpb",
+    "ingestedBy": "seed:human-history-trajectories"
+   },
+   {
+    "tried": 115,
+    "claimId": "cmqil52s102hdsa8x32gx39w2",
+    "ingestedBy": "seed:human-history-trajectories"
+   }
+  ]
+ },
+ "failsAByHost": [
+  {
+   "host": "supreme.justia.com",
+   "what": "bot-refused: status 403",
+   "candidates": 12
+  },
+  {
+   "host": "nature.com",
+   "what": "unreachable: status 503",
+   "candidates": 7
+  },
+  {
+   "host": "pubmed.ncbi.nlm.nih.gov",
+   "what": "bot-refused: a page for blocked clients, served with status 203",
+   "candidates": 6
+  },
+  {
+   "host": "archives.gov",
+   "what": "gone: status 404",
+   "candidates": 3
+  },
+  {
+   "host": "gallica.bnf.fr",
+   "what": "bot-refused: status 403",
+   "candidates": 3
+  },
+  {
+   "host": "loc.gov",
+   "what": "bot-refused: status 403",
+   "candidates": 3
+  },
+  {
+   "host": "nejm.org",
+   "what": "bot-refused: status 403",
+   "candidates": 3
+  },
+  {
+   "host": "avalon.law.yale.edu",
+   "what": "gone: status 404",
+   "candidates": 2
+  },
+  {
+   "host": "cnsa.gov.cn",
+   "what": "gone: status 404",
+   "candidates": 2
+  },
+  {
+   "host": "en.wikisource.org",
+   "what": "gone: status 404",
+   "candidates": 2
+  },
+  {
+   "host": "isro.gov.in",
+   "what": "gone: status 404",
+   "candidates": 2
+  },
+  {
+   "host": "nytimes.com",
+   "what": "bot-refused: status 403",
+   "candidates": 2
+  },
+  {
+   "host": "science.org",
+   "what": "bot-refused: status 403",
+   "candidates": 2
+  },
+  {
+   "host": "articles.adsabs.harvard.edu",
+   "what": "bot-refused: status 405",
+   "candidates": 1
+  },
+  {
+   "host": "bbc.co.uk",
+   "what": "gone: status 404",
+   "candidates": 1
+  },
+  {
+   "host": "bbc.com",
+   "what": "gone: status 404",
+   "candidates": 1
+  },
+  {
+   "host": "biodiversitylibrary.org",
+   "what": "bot-refused: status 403",
+   "candidates": 1
+  },
+  {
+   "host": "bl.uk",
+   "what": "gone: status 404",
+   "candidates": 1
+  },
+  {
+   "host": "britannica.com",
+   "what": "bot-refused: status 403",
+   "candidates": 1
+  },
+  {
+   "host": "cacmap.fda.gov",
+   "what": "bot-refused: status 403",
+   "candidates": 1
+  },
+  {
+   "host": "cia.gov",
+   "what": "resolves, but no text could be read from the answer",
+   "candidates": 1
+  },
+  {
+   "host": "constitutionofindia.net",
+   "what": "gone: status 404",
+   "candidates": 1
+  },
+  {
+   "host": "courtlistener.com",
+   "what": "bot-refused: status 202",
+   "candidates": 1
+  },
+  {
+   "host": "discovermagazine.com",
+   "what": "bot-refused: status 403",
+   "candidates": 1
+  },
+  {
+   "host": "documentarchiv.de",
+   "what": "no answer (ERR_SSL_SSL/TLS_ALERT_HANDSHAKE_FAILURE)",
+   "candidates": 1
+  },
+  {
+   "host": "doi.org",
+   "what": "bot-refused: status 403",
+   "candidates": 1
+  },
+  {
+   "host": "echo.mpiwg-berlin.mpg.de",
+   "what": "bot-refused: status 403",
+   "candidates": 1
+  },
+  {
+   "host": "eisenhowerlibrary.gov",
+   "what": "gone: status 404",
+   "candidates": 1
+  },
+  {
+   "host": "elections.org.za",
+   "what": "bot-refused: status 403",
+   "candidates": 1
+  },
+  {
+   "host": "en.wikipedia.org",
+   "what": "gone: status 404",
+   "candidates": 1
+  },
+  {
+   "host": "fai.org",
+   "what": "bot-refused: status 403",
+   "candidates": 1
+  },
+  {
+   "host": "famous-trials.com",
+   "what": "bot-refused: status 403",
+   "candidates": 1
+  },
+  {
+   "host": "gov.za",
+   "what": "gone: status 404",
+   "candidates": 1
+  },
+  {
+   "host": "hayabusa2.jaxa.jp",
+   "what": "gone: status 404",
+   "candidates": 1
+  },
+  {
+   "host": "home.cern",
+   "what": "gone: status 404",
+   "candidates": 1
+  },
+  {
+   "host": "iaea.org",
+   "what": "bot-refused: status 403",
+   "candidates": 1
+  },
+  {
+   "host": "icty.org",
+   "what": "gone: status 404",
+   "candidates": 1
+  },
+  {
+   "host": "legislation.gov.uk",
+   "what": "gone: status 404",
+   "candidates": 1
+  },
+  {
+   "host": "link.springer.com",
+   "what": "unreachable: status 503",
+   "candidates": 1
+  },
+  {
+   "host": "mayoclinicproceedings.org",
+   "what": "bot-refused: status 403",
+   "candidates": 1
+  },
+  {
+   "host": "nationalarchives.gov.uk",
+   "what": "gone: status 404",
+   "candidates": 1
+  },
+  {
+   "host": "ncbi.nlm.nih.gov",
+   "what": "bot-refused: a page for blocked clients, served with status 200",
+   "candidates": 1
+  },
+  {
+   "host": "news.bbc.co.uk",
+   "what": "gone: status 404",
+   "candidates": 1
+  },
+  {
+   "host": "nps.gov",
+   "what": "no answer (timeout)",
+   "candidates": 1
+  },
+  {
+   "host": "rki.de",
+   "what": "gone: status 404",
+   "candidates": 1
+  },
+  {
+   "host": "rmslusitania.info",
+   "what": "bot-refused: status 409",
+   "candidates": 1
+  },
+  {
+   "host": "thelancet.com",
+   "what": "bot-refused: status 403",
+   "candidates": 1
+  },
+  {
+   "host": "threemileisland.org",
+   "what": "names a PDF file, answered with another kind of document",
+   "candidates": 1
+  },
+  {
+   "host": "who.int",
+   "what": "unreachable: status 500",
+   "candidates": 1
+  }
+ ],
+ "failsAByKind": [
+  {
+   "kind": "bot-refused",
+   "candidates": 47
+  },
+  {
+   "kind": "gone",
+   "candidates": 25
+  },
+  {
+   "kind": "unreachable",
+   "candidates": 9
+  },
+  {
+   "kind": "a condition of this draw (a PDF file, a readable text, an address of its own)",
+   "candidates": 2
+  },
+  {
+   "kind": "no answer",
+   "candidates": 2
+  }
+ ],
+ "failsBByHost": [
+  {
+   "host": "en.wikipedia.org",
+   "what": "the text of the page does not write the row's date",
+   "candidates": 8
+  },
+  {
+   "host": "nps.gov",
+   "what": "the text of the page does not write the row's date",
+   "candidates": 2
+  },
+  {
+   "host": "aljazeera.com",
+   "what": "the text of the page does not write the row's date",
+   "candidates": 1
+  },
+  {
+   "host": "bl.uk",
+   "what": "the text of the page does not write the row's date",
+   "candidates": 1
+  },
+  {
+   "host": "cdc.gov",
+   "what": "the text of the page does not write the row's date",
+   "candidates": 1
+  },
+  {
+   "host": "fourmilab.ch",
+   "what": "the text of the page does not write the row's date",
+   "candidates": 1
+  },
+  {
+   "host": "gov.za",
+   "what": "the text of the page does not write the row's date",
+   "candidates": 1
+  },
+  {
+   "host": "healthlaw.org",
+   "what": "the text of the page does not write the row's date",
+   "candidates": 1
+  },
+  {
+   "host": "history.com",
+   "what": "the text of the page does not write the row's date",
+   "candidates": 1
+  },
+  {
+   "host": "journals.aps.org",
+   "what": "the text of the page does not write the row's date",
+   "candidates": 1
+  },
+  {
+   "host": "nsarchive2.gwu.edu",
+   "what": "the text of the page does not write the row's date",
+   "candidates": 1
+  },
+  {
+   "host": "technologyreview.com",
+   "what": "the text of the page does not write the row's date",
+   "candidates": 1
+  },
+  {
+   "host": "usgs.gov",
+   "what": "the text of the page does not write the row's date",
+   "candidates": 1
+  }
+ ],
+ "reader": "the AI assistant that prepared the list (Claude Code, model Claude Fable 5.2); no person has repeated a reading",
+ "candidates": [
+  {
+   "number": 1,
+   "tried": 3,
+   "claimId": "cmr3hmoi7000bsa3lllpw8zft",
+   "ingestedBy": "law-settler",
+   "orderInScript": 1,
+   "label": "CONTESTED",
+   "rows": [
+    {
+     "row": 1,
+     "date": "1914-02-24",
+     "fromAxis": "",
+     "toAxis": "SETTLED",
+     "trajectoryChange": "",
+     "url": "https://www.law.cornell.edu/supremecourt/text/232/383",
+     "finalUrl": "https://www.law.cornell.edu/supremecourt/text/232/383",
+     "status": 200,
+     "pageTitle": "| Supreme Court | US Law | LII / Legal Information Institute",
+     "quote": "FREMONT WEEKS, Plff. in Err., v. UNITED STATES. No. 461. Argued and submitted December 2 and 3, 1913. Decided February 24, 1914."
+    },
+    {
+     "row": 2,
+     "date": "1949-06-27",
+     "fromAxis": "SETTLED",
+     "toAxis": "CONTESTED",
+     "trajectoryChange": "t1",
+     "url": "https://www.law.cornell.edu/supremecourt/text/338/25",
+     "finalUrl": "https://www.law.cornell.edu/supremecourt/text/338/25",
+     "status": 200,
+     "pageTitle": "WOLF v. PEOPLE OF THE STATE OF COLORADO (two cases). | Supreme Court | US Law | LII / Legal Information Institute",
+     "quote": "WOLF v. PEOPLE OF THE STATE OF COLORADO (two cases). Nos. 17 and 18. Argued Oct. 19, 1948. Decided June 27, 1949."
+    },
+    {
+     "row": 3,
+     "date": "1961-06-19",
+     "fromAxis": "CONTESTED",
+     "toAxis": "SETTLED",
+     "trajectoryChange": "t1",
+     "url": "https://www.law.cornell.edu/supremecourt/text/367/643",
+     "finalUrl": "https://www.law.cornell.edu/supremecourt/text/367/643",
+     "status": 200,
+     "pageTitle": "Dollree MAPP, etc., Appellant, v. OHIO. | Supreme Court | US Law | LII / Legal Information Institute",
+     "quote": "Dollree MAPP, etc., Appellant, v. OHIO. No. 236. Argued March 29, 1961. Decided June 19, 1961."
+    },
+    {
+     "row": 4,
+     "date": "1984-07-05",
+     "fromAxis": "SETTLED",
+     "toAxis": "CONTESTED",
+     "trajectoryChange": "t1",
+     "url": "https://www.law.cornell.edu/supremecourt/text/468/897",
+     "finalUrl": "https://www.law.cornell.edu/supremecourt/text/468/897",
+     "status": 200,
+     "pageTitle": "UNITED STATES, Petitioner v. Alberto Antonio LEON et al. | Supreme Court | US Law | LII / Legal Information Institute",
+     "quote": "UNITED STATES, Petitioner v. Alberto Antonio LEON et al. No. 82-1771. Supreme Court of the United States Argued Jan. 17, 1984. Decided July 5, 1984."
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "tried": 29,
+   "claimId": "cmr3hmoo6000osa3la42akx4y",
+   "ingestedBy": "law-settler",
+   "orderInScript": 7,
+   "label": "SETTLED",
+   "rows": [
+    {
+     "row": 1,
+     "date": "1963-05-13",
+     "fromAxis": "",
+     "toAxis": "SETTLED",
+     "trajectoryChange": "",
+     "url": "https://www.law.cornell.edu/supremecourt/text/373/83",
+     "finalUrl": "https://www.law.cornell.edu/supremecourt/text/373/83",
+     "status": 200,
+     "pageTitle": "John L. BRADY, Petitioner, v. STATE OF MARYLAND. | Supreme Court | US Law | LII / Legal Information Institute",
+     "quote": "John L. BRADY, Petitioner, v. STATE OF MARYLAND. No. 490. Argued March 18 and 19, 1963. Decided May 13, 1963."
+    },
+    {
+     "row": 2,
+     "date": "1985-07-02",
+     "fromAxis": "SETTLED",
+     "toAxis": "CONTESTED",
+     "trajectoryChange": "t1",
+     "url": "https://www.law.cornell.edu/supremecourt/text/473/667",
+     "finalUrl": "https://www.law.cornell.edu/supremecourt/text/473/667",
+     "status": 200,
+     "pageTitle": "UNITED STATES, Petitioner, v. Hughes Anderson BAGLEY. | Supreme Court | US Law | LII / Legal Information Institute",
+     "quote": "UNITED STATES, Petitioner, v. Hughes Anderson BAGLEY. No. 84-48. Argued March 20, 1985. Decided July 2, 1985."
+    },
+    {
+     "row": 3,
+     "date": "1995-04-19",
+     "fromAxis": "CONTESTED",
+     "toAxis": "SETTLED",
+     "trajectoryChange": "t1",
+     "url": "https://www.law.cornell.edu/supremecourt/text/514/419",
+     "finalUrl": "https://www.law.cornell.edu/supremecourt/text/514/419",
+     "status": 200,
+     "pageTitle": "Curtis Lee KYLES, Petitioner, v. John P. WHITLEY, Warden. | Supreme Court | US Law | LII / Legal Information Institute",
+     "quote": "Curtis Lee KYLES, Petitioner, v. John P. WHITLEY, Warden. No. 93-7927. Supreme Court of the United States Argued Nov. 7, 1994. Decided April 19, 1995."
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "tried": 51,
+   "claimId": "cmqip76wx02mosax2qb6ximn3",
+   "ingestedBy": "seed:human-history-trajectories",
+   "orderInScript": 28,
+   "label": "CONTESTED",
+   "rows": [
+    {
+     "row": 1,
+     "date": "2015-07-14",
+     "fromAxis": "",
+     "toAxis": "RECORDED",
+     "trajectoryChange": "",
+     "url": "https://en.wikipedia.org/wiki/Joint_Comprehensive_Plan_of_Action",
+     "finalUrl": "https://en.wikipedia.org/wiki/Joint_Comprehensive_Plan_of_Action",
+     "status": 200,
+     "pageTitle": "Iran nuclear deal - Wikipedia",
+     "quote": "The agreement was finalized in Vienna on 14 July 2015, between Iran and the P5+1 (the five permanent members of the United Nations Security Council (UNSC)—China, France, Russia, the United Kingdom, and the United States—plus Germany)",
+     "note": "The address names the article \"Joint Comprehensive Plan of Action\"; Wikipedia serves it under the title \"Iran nuclear deal\"."
+    },
+    {
+     "row": 2,
+     "date": "2016-01-16",
+     "fromAxis": "RECORDED",
+     "toAxis": "SETTLED",
+     "trajectoryChange": "t1",
+     "url": "https://en.wikipedia.org/wiki/Joint_Comprehensive_Plan_of_Action",
+     "finalUrl": "https://en.wikipedia.org/wiki/Joint_Comprehensive_Plan_of_Action",
+     "status": 200,
+     "pageTitle": "Iran nuclear deal - Wikipedia",
+     "quote": "After the IAEA certified that Iran had met the relevant JCPOA requirements, all nuclear sanctions were lifted by the UN, the E.U. and the U.S. on 16 January 2016, \"Implementation Day\"."
+    },
+    {
+     "row": 3,
+     "date": "2018-05-08",
+     "fromAxis": "SETTLED",
+     "toAxis": "CONTESTED",
+     "trajectoryChange": "t1",
+     "url": "https://en.wikipedia.org/wiki/United_States_withdrawal_from_the_Joint_Comprehensive_Plan_of_Action",
+     "finalUrl": "https://en.wikipedia.org/wiki/United_States_withdrawal_from_the_Joint_Comprehensive_Plan_of_Action",
+     "status": 200,
+     "pageTitle": "United States withdrawal from the Iran nuclear deal - Wikipedia",
+     "quote": "On 8 May 2018, the United States under the first Trump administration announced its withdrawal from the Iran nuclear deal, formally known as the Joint Comprehensive Plan of Action (JCPOA)."
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "tried": 61,
+   "claimId": "cmqizpblr02x1sakzr4sbts2k",
+   "ingestedBy": "seed:human-history-trajectories",
+   "orderInScript": 38,
+   "label": "SETTLED",
+   "rows": [
+    {
+     "row": 1,
+     "date": "1170-12-29",
+     "fromAxis": "",
+     "toAxis": "RECORDED",
+     "trajectoryChange": "",
+     "url": "https://sourcebooks.fordham.edu/source/grim-becket.asp",
+     "finalUrl": "https://sourcebooks.fordham.edu/source/grim-becket.asp",
+     "status": 200,
+     "pageTitle": "Internet History Sourcebooks: Medieval Sourcebook",
+     "quote": "Thomas Becket, Archbishop of Canterbury was murdered on December 29, 1170 in Canterbury Cathedral.",
+     "note": "The passage is the sourcebook's introduction to Edward Grim's account, not a sentence of the account."
+    },
+    {
+     "row": 2,
+     "date": "1173-02-21",
+     "fromAxis": "RECORDED",
+     "toAxis": "SETTLED",
+     "trajectoryChange": "t1",
+     "url": "https://en.wikipedia.org/wiki/Thomas_Becket",
+     "finalUrl": "https://en.wikipedia.org/wiki/Thomas_Becket",
+     "status": 200,
+     "pageTitle": "Thomas Becket - Wikipedia",
+     "quote": "Soon after, the faithful throughout Europe began venerating Becket as a martyr, and on 21 February 1173 – little more than two years after his death – he was canonised by Pope Alexander III in St Peter's Church, Segni."
+    },
+    {
+     "row": 3,
+     "date": "1174-07-12",
+     "fromAxis": "SETTLED",
+     "toAxis": "SETTLED",
+     "trajectoryChange": "",
+     "url": "https://en.wikipedia.org/wiki/Thomas_Becket",
+     "finalUrl": "https://en.wikipedia.org/wiki/Thomas_Becket",
+     "status": 200,
+     "pageTitle": "Thomas Becket - Wikipedia",
+     "quote": "On 12 July 1174, amidst the Revolt of 1173–1174, Henry humbled himself in public penance at Becket's tomb and at St Dunstan's Church, Canterbury, which became a popular pilgrimage site."
+    }
+   ]
+  },
+  {
+   "number": 5,
+   "tried": 63,
+   "claimId": "cmqi14myz01qh8ouh841cnd2f",
+   "ingestedBy": "seed:human-history-trajectories",
+   "orderInScript": 40,
+   "label": "SETTLED",
+   "rows": [
+    {
+     "row": 1,
+     "date": "2020-10-05",
+     "fromAxis": "",
+     "toAxis": "OPEN",
+     "trajectoryChange": "",
+     "url": "https://en.wikipedia.org/wiki/SARS-CoV-2_Delta_variant",
+     "finalUrl": "https://en.wikipedia.org/wiki/SARS-CoV-2_Delta_variant",
+     "status": 200,
+     "pageTitle": "SARS-CoV-2 Delta variant - Wikipedia",
+     "quote": "The Delta variant (B.1.617.2) was […] a variant of SARS-CoV-2, the virus that causes COVID-19. It was first detected in India on 5 October 2020."
+    },
+    {
+     "row": 2,
+     "date": "2021-05-11",
+     "fromAxis": "OPEN",
+     "toAxis": "RECORDED",
+     "trajectoryChange": "t1",
+     "url": "https://en.wikipedia.org/wiki/SARS-CoV-2_Delta_variant",
+     "finalUrl": "https://en.wikipedia.org/wiki/SARS-CoV-2_Delta_variant",
+     "status": 200,
+     "pageTitle": "SARS-CoV-2 Delta variant - Wikipedia",
+     "quote": "On 11 May 2021, the WHO also classified this lineage VOC, and said that it showed evidence of higher transmissibility and reduced neutralisation."
+    },
+    {
+     "row": 3,
+     "date": "2021-05-31",
+     "fromAxis": "RECORDED",
+     "toAxis": "SETTLED",
+     "trajectoryChange": "t1",
+     "url": "https://www.who.int/news/item/31-05-2021-who-announces-simple-easy-to-say-labels-for-sars-cov-2-variants-of-interest-and-concern",
+     "finalUrl": "https://www.who.int/news/item/31-05-2021-who-announces-simple-easy-to-say-labels-for-sars-cov-2-variants-of-interest-and-concern",
+     "status": 200,
+     "pageTitle": "WHO announces simple, easy-to-say labels for SARS-CoV-2 Variants of Interest and Concern",
+     "quote": "WHO announces simple, easy-to-say labels for SARS-CoV-2 Variants of Interest and Concern 31 May 2021 Departmental update […] WHO has assigned simple, easy to say and remember labels for key variants of SARS-CoV-2, the virus that causes COVID-19, using letters of the Greek alphabet.",
+     "note": "The day is the date printed under the heading of the announcement. The page says that labels were assigned and does not print the label Delta; the Wikipedia article of rows 1 and 2 says \"The Delta variant was named on 31 May 2021\"."
+    }
+   ]
+  },
+  {
+   "number": 6,
+   "tried": 70,
+   "claimId": "cmqi6f2os01ybsabaieykqm2g",
+   "ingestedBy": "seed:human-history-trajectories",
+   "orderInScript": 47,
+   "label": "SETTLED",
+   "rows": [
+    {
+     "row": 1,
+     "date": "1964-06-21",
+     "fromAxis": "",
+     "toAxis": "RECORDED",
+     "trajectoryChange": "",
+     "url": "https://en.wikipedia.org/wiki/Murders_of_Chaney,_Goodman,_and_Schwerner",
+     "finalUrl": "https://en.wikipedia.org/wiki/Murders_of_Chaney,_Goodman,_and_Schwerner",
+     "status": 200,
+     "pageTitle": "Murders of Chaney, Goodman, and Schwerner - Wikipedia",
+     "quote": "On June 21, 1964, three civil rights movement activists, James Chaney, Andrew Goodman, and Michael Schwerner, were murdered in Neshoba County, Mississippi, by local members of the White Knights of the Ku Klux Klan."
+    },
+    {
+     "row": 2,
+     "date": "1964-08-04",
+     "fromAxis": "RECORDED",
+     "toAxis": "SETTLED",
+     "trajectoryChange": "t1",
+     "url": "https://en.wikipedia.org/wiki/Murders_of_Chaney,_Goodman,_and_Schwerner",
+     "finalUrl": "https://en.wikipedia.org/wiki/Murders_of_Chaney,_Goodman,_and_Schwerner",
+     "status": 200,
+     "pageTitle": "Murders of Chaney, Goodman, and Schwerner - Wikipedia",
+     "quote": "The bodies of the CORE activists were found only after an informant (discussed in FBI reports only as \"Mr. X\") passed along a tip to federal authorities. […] They were discovered on August 4, 1964, 44 days after their murder, underneath an earthen dam on Burrage's farm."
+    },
+    {
+     "row": 3,
+     "date": "1967-10-20",
+     "fromAxis": "SETTLED",
+     "toAxis": "SETTLED",
+     "trajectoryChange": "",
+     "url": "https://en.wikipedia.org/wiki/Murders_of_Chaney,_Goodman,_and_Schwerner",
+     "finalUrl": "https://en.wikipedia.org/wiki/Murders_of_Chaney,_Goodman,_and_Schwerner",
+     "status": 200,
+     "pageTitle": "Murders of Chaney, Goodman, and Schwerner - Wikipedia",
+     "quote": "Seven defendants, mostly from Lauderdale County, were convicted. […] Those found guilty on October 20, 1967, were Cecil Price, Klan Imperial Wizard Samuel Bowers, Alton Wayne Roberts, Jimmy Snowden, Billy Wayne Posey, Horace Barnette, and Jimmy Arledge.",
+     "note": "The row's stored reason says \"In October 1967\"; the row itself is dated to the day, and the page gives that day."
+    },
+    {
+     "row": 4,
+     "date": "2005-06-21",
+     "fromAxis": "SETTLED",
+     "toAxis": "SETTLED",
+     "trajectoryChange": "",
+     "url": "https://en.wikipedia.org/wiki/Murders_of_Chaney,_Goodman,_and_Schwerner",
+     "finalUrl": "https://en.wikipedia.org/wiki/Murders_of_Chaney,_Goodman,_and_Schwerner",
+     "status": 200,
+     "pageTitle": "Murders of Chaney, Goodman, and Schwerner - Wikipedia",
+     "quote": "On June 21, 2005, a jury convicted Killen on three counts of manslaughter; he was described as the man who planned and directed the killing of the civil rights workers."
+    }
+   ]
+  }
+ ],
+ "rejectedByTheReader": [],
+ "pick": {
+  "by": "",
+  "on": "",
+  "provisional": true,
+  "claims": [
+   "cmr3hmoi7000bsa3lllpw8zft",
+   "cmr3hmoo6000osa3la42akx4y",
+   "cmqip76wx02mosax2qb6ximn3"
+  ]
+ },
+ "note": "A passage that gives a row's date does not show that the page supports the row in anything else. The readings are the assistant's; the owner opens the pages and picks three."
+}

@@ -1,0 +1,53 @@
+-- query: docs/paper/sql/08_corrections.sql
+-- run:   2026-12-25T17:36:12Z · git 58b2f59 · role app_ro (read-only session)
+
+== 8a. DEPRECATED, deleted, duplicateOf, deprecation_reason
+ deprecated | deprecated_deleted_false | with_deprecation_reason | deleted_true | deleted_with_duplicateof | claims_with_metadata_corrections 
+------------+--------------------------+-------------------------+--------------+--------------------------+----------------------------------
+        182 |                      182 |                     844 |          519 |                      498 |                           468549
+
+== 8b. Claim.metadata.corrections entries by batch
+              batch              | entries | claims | of_which_deleted 
+---------------------------------+---------+--------+------------------
+ openalex-title-2026-12          |  218771 | 218771 |                0
+ undated-axis-2026-12            |  162628 | 162628 |                0
+ voteview-full-text-2026-10      |   85987 |  85987 |                0
+ p7-q9-stock-act-relabel-2026-10 |     921 |    921 |                0
+ p7-senate-cloture-2026-10       |     475 |    475 |                0
+ axis-restamp-2026-12            |     331 |    331 |                0
+ p7-q13-lv-results-2026-10       |      43 |     39 |               39
+
+== 8c. claims touched by any recorded correction or retirement (union, all rows)
+ claims_touched | of_which_deleted_false | pct_of_corpus 
+----------------+------------------------+---------------
+         469211 |                 468692 |        26.667
+
+== 8d. ClaimStatusHistory rows (check: corrections never add history rows)
+ claimstatushistory_rows 
+-------------------------
+                 1822644
+
+== 8e. epistemicStatus / currentStatus legacy values named by the 2026-06-08 /corrections entry
+ currentstatus_verified | epistemicstatus_established 
+------------------------+-----------------------------
+                   2011 |                        2886
+
+== 8f. claims carrying metadata.deprecation_reason, by pipeline and verificationStatus
+ ingestedBy | verificationStatus | deleted | claims 
+------------+--------------------+---------+--------
+ nobel_v1   | VERIFIED           | f       |    662
+ uspto_v1   | DEPRECATED         | f       |    182
+
+== 8g. corpus claims touched, excluding claims whose only record is the restored-text batch
+ corpus_touched | only_restored_text | corpus_touched_excl_restored_text | pct_excl_restored_text 
+----------------+--------------------+-----------------------------------+------------------------
+         468692 |              85588 |                            383104 |                 21.797
+
+== 8h. claims with a metadata.corrections record: where they are (released, or why not)
+                           place                           | claims | not_only_restored_text 
+-----------------------------------------------------------+--------+------------------------
+ released                                                  | 466077 |                 380489
+ pipeline excluded from the release: omim_v1               |   1512 |                   1512
+ pipeline excluded from the release: congress_stock_act_v1 |    921 |                    921
+ deleted                                                   |     39 |                     39
+

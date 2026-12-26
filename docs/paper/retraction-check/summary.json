@@ -1,0 +1,180 @@
+{
+  "release": "release-2026-12-25b",
+  "complete": true,
+  "client": "retraction-date-check/1.0 (research data audit; one request at a time)",
+  "claims": 371086,
+  "dois": 349508,
+  "crossref": {
+    "askedFrom": "2026-12-25T20:39:59Z",
+    "askedTo": "2026-12-25T22:48:33Z",
+    "byOutcome": {
+      "absent": 1646,
+      "alias": 2352,
+      "found": 345507,
+      "unresolved": 3
+    },
+    "notices": {
+      "asked": 23764,
+      "askedFrom": "2026-12-25T23:02:08Z",
+      "askedTo": "2026-12-26T00:12:56Z",
+      "withARecord": 23685
+    }
+  },
+  "retractionWatch": {
+    "source": "https://gitlab.com/crossref/retraction-watch-data (branch main, retraction_watch.csv)",
+    "downloadedAt": "2026-12-25T20:40:12Z",
+    "bytes": 69224835,
+    "sha256": "5c84931f842b092594bd87b3125cc96f8df8bb2be53ce82d02340b53cc62bdd5",
+    "records": 74980
+  },
+  "openalex": {
+    "listedFrom": "2026-12-25T20:43:02Z",
+    "listedTo": "2026-12-25T20:47:17Z",
+    "flaggedInAll": 93065,
+    "listed": 93064,
+    "requests": 499
+  },
+  "rows": 77025,
+  "groups": {
+    "A": 34678,
+    "B": 3952,
+    "C": 30150,
+    "D": 8236
+  },
+  "reversedAndNobodyCallsItRetracted": 9,
+  "byImporterLabelGroup": [
+    {
+      "importer": "crossref_retractions_v1",
+      "label": "REVERSED",
+      "group": "A",
+      "claims": 4851
+    },
+    {
+      "importer": "crossref_retractions_v1",
+      "label": "REVERSED",
+      "group": "B",
+      "claims": 2305
+    },
+    {
+      "importer": "crossref_retractions_v1",
+      "label": "REVERSED",
+      "group": "C",
+      "claims": 19080
+    },
+    {
+      "importer": "crossref_retractions_v1",
+      "label": "REVERSED",
+      "group": "D",
+      "claims": 388
+    },
+    {
+      "importer": "openalex_journals_v1",
+      "label": "RECORDED",
+      "group": "A",
+      "claims": 13
+    },
+    {
+      "importer": "openalex_journals_v1",
+      "label": "RECORDED",
+      "group": "C",
+      "claims": 2
+    },
+    {
+      "importer": "openalex_journals_v1",
+      "label": "RECORDED",
+      "group": "D",
+      "claims": 14
+    },
+    {
+      "importer": "openalex_journals_v1",
+      "label": "REVERSED",
+      "group": "A",
+      "claims": 1
+    },
+    {
+      "importer": "openalex_journals_v1",
+      "label": "REVERSED",
+      "group": "B",
+      "claims": 1
+    },
+    {
+      "importer": "openalex_v1",
+      "label": "RECORDED",
+      "group": "A",
+      "claims": 26640
+    },
+    {
+      "importer": "openalex_v1",
+      "label": "RECORDED",
+      "group": "B",
+      "claims": 111
+    },
+    {
+      "importer": "openalex_v1",
+      "label": "RECORDED",
+      "group": "C",
+      "claims": 4642
+    },
+    {
+      "importer": "openalex_v1",
+      "label": "RECORDED",
+      "group": "D",
+      "claims": 7722
+    },
+    {
+      "importer": "openalex_v1",
+      "label": "REVERSED",
+      "group": "A",
+      "claims": 3173
+    },
+    {
+      "importer": "openalex_v1",
+      "label": "REVERSED",
+      "group": "B",
+      "claims": 1535
+    },
+    {
+      "importer": "openalex_v1",
+      "label": "REVERSED",
+      "group": "C",
+      "claims": 6426
+    },
+    {
+      "importer": "openalex_v1",
+      "label": "REVERSED",
+      "group": "D",
+      "claims": 111
+    },
+    {
+      "importer": "openalex_v1",
+      "label": "REVERSED",
+      "group": "none",
+      "claims": 9
+    },
+    {
+      "importer": "openalex_v1",
+      "label": "SETTLED",
+      "group": "D",
+      "claims": 1
+    }
+  ],
+  "dateFrom": {
+    "retraction_watch": 34492,
+    "notice_published": 4138
+  },
+  "whyC": {
+    "Crossref lists the paper as retracting itself, and nothing else dates it": 11905,
+    "Retraction Watch marks the date unknown": 7544,
+    "Retraction Watch's date is not after the day the DOI was registered": 3494,
+    "only OpenAlex flags it": 2208,
+    "Retraction Watch's date is not after publication": 2204,
+    "separate notice not dated after publication": 1901,
+    "Retraction Watch's date is not after publication; separate notice not dated after publication": 493,
+    "no publication date to compare Retraction Watch's date with": 309,
+    "Retraction Watch marks the date unknown; separate notice not dated after publication": 68,
+    "Retraction Watch marks the date unknown; separate notice without a date": 9,
+    "separate notice without a date": 7,
+    "Retraction Watch's date is not after publication; separate notice without a date": 4,
+    "the notice's own record names other papers and not this one": 4
+  }
+}

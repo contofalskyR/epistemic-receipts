@@ -1,0 +1,136 @@
+{
+  "export": "release-2026-12-24",
+  "state": "no web tools",
+  "complete": true,
+  "fetchedFrom": "2026-12-24",
+  "fetchedTo": "2026-12-24",
+  "userAgent": "link-check/1.0 (research link-rot audit; one request per host at a time)",
+  "rows": 289,
+  "claims": 167,
+  "addresses": 216,
+  "countedChanges": 276,
+  "claimsWithCountedChange": 154,
+  "outcomes": {
+    "supported": 128,
+    "event_not_on_page": 78,
+    "dead": 53,
+    "date_differs": 18,
+    "other_document": 8,
+    "refused_unread": 2,
+    "unreachable": 2
+  },
+  "outcomesOfCountedChanges": {
+    "supported": 120,
+    "event_not_on_page": 77,
+    "dead": 53,
+    "date_differs": 16,
+    "other_document": 6,
+    "refused_unread": 2,
+    "unreachable": 2
+  },
+  "supportedByReadFrom": {
+    "pubmed": 65,
+    "another address of the same record": 29,
+    "page": 27,
+    "crossref": 7
+  },
+  "supportedByDate": {
+    "agrees": 126,
+    "coarser": 2
+  },
+  "supportedDateFoundIn": {
+    "a date of the DOI's record": 75,
+    "text read": 45,
+    "crossref: DOI registered": 4,
+    "source of the row's page": 2,
+    "text of the row's page": 2
+  },
+  "supportedOnRegistrationDateOnly": [
+    219,
+    227,
+    231,
+    280
+  ],
+  "supportedDateByReadingOnly": [],
+  "eventNotInTextRead": {
+    "wholeTextRead": 47,
+    "fullTextUnread": 31
+  },
+  "outcomesByImporter": {
+    "congress_bills_tracker_v1": {
+      "supported": 10,
+      "date_differs": 1
+    },
+    "drugsatfda_v1": {
+      "refused_unread": 1
+    },
+    "openalex_v1": {
+      "supported": 8,
+      "other_document": 3,
+      "date_differs": 2,
+      "event_not_on_page": 1,
+      "refused_unread": 1
+    },
+    "openfda_labels_v1": {
+      "supported": 110,
+      "event_not_on_page": 76,
+      "dead": 53,
+      "date_differs": 15,
+      "other_document": 5,
+      "unreachable": 2
+    },
+    "voteview_v1": {
+      "event_not_on_page": 1
+    }
+  },
+  "failedRows": 161,
+  "failedCountedChanges": 156,
+  "claimsKeepingACheckedChange": 100,
+  "claimsLosingEveryCheckedChange": 54,
+  "supportedRowsAfterAFailedRow": [
+    32,
+    53,
+    55,
+    57,
+    83,
+    91,
+    99,
+    103,
+    105,
+    107,
+    111,
+    133,
+    149,
+    153,
+    172,
+    176,
+    180,
+    184,
+    186,
+    195,
+    199,
+    201,
+    203,
+    205,
+    216,
+    227,
+    229,
+    262,
+    266,
+    268,
+    272,
+    276,
+    280
+  ],
+  "recount": {
+    "t1Before": 15777,
+    "t1After": 15723,
+    "t2Before": 34488,
+    "t2After": 34434,
+    "changesBefore": 16514,
+    "changesAfter": 16358,
+    "countedChangesOnFailedRows": 156,
+    "otherChangesNoLongerCounted": 0,
+    "rowsNewlyCounted": 0
+  }
+}

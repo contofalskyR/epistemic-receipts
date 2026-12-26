@@ -1,0 +1,36 @@
+# CITATION.cff — how to cite this repository and the dataset it builds.
+#
+# The preferred citation is the dataset at Zenodo, as the reference `er_zenodo` of docs/paper/references.bib has
+# it: the record as published (version 1.0.0), under the concept DOI, which resolves to the latest version.
+# tests/unit/paper-references.test.ts holds the two together. Bring both up to date when the version that holds
+# the files of the Data Descriptor is published (docs/paper/before-submission.md), and make the paper the
+# preferred citation once it is published.
+cff-version: 1.2.0
+message: >-
+  If you use the data, please cite the dataset at Zenodo (the preferred citation below; its DOI resolves to
+  the latest version). If you use the code, please cite this repository.
+title: "Epistemic Receipts"
+type: software
+authors:
+  - family-names: Contofalsky
+    given-names: Robert
+    orcid: "https://orcid.org/0009-0005-4907-4144"
+    affiliation: "Rutgers, The State University of New Jersey"
+repository-code: "https://github.com/contofalskyR/epistemic-receipts"
+url: "https://epistemic-receipts.vercel.app"
+license: MIT
+preferred-citation:
+  type: data
+  title: "Epistemic Receipts: a cross-referenced claim graph from 50+ primary sources"
+  authors:
+    - family-names: Contofalsky
+      given-names: Robert
+      orcid: "https://orcid.org/0009-0005-4907-4144"
+      affiliation: "Rutgers, The State University of New Jersey"
+  version: "1.0.0"
+  year: 2026
+  publisher:
+    name: Zenodo
+  doi: 10.5281/zenodo.23049991
+  url: "https://doi.org/10.5281/zenodo.23049991"
+  license: CC-BY-4.0

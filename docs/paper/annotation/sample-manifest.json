@@ -1,0 +1,1360 @@
+{
+  "createdAt": "2026-12-25T17:35:06.697Z",
+  "release": true,
+  "export": {
+    "dir": "release-2026-12-25b",
+    "snapshot": "2026-12-25T17:24:31.471Z",
+    "claimsParquetSha256": "1f720ac3249d505d615960dc1b1f1188dd3dec45612b383bfb5143068481df2c"
+  },
+  "options": {
+    "n": 850,
+    "curated": 350,
+    "seed": "er-annotation-2026",
+    "power": 0.5,
+    "floor": 15,
+    "rareMin": 30,
+    "rareScope": "sample",
+    "includeHumanReviewed": false,
+    "maxSources": 6,
+    "guidelines": "docs/paper/annotation/guidelines.md",
+    "guidelineExampleIds": 12,
+    "showPipeline": false
+  },
+  "frame": {
+    "claims": 1690270,
+    "labelled": 1690253,
+    "inFrame": 1690202,
+    "curated": 5672,
+    "bulk": 1684530,
+    "enriched": 603
+  },
+  "excluded": {
+    "noLabel": 17,
+    "reviewedByPerson": 43,
+    "guidelineExamples": 8
+  },
+  "items": 850,
+  "enrichedItems": 32,
+  "unverifiedEnrichmentItems": 12,
+  "strata": [
+    {
+      "frame": "bulk",
+      "stratum": "bulk: courts × CONTESTED",
+      "group": "courts",
+      "axis": "CONTESTED",
+      "size": 4,
+      "enriched": 0,
+      "n": 4
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: courts × RECORDED",
+      "group": "courts",
+      "axis": "RECORDED",
+      "size": 35,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: courts × REVERSED",
+      "group": "courts",
+      "axis": "REVERSED",
+      "size": 7,
+      "enriched": 0,
+      "n": 7
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: courts × SETTLED",
+      "group": "courts",
+      "axis": "SETTLED",
+      "size": 15375,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: curated_editorial × RECORDED",
+      "group": "curated_editorial",
+      "axis": "RECORDED",
+      "size": 17,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: economics_finance × RECORDED",
+      "group": "economics_finance",
+      "axis": "RECORDED",
+      "size": 5997,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: history_archives × RECORDED",
+      "group": "history_archives",
+      "axis": "RECORDED",
+      "size": 380789,
+      "enriched": 0,
+      "n": 52
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: international_governance × RECORDED",
+      "group": "international_governance",
+      "axis": "RECORDED",
+      "size": 98017,
+      "enriched": 0,
+      "n": 27
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: international_governance × REVERSED",
+      "group": "international_governance",
+      "axis": "REVERSED",
+      "size": 63,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: legislation_regulation × ABANDONED",
+      "group": "legislation_regulation",
+      "axis": "ABANDONED",
+      "size": 7,
+      "enriched": 1,
+      "n": 7
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: legislation_regulation × RECORDED",
+      "group": "legislation_regulation",
+      "axis": "RECORDED",
+      "size": 19043,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: legislation_regulation × REVERSED",
+      "group": "legislation_regulation",
+      "axis": "REVERSED",
+      "size": 4372,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: legislation_regulation × SETTLED",
+      "group": "legislation_regulation",
+      "axis": "SETTLED",
+      "size": 405266,
+      "enriched": 10,
+      "n": 54
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: legislative_votes × SETTLED",
+      "group": "legislative_votes",
+      "axis": "SETTLED",
+      "size": 117657,
+      "enriched": 1,
+      "n": 29
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: medicine_health × CONTESTED",
+      "group": "medicine_health",
+      "axis": "CONTESTED",
+      "size": 115,
+      "enriched": 115,
+      "n": 15
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: medicine_health × RECORDED",
+      "group": "medicine_health",
+      "axis": "RECORDED",
+      "size": 24656,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: medicine_health × REVERSED",
+      "group": "medicine_health",
+      "axis": "REVERSED",
+      "size": 272,
+      "enriched": 5,
+      "n": 15
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: medicine_health × SETTLED",
+      "group": "medicine_health",
+      "axis": "SETTLED",
+      "size": 155568,
+      "enriched": 42,
+      "n": 34
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: natural_sciences_technology × RECORDED",
+      "group": "natural_sciences_technology",
+      "axis": "RECORDED",
+      "size": 82171,
+      "enriched": 0,
+      "n": 24
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: natural_sciences_technology × REVERSED",
+      "group": "natural_sciences_technology",
+      "axis": "REVERSED",
+      "size": 1,
+      "enriched": 0,
+      "n": 1
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: natural_sciences_technology × SETTLED",
+      "group": "natural_sciences_technology",
+      "axis": "SETTLED",
+      "size": 1173,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: scholarly_literature × CONTESTED",
+      "group": "scholarly_literature",
+      "axis": "CONTESTED",
+      "size": 59,
+      "enriched": 59,
+      "n": 15
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: scholarly_literature × RECORDED",
+      "group": "scholarly_literature",
+      "axis": "RECORDED",
+      "size": 332937,
+      "enriched": 142,
+      "n": 49
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: scholarly_literature × REVERSED",
+      "group": "scholarly_literature",
+      "axis": "REVERSED",
+      "size": 38009,
+      "enriched": 19,
+      "n": 17
+    },
+    {
+      "frame": "bulk",
+      "stratum": "bulk: scholarly_literature × SETTLED",
+      "group": "scholarly_literature",
+      "axis": "SETTLED",
+      "size": 2920,
+      "enriched": 209,
+      "n": 15
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: law-settler × ABANDONED",
+      "group": "law-settler",
+      "axis": "ABANDONED",
+      "size": 5,
+      "enriched": 0,
+      "n": 5
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: law-settler × CONTESTED",
+      "group": "law-settler",
+      "axis": "CONTESTED",
+      "size": 20,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: law-settler × RECORDED",
+      "group": "law-settler",
+      "axis": "RECORDED",
+      "size": 1,
+      "enriched": 0,
+      "n": 1
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: law-settler × REVERSED",
+      "group": "law-settler",
+      "axis": "REVERSED",
+      "size": 58,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: law-settler × SETTLED",
+      "group": "law-settler",
+      "axis": "SETTLED",
+      "size": 136,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:astronomy-trajectories × CONTESTED",
+      "group": "seed:astronomy-trajectories",
+      "axis": "CONTESTED",
+      "size": 1,
+      "enriched": 0,
+      "n": 1
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:astronomy-trajectories × REVERSED",
+      "group": "seed:astronomy-trajectories",
+      "axis": "REVERSED",
+      "size": 1,
+      "enriched": 0,
+      "n": 1
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:astronomy-trajectories × SETTLED",
+      "group": "seed:astronomy-trajectories",
+      "axis": "SETTLED",
+      "size": 60,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:climate-trajectories × CONTESTED",
+      "group": "seed:climate-trajectories",
+      "axis": "CONTESTED",
+      "size": 9,
+      "enriched": 0,
+      "n": 9
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:climate-trajectories × RECORDED",
+      "group": "seed:climate-trajectories",
+      "axis": "RECORDED",
+      "size": 2,
+      "enriched": 0,
+      "n": 2
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:climate-trajectories × REVERSED",
+      "group": "seed:climate-trajectories",
+      "axis": "REVERSED",
+      "size": 1,
+      "enriched": 0,
+      "n": 1
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:climate-trajectories × SETTLED",
+      "group": "seed:climate-trajectories",
+      "axis": "SETTLED",
+      "size": 56,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:historical-trajectories × CONTESTED",
+      "group": "seed:historical-trajectories",
+      "axis": "CONTESTED",
+      "size": 1,
+      "enriched": 0,
+      "n": 1
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:historical-trajectories × REVERSED",
+      "group": "seed:historical-trajectories",
+      "axis": "REVERSED",
+      "size": 1,
+      "enriched": 0,
+      "n": 1
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:historical-trajectories × SETTLED",
+      "group": "seed:historical-trajectories",
+      "axis": "SETTLED",
+      "size": 8,
+      "enriched": 0,
+      "n": 8
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:human-history-trajectories × CONTESTED",
+      "group": "seed:human-history-trajectories",
+      "axis": "CONTESTED",
+      "size": 86,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:human-history-trajectories × OPEN",
+      "group": "seed:human-history-trajectories",
+      "axis": "OPEN",
+      "size": 3,
+      "enriched": 0,
+      "n": 3
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:human-history-trajectories × RECORDED",
+      "group": "seed:human-history-trajectories",
+      "axis": "RECORDED",
+      "size": 19,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:human-history-trajectories × REVERSED",
+      "group": "seed:human-history-trajectories",
+      "axis": "REVERSED",
+      "size": 62,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:human-history-trajectories × SETTLED",
+      "group": "seed:human-history-trajectories",
+      "axis": "SETTLED",
+      "size": 3303,
+      "enriched": 0,
+      "n": 55
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:human-history-trajectories × UNRESOLVABLE",
+      "group": "seed:human-history-trajectories",
+      "axis": "UNRESOLVABLE",
+      "size": 3,
+      "enriched": 0,
+      "n": 3
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:medicine-trajectories × ABANDONED",
+      "group": "seed:medicine-trajectories",
+      "axis": "ABANDONED",
+      "size": 19,
+      "enriched": 0,
+      "n": 17
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:medicine-trajectories × CONTESTED",
+      "group": "seed:medicine-trajectories",
+      "axis": "CONTESTED",
+      "size": 200,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:medicine-trajectories × RECORDED",
+      "group": "seed:medicine-trajectories",
+      "axis": "RECORDED",
+      "size": 49,
+      "enriched": 0,
+      "n": 15
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:medicine-trajectories × REVERSED",
+      "group": "seed:medicine-trajectories",
+      "axis": "REVERSED",
+      "size": 287,
+      "enriched": 0,
+      "n": 16
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:medicine-trajectories × SETTLED",
+      "group": "seed:medicine-trajectories",
+      "axis": "SETTLED",
+      "size": 1224,
+      "enriched": 0,
+      "n": 33
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:nutrition-trajectories × ABANDONED",
+      "group": "seed:nutrition-trajectories",
+      "axis": "ABANDONED",
+      "size": 1,
+      "enriched": 0,
+      "n": 1
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:nutrition-trajectories × CONTESTED",
+      "group": "seed:nutrition-trajectories",
+      "axis": "CONTESTED",
+      "size": 14,
+      "enriched": 0,
+      "n": 14
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:nutrition-trajectories × RECORDED",
+      "group": "seed:nutrition-trajectories",
+      "axis": "RECORDED",
+      "size": 1,
+      "enriched": 0,
+      "n": 1
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:nutrition-trajectories × REVERSED",
+      "group": "seed:nutrition-trajectories",
+      "axis": "REVERSED",
+      "size": 12,
+      "enriched": 0,
+      "n": 12
+    },
+    {
+      "frame": "curated",
+      "stratum": "curated: seed:nutrition-trajectories × SETTLED",
+      "group": "seed:nutrition-trajectories",
+      "axis": "SETTLED",
+      "size": 29,
+      "enriched": 0,
+      "n": 15
+    }
+  ],
+  "rareValues": [
+    {
+      "group": "ABANDONED",
+      "available": 32,
+      "required": 30,
+      "sampled": 30,
+      "floor": 17
+    },
+    {
+      "group": "CONTESTED",
+      "available": 509,
+      "required": 30,
+      "sampled": 104,
+      "floor": 15
+    },
+    {
+      "group": "OPEN",
+      "available": 3,
+      "required": 3,
+      "sampled": 3,
+      "floor": 15
+    },
+    {
+      "group": "REVERSED",
+      "available": 43146,
+      "required": 30,
+      "sampled": 131,
+      "floor": 15
+    },
+    {
+      "group": "UNRESOLVABLE",
+      "available": 3,
+      "required": 3,
+      "sampled": 3,
+      "floor": 15
+    }
+  ],
+  "order": {
+    "design": "nested: every prefix of the file is a stratified sample in the proportions of the whole draw",
+    "rule": "Two steps. (1) Within each part of the sample (bulk, curated): within a stratum the items keep the order of the draw (md5 of 'id|seed', then id); the j-th of a stratum's n items stands at (2j − 1)/(2n) on a line from 0 to 1, and the items of the part are taken along that line. (2) The parts are merged the same way: the p-th of a part's items stands at (2p − 1)/(2 × items of the part). Positions are compared as exact fractions; items on the same position are ordered by md5 of 'seed|nested|name|rank'. The first m items therefore hold of each part its share of m rounded to the nearest whole number, and the first p items of a part are the part's allocation scaled down to p by the Webster (Sainte-Laguë) divisor rule: every stratum's share rounded to the nearest whole number at one common scale. maxDeviationFromProportional gives how far any prefix is from exact proportions.",
+    "use": "The annotator labels in the order of the file and may stop after any item. The labelled prefix is the sample: annotation-score.ts counts an item for the claims of its stratum divided by the labelled items of that stratum. The per-stratum minimum and the minimum per rare status value hold for the whole file and shrink in proportion in a prefix; a stratum with no item in the prefix is not represented.",
+    "seed": "er-annotation-2026",
+    "code": "scripts/paper/annotation-lib.ts, nestedOrder",
+    "maxDeviationFromProportional": {
+      "stratum": 1.87,
+      "part": 0.47,
+      "label": 4.48,
+      "unit": "items, over every prefix"
+    },
+    "halfWidthUnit": "percentage points, half-width of a 95 % interval for a share that is 50 % (halfWidth50) or 90 % (halfWidth90) in every stratum; design figures, computed before any label exists",
+    "prefixes": [
+      {
+        "n": 100,
+        "items": {
+          "bulk": 59,
+          "curated": 41
+        },
+        "strataWithItems": 43,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 5,
+          "curated": 16
+        },
+        "halfWidth50": {
+          "all": 18,
+          "bulk": 18,
+          "curated": 26.1
+        },
+        "halfWidth90": {
+          "all": 10.8,
+          "bulk": 10.8,
+          "curated": 15.7
+        }
+      },
+      {
+        "n": 150,
+        "items": {
+          "bulk": 88,
+          "curated": 62
+        },
+        "strataWithItems": 46,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 1,
+          "curated": 10
+        },
+        "halfWidth50": {
+          "all": 14.2,
+          "bulk": 14.2,
+          "curated": 21.7
+        },
+        "halfWidth90": {
+          "all": 8.5,
+          "bulk": 8.5,
+          "curated": 13
+        }
+      },
+      {
+        "n": 200,
+        "items": {
+          "bulk": 118,
+          "curated": 82
+        },
+        "strataWithItems": 46,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 1,
+          "curated": 10
+        },
+        "halfWidth50": {
+          "all": 12.1,
+          "bulk": 12.1,
+          "curated": 17.9
+        },
+        "halfWidth90": {
+          "all": 7.2,
+          "bulk": 7.3,
+          "curated": 10.7
+        }
+      },
+      {
+        "n": 250,
+        "items": {
+          "bulk": 147,
+          "curated": 103
+        },
+        "strataWithItems": 47,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 1,
+          "curated": 8
+        },
+        "halfWidth50": {
+          "all": 10.6,
+          "bulk": 10.6,
+          "curated": 15.7
+        },
+        "halfWidth90": {
+          "all": 6.4,
+          "bulk": 6.4,
+          "curated": 9.4
+        }
+      },
+      {
+        "n": 300,
+        "items": {
+          "bulk": 176,
+          "curated": 124
+        },
+        "strataWithItems": 47,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 1,
+          "curated": 8
+        },
+        "halfWidth50": {
+          "all": 9.6,
+          "bulk": 9.7,
+          "curated": 14.4
+        },
+        "halfWidth90": {
+          "all": 5.8,
+          "bulk": 5.8,
+          "curated": 8.7
+        }
+      },
+      {
+        "n": 350,
+        "items": {
+          "bulk": 206,
+          "curated": 144
+        },
+        "strataWithItems": 47,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 1,
+          "curated": 8
+        },
+        "halfWidth50": {
+          "all": 9,
+          "bulk": 9,
+          "curated": 13.2
+        },
+        "halfWidth90": {
+          "all": 5.4,
+          "bulk": 5.4,
+          "curated": 7.9
+        }
+      },
+      {
+        "n": 400,
+        "items": {
+          "bulk": 235,
+          "curated": 165
+        },
+        "strataWithItems": 48,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 1,
+          "curated": 7
+        },
+        "halfWidth50": {
+          "all": 8.4,
+          "bulk": 8.5,
+          "curated": 12.3
+        },
+        "halfWidth90": {
+          "all": 5.1,
+          "bulk": 5.1,
+          "curated": 7.4
+        }
+      },
+      {
+        "n": 450,
+        "items": {
+          "bulk": 265,
+          "curated": 185
+        },
+        "strataWithItems": 55,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 0,
+          "curated": 1
+        },
+        "halfWidth50": {
+          "all": 8.1,
+          "bulk": 8.1,
+          "curated": 12.1
+        },
+        "halfWidth90": {
+          "all": 4.8,
+          "bulk": 4.8,
+          "curated": 7.3
+        }
+      },
+      {
+        "n": 500,
+        "items": {
+          "bulk": 294,
+          "curated": 206
+        },
+        "strataWithItems": 56,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 0,
+          "curated": 0
+        },
+        "halfWidth50": {
+          "all": 7.7,
+          "bulk": 7.7,
+          "curated": 11.5
+        },
+        "halfWidth90": {
+          "all": 4.6,
+          "bulk": 4.6,
+          "curated": 6.9
+        }
+      },
+      {
+        "n": 550,
+        "items": {
+          "bulk": 324,
+          "curated": 226
+        },
+        "strataWithItems": 56,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 0,
+          "curated": 0
+        },
+        "halfWidth50": {
+          "all": 7.3,
+          "bulk": 7.3,
+          "curated": 10.9
+        },
+        "halfWidth90": {
+          "all": 4.4,
+          "bulk": 4.4,
+          "curated": 6.5
+        }
+      },
+      {
+        "n": 600,
+        "items": {
+          "bulk": 353,
+          "curated": 247
+        },
+        "strataWithItems": 56,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 0,
+          "curated": 0
+        },
+        "halfWidth50": {
+          "all": 7,
+          "bulk": 7,
+          "curated": 10.4
+        },
+        "halfWidth90": {
+          "all": 4.2,
+          "bulk": 4.2,
+          "curated": 6.2
+        }
+      },
+      {
+        "n": 650,
+        "items": {
+          "bulk": 382,
+          "curated": 268
+        },
+        "strataWithItems": 56,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 0,
+          "curated": 0
+        },
+        "halfWidth50": {
+          "all": 6.7,
+          "bulk": 6.7,
+          "curated": 9.9
+        },
+        "halfWidth90": {
+          "all": 4,
+          "bulk": 4,
+          "curated": 5.9
+        }
+      },
+      {
+        "n": 700,
+        "items": {
+          "bulk": 412,
+          "curated": 288
+        },
+        "strataWithItems": 56,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 0,
+          "curated": 0
+        },
+        "halfWidth50": {
+          "all": 6.4,
+          "bulk": 6.4,
+          "curated": 9.5
+        },
+        "halfWidth90": {
+          "all": 3.8,
+          "bulk": 3.8,
+          "curated": 5.7
+        }
+      },
+      {
+        "n": 750,
+        "items": {
+          "bulk": 441,
+          "curated": 309
+        },
+        "strataWithItems": 56,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 0,
+          "curated": 0
+        },
+        "halfWidth50": {
+          "all": 6.2,
+          "bulk": 6.2,
+          "curated": 9.2
+        },
+        "halfWidth90": {
+          "all": 3.7,
+          "bulk": 3.7,
+          "curated": 5.5
+        }
+      },
+      {
+        "n": 800,
+        "items": {
+          "bulk": 471,
+          "curated": 329
+        },
+        "strataWithItems": 56,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 0,
+          "curated": 0
+        },
+        "halfWidth50": {
+          "all": 6,
+          "bulk": 6,
+          "curated": 8.9
+        },
+        "halfWidth90": {
+          "all": 3.6,
+          "bulk": 3.6,
+          "curated": 5.3
+        }
+      },
+      {
+        "n": 850,
+        "items": {
+          "bulk": 500,
+          "curated": 350
+        },
+        "strataWithItems": 56,
+        "strata": 56,
+        "claimsInStrataWithoutAnItem": {
+          "bulk": 0,
+          "curated": 0
+        },
+        "halfWidth50": {
+          "all": 5.8,
+          "bulk": 5.8,
+          "curated": 8.6
+        },
+        "halfWidth90": {
+          "all": 3.5,
+          "bulk": 3.5,
+          "curated": 5.2
+        }
+      }
+    ],
+    "sameItemsAs": {
+      "createdAt": "2026-12-24T02:12:08.923Z",
+      "files": [
+        {
+          "sha256": "ab96178985ac132d7c03a04374495446d0a9d397f11ca90987bf22794770b81e",
+          "file": "sample.csv"
+        },
+        {
+          "sha256": "91fb13571a515dd9c666e1d7336c75c11c86acfe2e387d6f23d8ab04c3d05c0f",
+          "file": "key.csv"
+        }
+      ],
+      "note": "the same claims, texts, sources and strata as first drawn; only the item numbers changed"
+    }
+  },
+  "rebased": [
+    {
+      "at": "2026-12-25T00:17:43.794Z",
+      "from": {
+        "dir": "release-2026-12-24",
+        "snapshot": "2026-12-24T01:56:34.264Z",
+        "claimsParquetSha256": "ab67cdadfc08654766d4fffcbd874f31b97db53f16bcc2f47beea00b8d21360d"
+      },
+      "fromFrame": {
+        "claims": 1690472,
+        "labelled": 1690455,
+        "inFrame": 1690404,
+        "curated": 5672,
+        "bulk": 1684732,
+        "enriched": 603
+      },
+      "fromFiles": [
+        {
+          "sha256": "fe2fcdfbdab008af6efa4da5f925cbad68c70ebebbe1ec5d6c54b7f1f4f52f07",
+          "file": "sample.csv"
+        },
+        {
+          "sha256": "4db9c7e186866b7498cec4d9cec3ef2dc3d7ff9f5d3355233ce515f3dcb651e1",
+          "file": "key.csv"
+        }
+      ],
+      "fromCreatedAt": "2026-12-24T04:14:33.955Z",
+      "sampleCsv": "unchanged (sha256 fe2fcdfbdab008af6efa4da5f925cbad68c70ebebbe1ec5d6c54b7f1f4f52f07): the draw from the new export gives the file byte for byte",
+      "strataResized": [
+        {
+          "stratum": "bulk: history_archives × RECORDED",
+          "sizeBefore": 380991,
+          "sizeAfter": 380789,
+          "enrichedBefore": 0,
+          "enrichedAfter": 0
+        }
+      ],
+      "itemsMarkedUnverified": {
+        "before": 0,
+        "after": 12
+      },
+      "note": "the same items with the same numbers, texts, dates and sources; only the number of claims in the strata listed, and the unverified_enrichment column of the key, changed"
+    }
+  ],
+  "refreshed": [
+    {
+      "at": "2026-12-25T17:35:06.687Z",
+      "from": {
+        "dir": "release-2026-12-25",
+        "snapshot": "2026-12-25T00:00:17.824Z",
+        "claimsParquetSha256": "5a74171c8eab1f9618cc3679f5c382e6b6142a04266a4c97ffdefe930e76300b"
+      },
+      "fromFrame": {
+        "claims": 1690270,
+        "labelled": 1690253,
+        "inFrame": 1690202,
+        "curated": 5672,
+        "bulk": 1684530,
+        "enriched": 603
+      },
+      "fromFiles": [
+        {
+          "sha256": "fe2fcdfbdab008af6efa4da5f925cbad68c70ebebbe1ec5d6c54b7f1f4f52f07",
+          "file": "sample.csv"
+        },
+        {
+          "sha256": "d21a06847e375f3db107bba3ff7f1a1f13506aaa6d8a425c9832fff53e1890ce",
+          "file": "key.csv"
+        }
+      ],
+      "fromCreatedAt": "2026-12-25T00:17:43.803Z",
+      "importers": [
+        {
+          "importer": "openalex_v1",
+          "itemsInSample": 67,
+          "itemsWithNewText": 45
+        },
+        {
+          "importer": "openalex_journals_v1",
+          "itemsInSample": 1,
+          "itemsWithNewText": 1
+        }
+      ],
+      "itemsWithNewText": 46,
+      "items": [
+        {
+          "item": 5,
+          "claimId": "cmplxyepl06m1sa7fgyvktxrp",
+          "charactersBefore": 499,
+          "charactersAfter": 81
+        },
+        {
+          "item": 23,
+          "claimId": "cmplyno48005nsaqkuf6sg7t6",
+          "charactersBefore": 500,
+          "charactersAfter": 117
+        },
+        {
+          "item": 47,
+          "claimId": "cmq3zxrp7djs1savc4opgb335",
+          "charactersBefore": 500,
+          "charactersAfter": 53
+        },
+        {
+          "item": 57,
+          "claimId": "cmq3k5de741fjsavc0l4itnwr",
+          "charactersBefore": 500,
+          "charactersAfter": 82
+        },
+        {
+          "item": 71,
+          "claimId": "cmq3vgyk1auk7savccylbqcco",
+          "charactersBefore": 500,
+          "charactersAfter": 88
+        },
+        {
+          "item": 103,
+          "claimId": "cmpmawbyi4l4rsafw42gnz84v",
+          "charactersBefore": 500,
+          "charactersAfter": 107
+        },
+        {
+          "item": 124,
+          "claimId": "cmpm47ozf1g4asaeruhbmk499",
+          "charactersBefore": 500,
+          "charactersAfter": 88
+        },
+        {
+          "item": 146,
+          "claimId": "cmpm117pg017vsadnu56jmh1b",
+          "charactersBefore": 500,
+          "charactersAfter": 85
+        },
+        {
+          "item": 156,
+          "claimId": "1a4613b0-ba79-4e74-aba5-59af0595d799",
+          "charactersBefore": 500,
+          "charactersAfter": 89
+        },
+        {
+          "item": 166,
+          "claimId": "cmpoo6weo0my7sawxsysevw7u",
+          "charactersBefore": 500,
+          "charactersAfter": 151
+        },
+        {
+          "item": 176,
+          "claimId": "170648b2-efbd-4167-9b92-3265d2d5bb5d",
+          "charactersBefore": 500,
+          "charactersAfter": 94
+        },
+        {
+          "item": 199,
+          "claimId": "cmpm1ba7205w7sadnjsd1pl0t",
+          "charactersBefore": 500,
+          "charactersAfter": 53
+        },
+        {
+          "item": 212,
+          "claimId": "cmpm51rx01ug3safwt9ppv4yg",
+          "charactersBefore": 199,
+          "charactersAfter": 40
+        },
+        {
+          "item": 221,
+          "claimId": "cmq3mhfxt5fyjsavcpnvkhys1",
+          "charactersBefore": 500,
+          "charactersAfter": 75
+        },
+        {
+          "item": 231,
+          "claimId": "cmpmavrnw4kv3safwyax1v05a",
+          "charactersBefore": 500,
+          "charactersAfter": 111
+        },
+        {
+          "item": 241,
+          "claimId": "cmpm054tp0bzjsat03i8j7p3d",
+          "charactersBefore": 500,
+          "charactersAfter": 150
+        },
+        {
+          "item": 260,
+          "claimId": "cmplxl1ue007vsa7fjs3mob5l",
+          "charactersBefore": 500,
+          "charactersAfter": 31
+        },
+        {
+          "item": 321,
+          "claimId": "cmplxrrym03hdsa7f2juumq27",
+          "charactersBefore": 500,
+          "charactersAfter": 53
+        },
+        {
+          "item": 329,
+          "claimId": "cmpm6glrr2i4asaerdwfhp6g3",
+          "charactersBefore": 500,
+          "charactersAfter": 42
+        },
+        {
+          "item": 343,
+          "claimId": "cmpm7d1cl2xl9safw5i71bv2y",
+          "charactersBefore": 500,
+          "charactersAfter": 96
+        },
+        {
+          "item": 350,
+          "claimId": "cmq3ehxqk0n8jsavcd1uvj9r5",
+          "charactersBefore": 500,
+          "charactersAfter": 59
+        },
+        {
+          "item": 362,
+          "claimId": "cmplyrkff021zsaqkqm90qvrh",
+          "charactersBefore": 499,
+          "charactersAfter": 33
+        },
+        {
+          "item": 384,
+          "claimId": "cmpm8ca3u3dvmsaerb0bkmkoz",
+          "charactersBefore": 500,
+          "charactersAfter": 204
+        },
+        {
+          "item": 392,
+          "claimId": "cmq3z7ya7d451savcx7agnl5c",
+          "charactersBefore": 500,
+          "charactersAfter": 85
+        },
+        {
+          "item": 403,
+          "claimId": "5c7d372c-4a28-4b66-96d6-8069ae5430c6",
+          "charactersBefore": 113,
+          "charactersAfter": 96
+        },
+        {
+          "item": 421,
+          "claimId": "cmply8t3u02b9saihyvzn9exi",
+          "charactersBefore": 500,
+          "charactersAfter": 70
+        },
+        {
+          "item": 433,
+          "claimId": "62ded472-e568-4ef6-a21a-9f0bdd5fc9e3",
+          "charactersBefore": 500,
+          "charactersAfter": 135
+        },
+        {
+          "item": 448,
+          "claimId": "cmpm2j1v00o0lsafwgdkvjnvt",
+          "charactersBefore": 499,
+          "charactersAfter": 81
+        },
+        {
+          "item": 459,
+          "claimId": "cmpmbi3sw4y51sadnkylqjxrx",
+          "charactersBefore": 500,
+          "charactersAfter": 90
+        },
+        {
+          "item": 467,
+          "claimId": "cmq3hobvz2jupsavc9zhj66kz",
+          "charactersBefore": 269,
+          "charactersAfter": 96
+        },
+        {
+          "item": 477,
+          "claimId": "cmplxkovh001dsa7fxxyld6tq",
+          "charactersBefore": 500,
+          "charactersAfter": 32
+        },
+        {
+          "item": 501,
+          "claimId": "facb7930-c02c-42b9-ae41-eca38476f770",
+          "charactersBefore": 500,
+          "charactersAfter": 75
+        },
+        {
+          "item": 508,
+          "claimId": "cmpm9ktkz41ndsadnyqvet0di",
+          "charactersBefore": 500,
+          "charactersAfter": 132
+        },
+        {
+          "item": 522,
+          "claimId": "cmq3qz6aw856jsavc5kaxp0o2",
+          "charactersBefore": 499,
+          "charactersAfter": 113
+        },
+        {
+          "item": 578,
+          "claimId": "cmpm99m0z3tiasaery55ux62p",
+          "charactersBefore": 500,
+          "charactersAfter": 62
+        },
+        {
+          "item": 610,
+          "claimId": "cmq3us49hafj7savc5rlzqopz",
+          "charactersBefore": 500,
+          "charactersAfter": 110
+        },
+        {
+          "item": 649,
+          "claimId": "cmpm1ssd80e2jsadnwbwjwijn",
+          "charactersBefore": 499,
+          "charactersAfter": 67
+        },
+        {
+          "item": 675,
+          "claimId": "cmq3h49sv27rpsavcynqt8bxf",
+          "charactersBefore": 500,
+          "charactersAfter": 147
+        },
+        {
+          "item": 685,
+          "claimId": "cmpm1gbtw06x2safw2mw9kb73",
+          "charactersBefore": 500,
+          "charactersAfter": 129
+        },
+        {
+          "item": 698,
+          "claimId": "cmply5m5100rfsaih84em6gqe",
+          "charactersBefore": 500,
+          "charactersAfter": 184
+        },
+        {
+          "item": 710,
+          "claimId": "cmpm1js3509v1sadntwuhv1xi",
+          "charactersBefore": 500,
+          "charactersAfter": 51
+        },
+        {
+          "item": 736,
+          "claimId": "cmpm160n10szjsat0e1l3ei62",
+          "charactersBefore": 500,
+          "charactersAfter": 86
+        },
+        {
+          "item": 748,
+          "claimId": "cmpm2cdbm1777sa86ycby5jfc",
+          "charactersBefore": 224,
+          "charactersAfter": 24
+        },
+        {
+          "item": 804,
+          "claimId": "cmq2w6l3w01krsa8h9xwn5jhx",
+          "charactersBefore": 500,
+          "charactersAfter": 106
+        },
+        {
+          "item": 833,
+          "claimId": "cmpm3nn4q19b1sadnh1kdm06e",
+          "charactersBefore": 500,
+          "charactersAfter": 101
+        },
+        {
+          "item": 846,
+          "claimId": "cmpm21day0g7nsafw04alygzr",
+          "charactersBefore": 500,
+          "charactersAfter": 91
+        }
+      ],
+      "strataResized": [],
+      "itemsMarkedUnverified": {
+        "before": 12,
+        "after": 12
+      },
+      "note": "the same items with the same numbers, claim ids, dates and sources; the text of the items listed was replaced in the database by a correction and is given here as the new export has it; the former texts are not kept"
+    }
+  ],
+  "files": [
+    {
+      "sha256": "1e35e141495f81b4e8d5ff9c9d2fe3a5c643099c0584be7bc32e758c44e47432",
+      "file": "sample.csv"
+    },
+    {
+      "sha256": "d21a06847e375f3db107bba3ff7f1a1f13506aaa6d8a425c9832fff53e1890ce",
+      "file": "key.csv"
+    }
+  ]
+}

@@ -1,0 +1,137 @@
+-- script:  scripts/paper/corrections/2026-12-undated-axis.sql
+-- run:     2026-12-24T00:13:18Z · git b18c69f · role app_ro, read-only session · options: none
+
+== 0. run
+  role  | read_only_session |       utc        | apply | template_only | unlabelled |        batch         
+--------+-------------------+------------------+-------+---------------+------------+----------------------
+ app_ro | on                | 2026-12-24 00:13 |     0 |             0 |          0 | undated-axis-2026-12
+
+
+== 1. the decision table against the database
+   one row per pipeline with an undated claim in scope. share = dated claims whose first row is the table's label
+        pipeline         | undated | u_settled | u_recorded | u_no_label | u_other | dated_with_row | start_recorded | start_settled | start_other | table_label |     basis      |     share      |                  what_happens                   
+-------------------------+---------+-----------+------------+------------+---------+----------------+----------------+---------------+-------------+-------------+----------------+----------------+-------------------------------------------------
+ nara_catalog_v1         |   91788 |     68733 |          0 |      23055 |       0 |         216263 |         216263 |             0 |           0 | RECORDED    | dated_siblings | 100.00 %       | A: SETTLED -> RECORDED; C: no label -> RECORDED
+ chebi_v1                |   36591 |     36591 |          0 |          0 |       0 |          25409 |          25409 |             0 |           0 | RECORDED    | dated_siblings | 100.00 %       | A: SETTLED -> RECORDED
+ jacar_v1                |   30767 |     30767 |          0 |          0 |       0 |          13833 |          13833 |             0 |           0 | RECORDED    | dated_siblings | 100.00 %       | A: SETTLED -> RECORDED
+ rxnorm_v1               |   14632 |     14632 |          0 |          0 |       0 |              0 |                |               |             | SETTLED     | template_only  | no dated claim | no change
+ omim_v1                 |    1512 |      1512 |          0 |          0 |       0 |              0 |                |               |             | RECORDED    | template_only  | no dated claim | B: SETTLED -> RECORDED
+ ofac_sdn_v1             |    1311 |      1311 |          0 |          0 |       0 |          17723 |          17723 |             0 |           0 | RECORDED    | dated_siblings | 100.00 %       | A: SETTLED -> RECORDED
+ pubchem_v1              |     355 |       355 |          0 |          0 |       0 |              0 |                |               |             | RECORDED    | template_only  | no dated claim | B: SETTLED -> RECORDED
+ impact_craters_v1       |     214 |       214 |          0 |          0 |       0 |              0 |                |               |             | SETTLED     | template_only  | no dated claim | no change
+ wikidata_chips_v1       |     132 |       132 |          0 |          0 |       0 |             50 |             50 |             0 |           0 | RECORDED    | dated_siblings | 100.00 %       | A: SETTLED -> RECORDED
+ periodic_table_v1       |     119 |       119 |          0 |          0 |       0 |              0 |                |               |             | SETTLED     | template_only  | no dated claim | no change
+ africanlii_v1           |      70 |        70 |          0 |          0 |       0 |            892 |              0 |           892 |           0 | SETTLED     | dated_siblings | 100.00 %       | no change
+ paclii_legislation_v1   |      64 |        64 |          0 |          0 |       0 |           1519 |              0 |          1519 |           0 | SETTLED     | dated_siblings | 100.00 %       | no change
+ taiwan_archives_v1      |      64 |        64 |          0 |          0 |       0 |           3871 |           3871 |             0 |           0 | RECORDED    | dated_siblings | 100.00 %       | A: SETTLED -> RECORDED
+ loc_collections_v1      |      56 |        56 |          0 |          0 |       0 |           3505 |           3505 |             0 |           0 | RECORDED    | dated_siblings | 100.00 %       | A: SETTLED -> RECORDED
+ uk_national_archives_v1 |      34 |        34 |          0 |          0 |       0 |           4966 |           4966 |             0 |           0 | RECORDED    | dated_siblings | 100.00 %       | A: SETTLED -> RECORDED
+ nist_webbook_v1         |      20 |        20 |          0 |          0 |       0 |              0 |                |               |             | SETTLED     | template_only  | no dated claim | no change
+ europeana_wwi_v1        |      11 |        11 |          0 |          0 |       0 |           9989 |           9989 |             0 |           0 | RECORDED    | dated_siblings | 100.00 %       | A: SETTLED -> RECORDED
+ wikidata_elements_v1    |      10 |        10 |          0 |          0 |       0 |            108 |              0 |           108 |           0 | SETTLED     | dated_siblings | 100.00 %       | no change
+ solar_system_v1         |       7 |         7 |          0 |          0 |       0 |             21 |              0 |            21 |           0 | SETTLED     | dated_siblings | 100.00 %       | no change
+ openalex_v1             |       6 |         6 |          0 |          0 |       0 |         318768 |         318422 |             1 |         345 | RECORDED    | dated_siblings | 99.89 %        | A: SETTLED -> RECORDED
+ slovenia_legislation_v1 |       5 |         5 |          0 |          0 |       0 |              5 |              0 |             5 |           0 | SETTLED     | dated_siblings | 100.00 %       | no change
+ uae_legislation_v1      |       1 |         1 |          0 |          0 |       0 |            176 |              0 |           176 |           0 | SETTLED     | dated_siblings | 100.00 %       | no change
+ romania_cnsas_v1        |       1 |         1 |          0 |          0 |       0 |           3926 |           3926 |             0 |           0 | RECORDED    | dated_siblings | 100.00 %       | A: SETTLED -> RECORDED
+ wikidata_nobel_v1       |       1 |         1 |          0 |          0 |       0 |           1022 |              0 |          1022 |           0 | SETTLED     | dated_siblings | 100.00 %       | no change
+
+
+   the table covers every pipeline in scope and agrees with the dated claims (at least 99 % start with its label): t
+
+== 2. claims to change, by part and pipeline
+   on = this run would change them (A always; B with -v template_only=1; C with -v unlabelled=1)
+ part | on  |        pipeline         | label_now | label_after |     basis      | claims 
+------+-----+-------------------------+-----------+-------------+----------------+--------
+ A    | yes | (all of part A)         |           |             |                | 137706
+ A    | yes | nara_catalog_v1         | SETTLED   | RECORDED    | dated_siblings |  68733
+ A    | yes | chebi_v1                | SETTLED   | RECORDED    | dated_siblings |  36591
+ A    | yes | jacar_v1                | SETTLED   | RECORDED    | dated_siblings |  30767
+ A    | yes | ofac_sdn_v1             | SETTLED   | RECORDED    | dated_siblings |   1311
+ A    | yes | wikidata_chips_v1       | SETTLED   | RECORDED    | dated_siblings |    132
+ A    | yes | taiwan_archives_v1      | SETTLED   | RECORDED    | dated_siblings |     64
+ A    | yes | loc_collections_v1      | SETTLED   | RECORDED    | dated_siblings |     56
+ A    | yes | uk_national_archives_v1 | SETTLED   | RECORDED    | dated_siblings |     34
+ A    | yes | europeana_wwi_v1        | SETTLED   | RECORDED    | dated_siblings |     11
+ A    | yes | openalex_v1             | SETTLED   | RECORDED    | dated_siblings |      6
+ A    | yes | romania_cnsas_v1        | SETTLED   | RECORDED    | dated_siblings |      1
+ B    | no  | (all of part B)         |           |             |                |   1867
+ B    | no  | omim_v1                 | SETTLED   | RECORDED    | template_only  |   1512
+ B    | no  | pubchem_v1              | SETTLED   | RECORDED    | template_only  |    355
+ C    | no  | (all of part C)         |           |             |                |  23055
+ C    | no  | nara_catalog_v1         | (none)    | RECORDED    | dated_siblings |  23055
+
+
+   this run:  137706  claims (A  137706 , B  1867 , C  23055 ); recorded dry run for these options:  137706
+
+== 3. sample (deterministic: the first rows of each pipeline in md5(id) order)
+   part A: 50 rows. Parts B and C: 6 rows each, shown whether or not they are switched on
+ part |            id             |        pipeline         |                                                   claim_text                                                   | label_now | label_after |                      convention_it_follows                       |           a_dated_sibling            
+------+---------------------------+-------------------------+----------------------------------------------------------------------------------------------------------------+-----------+-------------+------------------------------------------------------------------+--------------------------------------
+ A    | cmpq7tbyo0r3osarwwicjuxn9 | nara_catalog_v1         | "London - Multi-Unit Residential Building - 1965" — archived at NARA, Record Group 59                          | SETTLED   | RECORDED    | 216263 of 216263 dated nara_catalog_v1 claims start RECORDED     | cmpo6mnt4000dsakquvapscni
+ A    | cmpq0cgi32kz3sau7ictu7mf5 | nara_catalog_v1         | "Hard Lessons Interviews: Byergo, Laura, July 2, 2004" — archived at NARA, Record Group 330                    | SETTLED   | RECORDED    | 216263 of 216263 dated nara_catalog_v1 claims start RECORDED     | cmpo6mnt4000dsakquvapscni
+ A    | cmpq89q1a10x7sarwby8qo2jf | nara_catalog_v1         | "Cairo - Executive Level Position Residence - 1964" — archived at NARA, Record Group 59                        | SETTLED   | RECORDED    | 216263 of 216263 dated nara_catalog_v1 claims start RECORDED     | cmpo6mnt4000dsakquvapscni
+ A    | cmpq2szgd464dsatan9mrez60 | nara_catalog_v1         | "Colombo - Chancery Office Building - 1976" — archived at NARA, Record Group 59                                | SETTLED   | RECORDED    | 216263 of 216263 dated nara_catalog_v1 claims start RECORDED     | cmpo6mnt4000dsakquvapscni
+ A    | cmpxehol704ejsaa0l8stj5eu | nara_catalog_v1         | "[Detachment - 101 Burma] - [Roll 363] - Frame 19" — archived at NARA, Record Group 226                        | SETTLED   | RECORDED    | 216263 of 216263 dated nara_catalog_v1 claims start RECORDED     | cmpo6mnt4000dsakquvapscni
+ A    | cmpq6mnp20d8esar2nmy50kbg | nara_catalog_v1         | "Havana - Chancery Office Building - 1956" — archived at NARA, Record Group 59                                 | SETTLED   | RECORDED    | 216263 of 216263 dated nara_catalog_v1 claims start RECORDED     | cmpo6mnt4000dsakquvapscni
+ A    | cmpq7cnkq0p6fsar2gztrd9hh | nara_catalog_v1         | "Mbabane - Chancery Office Building - 1992" — archived at NARA, Record Group 59                                | SETTLED   | RECORDED    | 216263 of 216263 dated nara_catalog_v1 claims start RECORDED     | cmpo6mnt4000dsakquvapscni
+ A    | cmpq0yoba30trsau7c3ju1xlq | nara_catalog_v1         | "Pershing Missile Launch" — archived at NARA, Record Group 330                                                 | SETTLED   | RECORDED    | 216263 of 216263 dated nara_catalog_v1 claims start RECORDED     | cmpo6mnt4000dsakquvapscni
+ A    | cmpq88aeb0zydsarw2thjnkz4 | nara_catalog_v1         | "Cairo - Executive Level Position Residence - 1964" — archived at NARA, Record Group 59                        | SETTLED   | RECORDED    | 216263 of 216263 dated nara_catalog_v1 claims start RECORDED     | cmpo6mnt4000dsakquvapscni
+ A    | cmppzg8be1y6rsau7vq6g41qy | nara_catalog_v1         | "IntrodUCTion to Acquistion Management-Sys 100" — archived at NARA, Record Group 330                           | SETTLED   | RECORDED    | 216263 of 216263 dated nara_catalog_v1 claims start RECORDED     | cmpo6mnt4000dsakquvapscni
+ A    | cmpq7y2mr0tbdsarwxsqjk13v | nara_catalog_v1         | "La Paz - Department of Defense Agency Head Residence - 1980" — archived at NARA, Record Group 59              | SETTLED   | RECORDED    | 216263 of 216263 dated nara_catalog_v1 claims start RECORDED     | cmpo6mnt4000dsakquvapscni
+ A    | cmpqa1rtd1zrosar2zy6z54p1 | nara_catalog_v1         | "Manila - Ambassador's Residence" — archived at NARA, Record Group 59                                          | SETTLED   | RECORDED    | 216263 of 216263 dated nara_catalog_v1 claims start RECORDED     | cmpo6mnt4000dsakquvapscni
+ A    | cmpfqnblh39zjpltq4z0ff546 | chebi_v1                | phosphoramidite: A compound with the general formula (RO)<small><sub>2</sub></small>PNR<small><sub>2</sub></sm | SETTLED   | RECORDED    | 25409 of 25409 dated chebi_v1 claims start RECORDED              | cmpfo0z170001pltqpubu89z4
+ A    | cmpfookcc0tpjpltqmyr4jwy1 | chebi_v1                | glucoside                                                                                                      | SETTLED   | RECORDED    | 25409 of 25409 dated chebi_v1 claims start RECORDED              | cmpfo0z170001pltqpubu89z4
+ A    | cmpfrwmfh4qq1pltq8cxtoqr5 | chebi_v1                | aplidiasphingosine: An amino alcohol that is 2-aminooctadeca-8,16-diene-1,3,14-triol substituted by methyl gro | SETTLED   | RECORDED    | 25409 of 25409 dated chebi_v1 claims start RECORDED              | cmpfo0z170001pltqpubu89z4
+ A    | cmpfu22ed7cr1pltqn0t9drc7 | chebi_v1                | (<i>R</i>)-fluoxapiprolin: A 2-[(ethanesulfonyl)amino]-5-fluoro-4-[4-methyl-5-oxo-3-(trifluoromethyl)-4,5-dihy | SETTLED   | RECORDED    | 25409 of 25409 dated chebi_v1 claims start RECORDED              | cmpfo0z170001pltqpubu89z4
+ A    | cmpft5wa66az1pltqrae4zypi | chebi_v1                | GGTI-2133 free base(1+): An organic cation obtained by protonation of GGTI-2133 free base.                     | SETTLED   | RECORDED    | 25409 of 25409 dated chebi_v1 claims start RECORDED              | cmpfo0z170001pltqpubu89z4
+ A    | cmpfs9wpp56jvpltq9grkwtwo | chebi_v1                | (13<i>Z</i>,16<i>Z</i>,19<i>Z</i>,22<i>Z</i>)-octacosatetraenoic acid: A very long-chain ω−6 fatty acid that i | SETTLED   | RECORDED    | 25409 of 25409 dated chebi_v1 claims start RECORDED              | cmpfo0z170001pltqpubu89z4
+ A    | cmpfr6olc3x0jpltqsneacxw7 | chebi_v1                | 2'-deamino-2'-hydroxyparomamine(2+): An organic cation obtained by protonation of the two free amino groups of | SETTLED   | RECORDED    | 25409 of 25409 dated chebi_v1 claims start RECORDED              | cmpfo0z170001pltqpubu89z4
+ A    | cmpfohtvh0llvpltq8i4ty788 | chebi_v1                | UDP-2,3-bis(3-hydroxytetradecanoyl)-<small>D</small>-glucosamine                                               | SETTLED   | RECORDED    | 25409 of 25409 dated chebi_v1 claims start RECORDED              | cmpfo0z170001pltqpubu89z4
+ A    | cmpftkgha6rpvpltqq4enatar | chebi_v1                | 1-octadecadienoyl-2-octadecatrienoyl-3-docosahexaenoyl-<em>sn</em>-glycerol: A triacylglycerol 58:11 in which  | SETTLED   | RECORDED    | 25409 of 25409 dated chebi_v1 claims start RECORDED              | cmpfo0z170001pltqpubu89z4
+ A    | cmpfudsfy7q0jpltqbt5kpg6o | chebi_v1                | Met-enkephalin zwitterion: A peptide zwitterion obtained by transfer of a proton from the carboxy to the amino | SETTLED   | RECORDED    | 25409 of 25409 dated chebi_v1 claims start RECORDED              | cmpfo0z170001pltqpubu89z4
+ A    | cmpj38oeh3wilplj6b4uiodp5 | jacar_v1                | "2. Tariff Rate Law" — Diplomatic Archives, Diplomatic Archives of the Ministry of Foreign Affairs             | SETTLED   | RECORDED    | 13833 of 13833 dated jacar_v1 claims start RECORDED              | cmpiyy46x0009plj6qt7ndqin
+ A    | cmpj302t73pcxplj6lkzi9r9y | jacar_v1                | "12. Compensated raw silk export to India" — Diplomatic Archives, Diplomatic Archives of the Ministry of Forei | SETTLED   | RECORDED    | 13833 of 13833 dated jacar_v1 claims start RECORDED              | cmpiyy46x0009plj6qt7ndqin
+ A    | cmpizrv450smrplj6w8w9nhd2 | jacar_v1                | "8. Mitchell" — Diplomatic Archives, Diplomatic Archives of the Ministry of Foreign Affairs                    | SETTLED   | RECORDED    | 13833 of 13833 dated jacar_v1 claims start RECORDED              | cmpiyy46x0009plj6qt7ndqin
+ A    | cmpj4tsdk594xplj6aaf3b94t | jacar_v1                | "8. Norway" — Diplomatic Archives, Diplomatic Archives of the Ministry of Foreign Affairs                      | SETTLED   | RECORDED    | 13833 of 13833 dated jacar_v1 claims start RECORDED              | cmpiyy46x0009plj6qt7ndqin
+ A    | cmpj59jwz5mpfplj6hytx6kmz | jacar_v1                | "16. Tallinn City" — Diplomatic Archives, Diplomatic Archives of the Ministry of Foreign Affairs               | SETTLED   | RECORDED    | 13833 of 13833 dated jacar_v1 claims start RECORDED              | cmpiyy46x0009plj6qt7ndqin
+ A    | cmpj3f5na41nrplj6fyt2vi2j | jacar_v1                | "21. Czechoslovakia" — Diplomatic Archives, Diplomatic Archives of the Ministry of Foreign Affairs             | SETTLED   | RECORDED    | 13833 of 13833 dated jacar_v1 claims start RECORDED              | cmpiyy46x0009plj6qt7ndqin
+ A    | cmpj4zs7k5e43plj6yokbl7iu | jacar_v1                | "11. Part of Canada /1) Canadian Steamship City of Victoria-go distress" — Diplomatic Archives, Diplomatic Arc | SETTLED   | RECORDED    | 13833 of 13833 dated jacar_v1 claims start RECORDED              | cmpiyy46x0009plj6qt7ndqin
+ A    | cmpiz496v05slplj6oq6utlj8 | jacar_v1                | "4. South China / 1) Guangdong" — Diplomatic Archives, Diplomatic Archives of the Ministry of Foreign Affairs  | SETTLED   | RECORDED    | 13833 of 13833 dated jacar_v1 claims start RECORDED              | cmpiyy46x0009plj6qt7ndqin
+ A    | cmpj2tavf3jjrplj6gn67zd1b | jacar_v1                | "11. Dispute over transaction between Japan VIX Company and Walter G. Critchlow / Partition 1" — Diplomatic Ar | SETTLED   | RECORDED    | 13833 of 13833 dated jacar_v1 claims start RECORDED              | cmpiyy46x0009plj6qt7ndqin
+ A    | cmpj0thhu1s43plj6h9xld5by | jacar_v1                | "2. Prison camp in Xianggang (Hong Kong) / 37. Prison camp in Thailand 26" — Diplomatic Archives, Diplomatic A | SETTLED   | RECORDED    | 13833 of 13833 dated jacar_v1 claims start RECORDED              | cmpiyy46x0009plj6qt7ndqin
+ A    | cmpzz4mgb03x1sathxzwx0ary | ofac_sdn_v1             | Entity: IFIC HOLDING AG (OFAC SDN) — Specially Designated National under program IRAN. Listed under OFAC sanct | SETTLED   | RECORDED    | 17723 of 17723 dated ofac_sdn_v1 claims start RECORDED           | cmpzyr38p0001sankmvmtb6jc
+ A    | cmpzzy1x30r3lsath9v3hw2a6 | ofac_sdn_v1             | Individual: Jing HE (OFAC SDN) — Specially Designated National under program HK-EO13936. Designated under auth | SETTLED   | RECORDED    | 17723 of 17723 dated ofac_sdn_v1 claims start RECORDED           | cmpzyr38p0001sankmvmtb6jc
+ A    | cmpzzw3tu0plfsathz4mqrw9x | ofac_sdn_v1             | Individual: Timur DUGAZAEV (OFAC SDN) — Specially Designated National under program GLOMAG. Listed under OFAC  | SETTLED   | RECORDED    | 17723 of 17723 dated ofac_sdn_v1 claims start RECORDED           | cmpzyr38p0001sankmvmtb6jc
+ A    | cmq00bv89116psathayjjkwo7 | ofac_sdn_v1             | Entity: HONGKONG CANWAY CO., LIMITED (OFAC SDN) — Specially Designated National under program IRAN-EO13846. Li | SETTLED   | RECORDED    | 17723 of 17723 dated ofac_sdn_v1 claims start RECORDED           | cmpzyr38p0001sankmvmtb6jc
+ A    | cmq00ua681enxsathehjdnnx3 | ofac_sdn_v1             | Entity: COMERCIALIZADORA COFFE KLIC, S.A. DE C.V. (OFAC SDN) — Specially Designated National under program ILL | SETTLED   | RECORDED    | 17723 of 17723 dated ofac_sdn_v1 claims start RECORDED           | cmpzyr38p0001sankmvmtb6jc
+ A    | cmq2tmedc001dsairqr35w2wn | wikidata_chips_v1       | GeForce GTS 250: 128-core GPU, manufactured by Nvidia                                                          | SETTLED   | RECORDED    | 50 of 50 dated wikidata_chips_v1 claims start RECORDED           | cmq2ti3t9000dsa1y48s2yy8h
+ A    | cmq2tizha00edsa1ycpnk9bfl | wikidata_chips_v1       | Am486: processor, manufactured by AMD, 120 MHz base clock                                                      | SETTLED   | RECORDED    | 50 of 50 dated wikidata_chips_v1 claims start RECORDED           | cmq2ti3t9000dsa1y48s2yy8h
+ A    | cmpj00svg03uqplb95mjk5qfq | taiwan_archives_v1      | 「日據時代高雄要塞軍備概況」 — 國防部史政編譯局                                                                | SETTLED   | RECORDED    | 3871 of 3871 dated taiwan_archives_v1 claims start RECORDED      | cmpizpfz90002plb90n0m43wt
+ A    | cmpj0tdqq0dnwplb93abrwy6z | taiwan_archives_v1      | 「喬興木業話費複查案」 — 中華電信股份有限公司                                                                  | SETTLED   | RECORDED    | 3871 of 3871 dated taiwan_archives_v1 claims start RECORDED      | cmpizpfz90002plb90n0m43wt
+ A    | cmpjc3k6e00470bqjnegblkt7 | loc_collections_v1      | [Antiphonarium]                                                                                                | SETTLED   | RECORDED    | 3505 of 3505 dated loc_collections_v1 claims start RECORDED      | cmpj5l3n500030bqkoucgtsaq
+ A    | cmpjc3fay001v0bqj9t52m7x3 | loc_collections_v1      | [Cistercian antiphonary for day hours]                                                                         | SETTLED   | RECORDED    | 3505 of 3505 dated loc_collections_v1 claims start RECORDED      | cmpj5l3n500030bqkoucgtsaq
+ A    | cmpixb55r0cjrplq8vgdgofn2 | uk_national_archives_v1 | Index Dak-Dor                                                                                                  | SETTLED   | RECORDED    | 4966 of 4966 dated uk_national_archives_v1 claims start RECORDED | cmpiwy4j00003plq8ze40crv7
+ A    | cmpixb3f90ci3plq8nq4oi26t | uk_national_archives_v1 | Index A-Amb                                                                                                    | SETTLED   | RECORDED    | 4966 of 4966 dated uk_national_archives_v1 claims start RECORDED | cmpiwy4j00003plq8ze40crv7
+ A    | cmpj0qlu40yp8plno5nodpku6 | europeana_wwi_v1        | FRAD063-022 Adolphe FENEYROLS                                                                                  | SETTLED   | RECORDED    | 9989 of 9989 dated europeana_wwi_v1 claims start RECORDED        | cmpizsl6g0002plnoskw7j9lg
+ A    | cmpj0qpjk0yt8plnotj85p3ty | europeana_wwi_v1        | Milovan Joksimović                                                                                             | SETTLED   | RECORDED    | 9989 of 9989 dated europeana_wwi_v1 claims start RECORDED        | cmpizsl6g0002plnoskw7j9lg
+ A    | cmpm88s963cefsafwhrvloas4 | openalex_v1             | What enables some employee ownership firms to overcome the free rider problem andmotivate employees to improve | SETTLED   | RECORDED    | 318422 of 318768 dated openalex_v1 claims start RECORDED         | 00023f09-18b9-4575-b655-2e794eb87f5b
+ A    | cmpm9ckt93v1rsafwlztjxqpa | openalex_v1             | Ambitious energy efficiency goals constitute an important part of the EU's road to a low-carbon society. While | SETTLED   | RECORDED    | 318422 of 318768 dated openalex_v1 claims start RECORDED         | 00023f09-18b9-4575-b655-2e794eb87f5b
+ A    | cmpizhmhm06k3plqtj29gvbc2 | romania_cnsas_v1        | "7354 010%20fila%20002 009" — CNSAS (CNSAS documents)                                                          | SETTLED   | RECORDED    | 3926 of 3926 dated romania_cnsas_v1 claims start RECORDED        | cmpizbe2w0003plqtevs6j4i4
+ B    | cmpfov50803f1pl9jjl9zq8m2 | omim_v1                 | (omim_v1 text not printed: upstream terms)                                                                     | SETTLED   | RECORDED    | no dated omim_v1 claim; template: RECORDED                       | 
+ B    | cmpfoutgb0347pl9j7vvcjfo5 | omim_v1                 | (omim_v1 text not printed: upstream terms)                                                                     | SETTLED   | RECORDED    | no dated omim_v1 claim; template: RECORDED                       | 
+ B    | cmpfowzlw051vpl9j2hdw87hw | omim_v1                 | (omim_v1 text not printed: upstream terms)                                                                     | SETTLED   | RECORDED    | no dated omim_v1 claim; template: RECORDED                       | 
+ B    | cmorygtll006jxnoyf6lcu2a9 | pubchem_v1              | galactose has molecular formula C6H12O6 (CAS 10257-28-0).                                                      | SETTLED   | RECORDED    | no dated pubchem_v1 claim; template: RECORDED                    | 
+ B    | cmoryg1xo0037xnoyllaiz3rp | pubchem_v1              | methanol has molecular formula CH4O (CAS 5770-06-9).                                                           | SETTLED   | RECORDED    | no dated pubchem_v1 claim; template: RECORDED                    | 
+ B    | cmoryly3n002txn582hc1z809 | pubchem_v1              | Adquey has molecular formula C23H24F2N2O5 (CAS 937782-05-3).                                                   | SETTLED   | RECORDED    | no dated pubchem_v1 claim; template: RECORDED                    | 
+ C    | cmr41rvz413yv8o36ivjzmesk | nara_catalog_v1         | "Henkert, Herman A F" — archived at NARA, Record Group 60                                                      | (none)    | RECORDED    | 216263 of 216263 dated nara_catalog_v1 claims start RECORDED     | cmpo6mnt4000dsakquvapscni
+ C    | cmr3opwjp09spsap5zrack928 | nara_catalog_v1         | "STS099-744-049 - STS-099 - arth observation views taken from OV-105 during STS-99" — archived at NARA, Record | (none)    | RECORDED    | 216263 of 216263 dated nara_catalog_v1 claims start RECORDED     | cmpo6mnt4000dsakquvapscni
+ C    | cmr41ws6s17kd8o36wj39hfnu | nara_catalog_v1         | "Bliesner, William" — archived at NARA, Record Group 60                                                        | (none)    | RECORDED    | 216263 of 216263 dated nara_catalog_v1 claims start RECORDED     | cmpo6mnt4000dsakquvapscni
+ C    | cmr42mpgg1qiv8o36eqh6q87k | nara_catalog_v1         | ""In Memory of Benjamin N. Cardozo," Address by Homer Cummings, delivered before the Supreme Court of the Unit | (none)    | RECORDED    | 216263 of 216263 dated nara_catalog_v1 claims start RECORDED     | cmpo6mnt4000dsakquvapscni
+ C    | cmr40d2ur02o18o36opya33t2 | nara_catalog_v1         | "Zaiser, Karl" — archived at NARA, Record Group 60                                                             | (none)    | RECORDED    | 216263 of 216263 dated nara_catalog_v1 claims start RECORDED     | cmpo6mnt4000dsakquvapscni
+ C    | cmr4141iw0mf78o366yprb1mr | nara_catalog_v1         | "Marchetti, Luigi" — archived at NARA, Record Group 60                                                         | (none)    | RECORDED    | 216263 of 216263 dated nara_catalog_v1 claims start RECORDED     | cmpo6mnt4000dsakquvapscni
+
+
+Dry run: nothing written. The write is -v apply=1, by the owner, with the app role.
+
+-- psql exit status: 0

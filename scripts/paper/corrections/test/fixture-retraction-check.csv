@@ -1,0 +1,23 @@
+claimId,importer,doi,label,crossref,calledBy,group,date,datePrecision,dateFrom,noticeDoi,noticeType,noticeAtCrossref,noticePublished,noticeNamesPaper,rwRecordId,published,registered,why,flags
+t-rec-a,crossref_retractions_v1,10.1/a,REVERSED,found,crossref;retraction_watch,A,2019-11-20,DAY,retraction_watch,10.1/n1,retraction,yes,2019-11-25,yes,9001,2014-01-10,2014-01-09,,
+t-rec-b,crossref_retractions_v1,10.1/b,REVERSED,found,retraction_watch,B,2016-02-03,DAY,retraction_watch,,,,,,9002,2015-03-01,2015-02-27,,
+t-rec-c,crossref_retractions_v1,10.1/c,REVERSED,found,crossref,C,,,,,,,,,,2015-03-01,2015-02-27,"Crossref lists the paper as retracting itself, and nothing else dates it",
+t-rec-d,crossref_retractions_v1,10.1/d,REVERSED,found,crossref,D,,,,10.1/other,,,,,,2015-03-01,2015-02-27,,
+t-rec-month,crossref_retractions_v1,10.1/month,REVERSED,found,crossref,A,2018-07,MONTH,notice_published,10.1/n-month,withdrawal,yes,2018-07,yes,,2014-01-10,2014-01-09,,
+t-rec-early,crossref_retractions_v1,10.1/early,REVERSED,found,retraction_watch,B,2013-05-05,DAY,retraction_watch,,,,,,9003,2012-01-01,2012-01-01,,
+t-rec-nonotice,crossref_retractions_v1,10.1/nonotice,REVERSED,found,crossref;retraction_watch,A,2019-01-02,DAY,retraction_watch,10.1/n-absent,retraction,no,,,9004,2014-01-10,2014-01-09,,
+t-rec-same,crossref_retractions_v1,10.1/same,REVERSED,found,retraction_watch,B,2015-03-01,DAY,retraction_watch,,,,,,9005,2014-01-10,2014-01-09,,
+t-rec-meta,crossref_retractions_v1,10.1/meta,REVERSED,found,retraction_watch,B,2017-09-09,DAY,retraction_watch,,,,,,9006,2014-01-10,2014-01-09,,
+t-rec-list,crossref_retractions_v1,10.1/list,REVERSED,found,crossref,A,2020,YEAR,notice_published,10.1/n-list,removal,yes,2020,names_none,,2014-01-10,2014-01-09,,
+t-oa-rev-a,openalex_v1,10.2/p1,REVERSED,found,crossref;retraction_watch;openalex,A,2021-05-07,DAY,retraction_watch,10.2/n2,retraction,yes,2021-05-10,yes,9101,2010-09-17,2010-09-16,,
+t-oa-rev-b,openalex_v1,10.2/p2,REVERSED,found,retraction_watch;openalex,B,2020-01-15,DAY,retraction_watch,,,,,,9102,2010-09-17,2010-09-16,,
+t-oa-rev-c,openalex_v1,10.2/p3,REVERSED,found,crossref,C,,,,,,,,,,2010-09-17,2010-09-16,no dated notice,
+t-oa-rev-none,openalex_v1,10.2/p4,REVERSED,found,,,,,,,,,,,,,,,labelled_REVERSED_and_nobody_calls_it_retracted
+t-oa-rev-own,openalex_v1,10.2/p5,REVERSED,found,crossref,B,2019-01-01,DAY,retraction_watch,,,,,,9105,2010-09-17,2010-09-16,,enriched_claim
+t-oa-rec-a,openalex_v1,10.2/a,RECORDED,found,crossref;openalex,A,2014-06-30,DAY,notice_published,10.2/n3,retraction,yes,2014-06-30,yes,,2012-05-01,2012-04-30,,
+t-oa-rec-b1,openalex_v1,10.2/p6,RECORDED,found,retraction_watch,B,2016-08-08,DAY,retraction_watch,,,,,,111,2012-05-01,2012-04-30,,
+t-oa-rec-b2,openalex_v1,10.2/b2,RECORDED,found,retraction_watch,B,2017-03-03,DAY,retraction_watch,,,,,,222,2012-05-01,2012-04-30,,
+t-oa-rec-early,openalex_v1,10.2/early,RECORDED,found,retraction_watch,B,2011-01-01,DAY,retraction_watch,,,,,,333,2010-01-01,2010-01-01,,
+t-oa-rec-c,openalex_v1,10.2/c,RECORDED,found,openalex,C,,,,,,,,,,2012-05-01,2012-04-30,only OpenAlex flags it,
+t-oa-rec-year,openalex_v1,10.2/year,RECORDED,found,crossref,A,2015,YEAR,notice_published,10.2/n-year,retraction,yes,2015,yes,,2012,2012-04-30,,
+t-oa-rec-del,openalex_v1,10.2/del,RECORDED,found,retraction_watch,B,2018-01-01,DAY,retraction_watch,,,,,,444,2012-05-01,2012-04-30,,

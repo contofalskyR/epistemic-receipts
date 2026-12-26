@@ -1,0 +1,44 @@
+{
+ "figure": "Figure 2",
+ "draw": "second",
+ "release": "release-2026-12-25b",
+ "snapshot": "2026-12-25T17:24:31.471Z",
+ "requestedOn": "2026-12-25",
+ "client": "link-check/1.0 (research link-rot audit; one request per host at a time)",
+ "seed": "er-figure-2-second-draw",
+ "provisional": true,
+ "pickedBy": "",
+ "chosen": [
+  {
+   "claimId": "cmr3hmoi7000bsa3lllpw8zft",
+   "ingestedBy": "law-settler",
+   "candidate": 1,
+   "addresses": [
+    "https://www.law.cornell.edu/supremecourt/text/232/383",
+    "https://www.law.cornell.edu/supremecourt/text/338/25",
+    "https://www.law.cornell.edu/supremecourt/text/367/643",
+    "https://www.law.cornell.edu/supremecourt/text/468/897"
+   ]
+  },
+  {
+   "claimId": "cmr3hmoo6000osa3la42akx4y",
+   "ingestedBy": "law-settler",
+   "candidate": 2,
+   "addresses": [
+    "https://www.law.cornell.edu/supremecourt/text/373/83",
+    "https://www.law.cornell.edu/supremecourt/text/473/667",
+    "https://www.law.cornell.edu/supremecourt/text/514/419"
+   ]
+  },
+  {
+   "claimId": "cmqip76wx02mosax2qb6ximn3",
+   "ingestedBy": "seed:human-history-trajectories",
+   "candidate": 3,
+   "addresses": [
+    "https://en.wikipedia.org/wiki/Joint_Comprehensive_Plan_of_Action",
+    "https://en.wikipedia.org/wiki/United_States_withdrawal_from_the_Joint_Comprehensive_Plan_of_Action"
+   ]
+  }
+ ],
+ "note": "A passage that gives a row's date does not show that the page supports the row in anything else. The readings are the assistant's; the owner opens the pages and picks three."
+}

@@ -1,0 +1,37 @@
+-- script:  scripts/paper/corrections/2026-12-axis-restamp.sql
+-- run:     2026-12-24T01:39:38Z · git 1c0d46b · role app_ro, read-only session · options: -v scotus_unlabelled=1
+
+== 0. run
+  role  | read_only_session |       utc        | apply | scotus_unlabelled |        batch         
+--------+-------------------+------------------+-------+-------------------+----------------------
+ app_ro | on                | 2026-12-24 01:39 |     0 |                 1 | axis-restamp-2026-12
+
+
+== 1. label against the latest history row, in the two pipelines
+   changed = part of this script and both orders agree; a row with part - or orders_agree f is left alone
+ part | pipeline | label_now | latest_row | orders_agree | row_without_seq | claims | row_dated_from | row_dated_to 
+------+----------+-----------+------------+--------------+-----------------+--------+----------------+--------------
+
+
+== 2. claims to change, by part
+   on = this run would change them (A always; B with -v scotus_unlabelled=1)
+ part | on | pipeline | label_now | label_after | claims 
+------+----+----------+-----------+-------------+--------
+
+
+   this run:  0  claims (A  0 , B  0 ); recorded dry run for these options:  60
+
+== 3. the history of the claims in part A, by shape (rows in date order; seq:from>to, - = no seq or no from)
+ label_now | label_after | history | claims 
+-----------+-------------+---------+--------
+
+
+== 4. sample (deterministic: the first rows of each group in md5(id) order)
+   part A: 50 rows (28 to SETTLED, 14 to CONTESTED, all 8 to REVERSED). Part B: 4 rows, shown whether or not it is switched on
+ part | id | pipeline | claim_text | label_now | label_after | history_it_follows | latest_row_source 
+------+----+----------+------------+-----------+-------------+--------------------+-------------------
+
+
+Dry run: nothing written. The write is -v apply=1, by the owner, with the app role.
+
+-- psql exit status: 0

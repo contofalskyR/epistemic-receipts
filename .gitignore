@@ -83,3 +83,7 @@ scripts/url-check-results.csv
 
 # Editor backups
 *.bak
+
+# Python bytecode caches (they hold the path of the machine that wrote them)
+__pycache__/
+*.pyc

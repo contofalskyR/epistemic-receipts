@@ -1,0 +1,127 @@
+# Export validation: ~/er-export/release-2026-12-25b
+snapshot 2026-12-25T17:24:31.471Z · git 58b2f59 · sample none
+
+## Checksums and row counts
+ok   sha256 claims.csv.gz
+ok   sha256 claims.parquet
+ok   sha256 status_history.csv.gz
+ok   sha256 status_history.parquet
+ok   sha256 sources.csv.gz
+ok   sha256 sources.parquet
+ok   sha256 edges.csv.gz
+ok   sha256 edges.parquet
+ok   sha256 claim_relations.csv.gz
+ok   sha256 claim_relations.parquet
+ok   sha256 claim_relations_context.csv.gz
+ok   sha256 claim_relations_context.parquet
+ok   sha256 pipelines.csv.gz
+ok   sha256 pipelines.parquet
+ok   sha256 DATA_DICTIONARY.md
+ok   sha256 README_DATA.md
+ok   claims: parquet 1,690,270 rows = csv.gz 1,690,270 rows
+ok   status_history: parquet 1,755,961 rows = csv.gz 1,755,961 rows
+ok   sources: parquet 1,625,388 rows = csv.gz 1,625,388 rows
+ok   edges: parquet 1,652,537 rows = csv.gz 1,652,537 rows
+ok   claim_relations: parquet 1,085,347 rows = csv.gz 1,085,347 rows
+ok   claim_relations_context: parquet 3,575,794 rows = csv.gz 3,575,794 rows
+ok   pipelines: parquet 173 rows = csv.gz 173 rows
+
+## Referential integrity
+ok   status_history.claimId → claims: 0 orphans
+ok   status_history.sourceId → sources: 0 orphans
+ok   edges.claimId → claims: 0 orphans
+ok   edges.sourceId → sources: 0 orphans
+ok   claim_relations ends → claims: 0 orphans
+ok   claim_relations_context ends → claims: 0 orphans
+ok   sources not referenced by an edge or history row: 0
+
+## Release rule
+ok   claims with verificationStatus = DEPRECATED: 0
+ok   claims from the 13 excluded pipelines: 0
+ok   every excluded pipeline states its ground: licence 12, verification 1
+ok   pipelines excluded on verification grounds are those of docs/paper/release-exclusions.csv: nuclear_tests_v1
+ok   nuclear_tests_v1: MANIFEST gives the reason of the committed list ("failed verification against its own sources; withdrawn from the release pending re-verification")
+ok   pipelines file agrees with the claims file (0 pipelines differ)
+ok   census adds up: corpus 1,757,603 − excluded importers 67,151 − deprecated 182 = released 1,690,270
+ok   claims file holds the released claims: 1,690,270 rows, snapshot counted 1,690,270
+ok   excludedPipelines lists 67,151 claims; census.excludedPipelineClaims is 67,151
+ok   excluded claims by ground: licence 66,949 + verification 202 = 67,151
+
+## Enriched trajectories
+ok   claims marked both curatedTrajectory and enrichedTrajectory: 0
+ok   released claims named by one of the 602 scripts under scripts/enrichments/ and not marked: 0
+ok   claims marked with neither a script nor a row with an enrichment source tag: 0
+ok   claims of bulk importers with an enrichment-tagged row and not marked: 0
+ok   MANIFEST.enrichment agrees with the files and the folder: 603 marked = 602 named by a script + 1 by source tag alone; 602 scripts
+
+## The enrichment check in the files
+ok   sourceCheck and unverifiedEnrichment are the committed verdicts: 289 verdicts, 289 rows with a sourceCheck, 289 agree
+ok   rows marked unverifiedEnrichment: 161 = the 161 verdicts other than supported
+ok   rows marked unverifiedEnrichment without a failing sourceCheck: 0
+ok   scope (row_sourced rows on the claims of the 189 scripts in the state "no web tools"): 289 rows, 0 without a verdict, 0 verdicts outside it
+ok   rows marked unverifiedEnrichment that are counted as a change: 0
+ok   trajectoryChange equals a recount over the kept rows: 0 of 1,755,961 rows differ
+ok   claims.trajectoryT1 and trajectoryT2 follow from status_history.trajectoryChange: 0 claims differ
+ok   MANIFEST.checks.enrichmentSources agrees with the files: 289 rows checked, 161 unverified on 118 claims
+
+## The list check in the files
+ok   claims carry the committed results of the list check: 123 entries of importers in the release, 123 claims with a result, 0 differ
+ok   claims of iau_constellations_v1, iau_v1, solar_system_v1, stasi_v1 without a result: 0
+ok   nuclear_tests_v1 is excluded on verification grounds and its MANIFEST entry carries the committed results: 202 entries, 202 listed, 0 differ
+ok   MANIFEST.checks.lists agrees with the files: 325 entries checked, 123 in the release
+
+## The form of the claim text
+ok   pipelines.textForm is the form docs/paper/claim-text-forms.csv gives: 173 importers, 0 differ or have none
+ok   forms listed for an importer that is neither released nor excluded: 0
+
+## Personal data
+ok   claims.text: 0 email-like strings
+ok   claims.metadata: 0 email-like strings
+ok   status_history.reason: 0 email-like strings
+ok   sources.name: 0 email-like strings
+ok   claim_relations.followUpContext: 0 email-like strings
+ok   claim_relations_context.followUpContext: 0 email-like strings
+
+## Documents
+ok   DATA_DICTIONARY.md: 0 unfilled placeholders
+ok   DATA_DICTIONARY.md: template note removed
+ok   DATA_DICTIONARY.md: the word "independent" is not used (0 uses)
+ok   README_DATA.md: 0 unfilled placeholders
+ok   README_DATA.md: template note removed
+ok   README_DATA.md: the word "independent" is not used (0 uses)
+ok   MANIFEST.profile equals a recount of the files
+ok   dated claims without a history row that predate the last history row: 0 (README_DATA.md says there are none)
+ok   claim dates or history dates before 1 CE: 0 (README_DATA.md says there are none)
+ok   claims outside the curated trajectories that carry a BCE year as a CE year: 0 (README_DATA.md says there are none)
+ok   example claim cmq5l0zit5oyfsal83wd26glu is in the release with 2 history rows
+note citation in README_DATA.md: version DOI not filled yet (scripts/paper/zenodo-version.ts --execute fills it)
+
+## Figures: export beside the release-basis census
+census: docs/paper/sql/out/16_release_basis.out (2026-12-25T17:42:43Z · git 58b2f59 · role app_ro (read-only session))
+- claims: 1,690,270 (census 1,690,270)
+- T2 claims (documented change): 34,434 (census 34,434)
+- T1 claims (a dated source of its own): 15,723 (census 15,723)
+- curated trajectories: 5,697 (census 5,697)
+- pipelines: 173 (census 173)
+- status_history rows: 1,755,961 (census 1,755,961)
+- rowKind first: 1,513,994 (census 1,513,994)
+- rowKind same_day_relabel: 205,182 (census 205,182)
+- rowKind retraction_repeal_entry: 18,722 (census 18,722)
+- rowKind row_sourced: 17,952 (census 17,952)
+- rowKind other: 111 (census 111)
+- placeholderDate rows: 6,640 (census 6,640)
+- rows with a verdict of the enrichment check: 289 (census 289)
+- rows set aside as unverified enrichment: 161 (census 161)
+- counted changes with a source of their own (t1 rows): 16,358 (census 16,358)
+- counted changes of retraction and repeal importers (t2_only rows): 18,711 (census 18,711)
+- claims without a history row: 176,276 (census 176,276)
+- sources: 1,625,388 (census 1,625,388)
+- edges: 1,652,537 (census 1,652,537)
+- claim_relations (core): 1,085,347 (census 1,085,347)
+- claim_relations_context: 3,575,794 (census 3,575,794)
+every figure equals the census
+- linkKind: time_window 3,471,746 · upstream_record 1,050,001 · name_or_text_match 104,048 · identifier_match 35,346
+- claims by upstreamLicenceStatus: open 1,198,213 · unclear 303,280 · not_checked 152,518 · sa 19,896 · nc 16,363
+- rows carrying "[email removed]": claims.text 1 · claims.metadata 8 · status_history.reason 0 · sources.name 0 · claim_relations.followUpContext 0 · claim_relations_context.followUpContext 0
+
+all hard checks passed

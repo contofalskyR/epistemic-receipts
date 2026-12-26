@@ -1,0 +1,26 @@
+# Figure 1: the files of the release, the references between them and the layers; release release-2026-12-25b, snapshot 2026-12-25T17:24:31.471Z, export code 58b2f59
+kind,file,column_or_layer,refers_to_or_rule,rows_or_claims,rows_with_the_column_empty
+file,pipelines,,one row per importer,173,
+file,claims,,one row per claim,1690270,
+file,status_history,,one row per status of a claim on a date,1755961,
+file,edges,,one row per link from a claim to a source,1652537,
+file,sources,,one row per source document,1625388,
+file,claim_relations,,one row per link between two claims,1085347,
+file,claim_relations_context,,one row per context link between two claims,3575794,
+reference,claims,ingestedBy,pipelines.pipeline,1690270,0
+reference,status_history,claimId,claims.id,1755961,0
+reference,status_history,sourceId,sources.id,30019,1725942
+reference,edges,claimId,claims.id,1652537,0
+reference,edges,sourceId,sources.id,1652537,0
+reference,claim_relations,fromClaimId,claims.id,1085347,0
+reference,claim_relations,toClaimId,claims.id,1085347,0
+reference,claim_relations_context,fromClaimId,claims.id,3575794,0
+reference,claim_relations_context,toClaimId,claims.id,3575794,0
+layer,claims,record layer,every row,1690270,
+layer,claims,trajectory layer (T2),trajectoryT2 = true,34434,
+layer,claims,trajectory layer (T1),trajectoryT1 = true,15723,
+origin,claims,upstream record,trajectoryT1 and neither flag,10279,
+origin,claims,per-claim script drafted by a language model,trajectoryT1 and enrichedTrajectory,367,
+origin,claims,LLM-drafted curated trajectory,trajectoryT1 and curatedTrajectory,5077,
+rows,status_history,status assigned at ingest,rowKind = 'first',1513994,
+rows,status_history,counted change,trajectoryChange is 't1' or 't2_only',35069,

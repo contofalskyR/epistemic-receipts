@@ -1,0 +1,16 @@
+-- script:  scripts/paper/corrections/2026-12-retracted-papers.undo.ts
+-- run:     2026-12-26T00:17:37Z · git 1df853c · role app_ro, read-only session · options: none
+
+== 0. run
+   batch retracted-papers-2026-12 · UNDO · dry run (writes nothing) · 2026-12-26 00:17 UTC
+   database: DATABASE_URL_RO · role app_ro · read-only session: on
+   check file: docs/paper/retraction-check/results.csv.gz · sha256 090deea4da1d92c1 · 77025 rows
+
+== 1. claims carrying the batch
+   0 of the 26764 claims in the batch's scope carry retracted-papers-2026-12; recorded plan: not recorded
+   importer  group  claims
+   --------  -----  ------
+
+   dry run: nothing undone. The undo is the owner's: the same command with --apply.
+
+-- exit status: 0

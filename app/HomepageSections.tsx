@@ -428,10 +428,11 @@ function CorpusBand({
 
 // ─── Honesty band ─────────────────────────────────────────────────────────────
 // The mockup footer, as a homepage band (the site-wide footer lives in
-// layout.tsx and is out of scope). "CC-BY" from the mockup is NOT the real
-// license — the data ships under ER-Community-1.0 (/license); the mono line
-// says exactly that. (The metered API and its /docs/api page were removed in
-// front door phase 3.)
+// layout.tsx and is out of scope). The mono line names the data licence as
+// /license states it: CC BY 4.0, the licence of the archived release (owner's
+// decision, 2026-12-23; before that the page stated draft "ER-Community-1.0"
+// terms). (The metered API and its /docs/api page were removed in front door
+// phase 3.)
 
 function HonestyBand() {
   return (
@@ -455,7 +456,7 @@ function HonestyBand() {
         </span>
         <span className="font-mono">
           <Link href="/license" className="transition-colors hover:text-gray-300">
-            ER-Community-1.0
+            CC BY 4.0
           </Link>
         </span>
       </div>

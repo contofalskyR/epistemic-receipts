@@ -65,11 +65,11 @@ The non-legislative pipeline expansion mirrors the legislative exhaustiveness go
 
 ## Science / Physics / History pipeline scripts (built 2026-05-21)
 
-### Ready to run — no API key needed (agent-verified 2026-05-21 ✅, scheduled 2am 2026-05-22)
-These three were verified by coding agents on 2026-05-21. No external tokens required.
-- `nuclear_tests_v1` — `ingest-nuclear-tests.ts`. 202 curated tests: US(62) USSR(39) China(34) France(27) UK(26) DPRK(6) India(6) Pakistan(2). All entries sourced to Wikipedia test pages. Yields null where classified.
+### Ready to run — no API key needed (reported as verified by coding agents 2026-05-21; scheduled 2am 2026-05-22)
+Coding agents wrote these three scripts and reported them as verified on 2026-05-21. No record shows what was checked, so that report is not a verification in the sense of "Curated lists require verifiable sources" above (sentence corrected 2026-12-24; it read "These three were verified by coding agents"). No external tokens required. All three have since been run.
+- `nuclear_tests_v1` — `ingest-nuclear-tests.ts`. 202 tests held as a list in the script, which a language model wrote (the script was committed with a coding assistant's trailer): US(62) USSR(39) China(34) France(27) UK(26) DPRK(6) India(6) Pakistan(2). Yields null where classified. **Failed verification against its own sources on 2026-12-24** (`docs/paper/list-check/`). Compared entry by entry with the page each claim names: 113 name no page that can be read (an address that answers 404, or a disambiguation page), 10 differ from their page, 8 state something their page does not give, 71 agree (4 of them once a figure is rounded). Of the 113, 70 do not match Wikipedia's tables of that country's tests. The earlier wording here, "All entries sourced to Wikipedia test pages", did not hold. The importer is withdrawn from the Data Descriptor's release by export rule (`docs/paper/release-exclusions.csv`). No deprecation has been written: the 202 claims are still VERIFIED in the database. Re-sourcing the list is an item of `LATER.md` §6.
 - `periodic_table_v1` — `ingest-periodic-table.ts`. All 118 elements from Bowserinator/IUPAC GitHub JSON.
-- `who_essential_medicines_v1` — `ingest-who-essential-medicines.ts`. 147 drugs from WHO EML 23rd ed. (2023), hardcoded with ATC codes + therapeutic categories.
+- `who_essential_medicines_v1` — `ingest-who-essential-medicines.ts`. 147 drugs from WHO EML 23rd ed. (2023), hardcoded with ATC codes + therapeutic categories. The same kind of list as the nuclear tests: held in the script, and not yet compared entry by entry with the WHO publication (`LATER.md` §6).
 
 ### Ready to run — no API key needed (pending scheduling)
 - `volcanic_eruptions_v1` — `ingest-volcanic-eruptions.ts`. ~745 significant eruptions since 1500. NOAA NGDC API primary, GVP fallback.

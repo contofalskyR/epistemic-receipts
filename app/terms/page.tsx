@@ -11,7 +11,7 @@ export default function TermsPage() {
       <div className="mb-6">
         {/* TODO(owner): remove this banner once counsel has reviewed */}
         <h1 className="text-2xl font-bold text-gray-100 mb-2">Terms of Service</h1>
-        <p className="text-gray-500 text-xs">Effective date: July 1, 2026 · Last updated: July 2026</p>
+        <p className="text-gray-500 text-xs">Effective date: July 1, 2026 · Last updated: December 2026</p>
       </div>
 
       <div className="text-gray-400 text-sm space-y-6">
@@ -35,9 +35,10 @@ export default function TermsPage() {
         <section>
           <h2 className="text-base font-semibold text-gray-200 mb-2">3. Data licence</h2>
           <p>
-            Use of data from Epistemic Receipts is governed by the{" "}
-            <a href="/license" className="text-blue-400 underline hover:text-blue-300">ER-Community-1.0 License</a>{" "}
-            for non-commercial use, or a separate commercial licence agreement. By accessing API data, you agree to those terms.
+            The Epistemic Receipts dataset is released under the Creative Commons Attribution 4.0 International
+            licence (CC BY 4.0); see the{" "}
+            <a href="/license" className="text-blue-400 underline hover:text-blue-300">licence page</a>.
+            Records remain subject to the terms of the providers they come from.
           </p>
         </section>
 

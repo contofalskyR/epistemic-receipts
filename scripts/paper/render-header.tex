@@ -1,0 +1,12 @@
+% render-header.tex — added to pandoc's LaTeX template for the PDF files (scripts/paper/build-manuscript.sh).
+\usepackage{etoolbox}
+\usepackage{pdflscape}
+% Tables are set smaller than the text; a table on landscape pages sets a smaller size still (render-lib.ts).
+\newcommand{\tablefontsize}{\footnotesize}
+\AtBeginEnvironment{longtable}{\tablefontsize}
+% A little room above and below each row, so that rows of several lines stay apart.
+\renewcommand{\arraystretch}{1.35}
+% Code blocks at a size at which their longest line fits the page.
+\AtBeginEnvironment{verbatim}{\footnotesize}
+% A character that the font does not have stops the run; it does not leave a gap in the text.
+\tracinglostchars=3

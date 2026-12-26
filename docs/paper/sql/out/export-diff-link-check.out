@@ -1,0 +1,12 @@
+== Two exports compared, file by file ==
+old: release-2026-12-25 (snapshot 2026-12-25T00:00:17.824Z, export code bc5b206)
+new: release-2026-12-25b (snapshot 2026-12-25T17:24:31.471Z, export code 58b2f59)
+claims: 1690270 -> 1690270 rows; left 0; came 0; columns only in the new file: none; columns only in the old file: none; columns that differ on the rows both hold: text 218771, upstreamLicenceStatus 56255, metadata 218771, updatedAt 218771
+claims that left, by importer: none
+claims that came, by importer: none
+status_history: 1755961 -> 1755961 rows; left 0; came 0; columns only in the new file: none; columns only in the old file: none; columns that differ on the rows both hold: none
+sources: 1625388 -> 1625388 rows; left 0; came 0; columns only in the new file: none; columns only in the old file: none; columns that differ on the rows both hold: none
+edges: 1652537 -> 1652537 rows; left 0; came 0; columns only in the new file: none; columns only in the old file: none; columns that differ on the rows both hold: none
+claim_relations: 1085347 -> 1085347 rows; left 0; came 0; columns only in the new file: none; columns only in the old file: none; columns that differ on the rows both hold: none
+claim_relations_context: 3575794 -> 3575794 rows; left 0; came 0; columns only in the new file: none; columns only in the old file: none; columns that differ on the rows both hold: none
+pipelines: 173 -> 173 rows; left 0; came 0; columns only in the new file: none; columns only in the old file: none; columns that differ on the rows both hold: textForm 2, upstreamLicenceStatus 2

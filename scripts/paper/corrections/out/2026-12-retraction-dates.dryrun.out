@@ -1,0 +1,90 @@
+-- script:  scripts/paper/corrections/2026-12-retraction-dates.ts
+-- run:     2026-12-26T00:16:51Z · git 1df853c · role app_ro, read-only session · options: --sample 50 --sample-out ~/er-export/corrections-2026-12-retractions/.sample.zqWMT7/retraction-dates.json --plan-out ~/er-export/retraction-check/plan-retraction-dates.jsonl
+
+== 0. run
+   batch retraction-dates-2026-12 · the batch · dry run (writes nothing) · 2026-12-26 00:16 UTC
+   database: DATABASE_URL_RO · role app_ro · read-only session: on
+   check file: docs/paper/retraction-check/results.csv.gz · sha256 090deea4da1d92c1 · 77025 rows
+
+== 1. the claims in the batch's scope, by what the batch does with each
+   scope: every claim of the three importers that the check file records as labelled REVERSED
+   importer                 group  what           claims
+   -----------------------  -----  -------------  ------
+   crossref_retractions_v1  A      left as it is       7
+   crossref_retractions_v1  A      to change        4844
+   crossref_retractions_v1  B      already right    1959
+   crossref_retractions_v1  B      to change         346
+   crossref_retractions_v1  C      to change       19080
+   crossref_retractions_v1  D      left as it is     388
+   openalex_journals_v1     A      to change           1
+   openalex_journals_v1     B      already right       1
+   openalex_v1              A      left as it is       5
+   openalex_v1              A      to change        3168
+   openalex_v1              B      already right    1322
+   openalex_v1              B      to change         213
+   openalex_v1              C      already right    6423
+   openalex_v1              C      left as it is       3
+   openalex_v1              D      left as it is     111
+   openalex_v1              none   left as it is       9
+
+== 2. claims left as they are, by the reason
+   reason                                                                claims
+   --------------------------------------------------------------------  ------
+   group D (the record is itself a notice): not changed                     499
+   group A, but Crossref holds no record of the notice: not changed          10
+   labelled REVERSED and nobody calls it retracted: listed, not changed       9
+   its REVERSED row was written by another script (a source of its own)       5
+
+== 3. what the batch writes
+   what                                                claims
+   --------------------------------------------------  ------
+   REVERSED row: date or precision                       6291
+   REVERSED row: source becomes the notice               8013
+   text of a retraction record: the corrected date       5101
+   text of a retraction record: the date is not known   19080
+   claimEmergedAt of a retraction record                 5101
+   notices that become a Source (distinct)               4373
+
+   how far the date of the REVERSED row moves (rows the batch changes)
+   importer                 move                         rows
+   -----------------------  ---------------------------  ----
+   crossref_retractions_v1  earlier by more than a year     3
+   crossref_retractions_v1  earlier by a year or less      19
+   crossref_retractions_v1  the same day                   90
+   crossref_retractions_v1  later by a month or less       27
+   crossref_retractions_v1  later by a year or less      1026
+   crossref_retractions_v1  later by 1 to 5 years        3249
+   crossref_retractions_v1  later by more than 5 years    776
+   openalex_journals_v1     the same day                    1
+   openalex_v1              earlier by more than a year    18
+   openalex_v1              earlier by a year or less      22
+   openalex_v1              the same day                 2191
+   openalex_v1              later by a month or less       13
+   openalex_v1              later by a year or less       203
+   openalex_v1              later by 1 to 5 years         899
+   openalex_v1              later by more than 5 years     35
+   precision of the corrected dates: DAY 8012 · MONTH 553 · YEAR 7
+
+== 4. twelve of them (by a fixed rule, one from each importer and group in turn; titles cut, email addresses masked)
+   claim=cmp9t8u5t23hdplosevdmqxsf | importer=crossref_retractions_v1 | group=A | title=Poly(lactic–co-glycolic acid): Carbon nanofiber composites for myocardial tissue engineering applications | doi=10.1016/j.actbio.2011.04.028 | dateBefore=2011-08-01 | dateAfter=2023-03-30 | dateFrom=Retraction Watch record 43590 | notice=10.1016/j.actbio.2023.03.009 | changes=row: date and source, text, claimEmergedAt | textEnd=. Stout in Acta Biomaterialia was retracted on 2023-03-30.
+   claim=cmp9s7sf00i71plosgitorwnu | importer=crossref_retractions_v1 | group=B | title=Design, synthesis, and antioxidant potency of novel α-tocopherol analogues in isolated membranes and intact ce | doi=10.1016/j.freeradbiomed.2008.01.001 | dateBefore=2008-04-01 | dateAfter=2014-10-01 | dateFrom=Retraction Watch record 4569 | changes=row: date, text, claimEmergedAt | textEnd= Radical Biology and Medicine was retracted on 2014-10-01.
+   claim=cmp9u0g473ckdploszkb0ui70 | importer=crossref_retractions_v1 | group=C | title=Histological and ultrastructural characteristics of the testis of the invasive suckermouth sailfin catfish Pte | doi=10.1016/j.tice.2014.05.001 | dateBefore=2014-05-09 | dateAfter=not known | changes=text | textEnd=ll was retracted; the date of the retraction is not known.
+   claim=0b43931c-9ced-48a8-9876-23b8d713a913 | importer=openalex_journals_v1 | group=A | title=RETRACTED: Fueling doubt and openness: Experiencing the unconscious, constructed nature of perception induces  | doi=10.1016/j.cognition.2014.12.003 | dateBefore=2017-09-21 | dateAfter=2017-09-21 | dateFrom=Retraction Watch record 12320 | notice=10.1016/j.cognition.2017.09.009 | changes=row: date and source
+   claim=46d7f2ad-d794-41d9-b0ba-08d5c6a8b754 | importer=openalex_v1 | group=A | title=Retraction: The improvement of model predictive control based on three-level three phase inverter (J. Phys.: C | doi=10.1088/1742-6596/1601/4/042049 | dateBefore=2021-06-15 | dateAfter=2021-06-15 | dateFrom=Retraction Watch record 36430 | notice=10.1088/1742-6596/1601/4/042032 | changes=row: date and source
+   claim=f7aac322-62fc-41d1-b503-65473ef1f54f | importer=openalex_v1 | group=B | title=RETRACTED: Homocysteine as a predictive factor for hip fracture in elderly women with Parkinson’s disease | doi=10.1016/j.amjmed.2005.01.052 | dateBefore=2018-02-14 | dateAfter=2020-07-27 | dateFrom=Retraction Watch record 24589 | changes=row: date
+   claim=cmp9sc0t50ospploshtuzysmj | importer=crossref_retractions_v1 | group=A | title=Research on visual communication design system based on embedded network | doi=10.1016/j.micpro.2020.103789 | dateBefore=2021-03-01 | dateAfter=2024-03-14 | dateFrom=Retraction Watch record 72756 | notice=10.1016/j.micpro.2024.105043 | changes=row: date and source, text, claimEmergedAt | textEnd=roprocessors and Microsystems was retracted on 2024-03-14.
+   claim=cmp9s85zc0is1plosa91qgf4b | importer=crossref_retractions_v1 | group=B | title=Detection and genotyping of GB virus-C in dromedary camels in the United Arab Emirates | doi=10.1016/j.vetmic.2010.06.026 | dateBefore=2011-01-27 | dateAfter=2012-04-01 | dateFrom=Retraction Watch record 1858 | changes=row: date, text, claimEmergedAt | textEnd=eh in Veterinary Microbiology was retracted on 2012-04-01.
+   claim=cmp9s5t8n0f27plosutrg4opx | importer=crossref_retractions_v1 | group=C | title=Notice of Retraction: Research of Ag extraction conditions from electronic wastes | doi=10.1109/aimsec.2011.6009671 | dateBefore=2011-09-06 | dateAfter=not known | changes=text | textEnd=C) was retracted; the date of the retraction is not known.
+   claim=600a7667-a952-4891-bceb-f0e50df0d90a | importer=openalex_v1 | group=A | title=RETRACTED: Vibrational, electronic, spectroscopic properties, and NBO analysis of p-xylene, 3,6-difluoro-p-xyl | doi=10.1016/j.heliyon.2020.e05783 | dateBefore=2020-12-01 | dateAfter=2026-02-10 | dateFrom=Retraction Watch record 70628 | notice=10.1016/j.heliyon.2026.e44606 | changes=row: date and source
+   claim=cd9b237d-07b2-4e60-ac29-e04bcbb58608 | importer=openalex_v1 | group=B | title=RETRACTED ARTICLE: Synthesis and Catalytic Activity of Heterogenous Hybrid Nanocatalyst of Copper/Palladium MO | doi=10.1007/s11244-022-01618-1 | dateBefore=2022-05-19 | dateAfter=2025-03-17 | dateFrom=Retraction Watch record 74890 | changes=row: date
+   claim=cmp9sdtlm0rm7plosdryycu1p | importer=crossref_retractions_v1 | group=A | title=The effect and mechanism of alloying elements on Al/SiC interfacial reaction in Al melt | doi=10.1016/j.apsusc.2019.144265 | dateBefore=2020-01-31 | dateAfter=2020-12-13 | dateFrom=Retraction Watch record 41765 | notice=10.1016/j.apsusc.2020.148689 | changes=row: date and source, text, claimEmergedAt | textEnd=ng in Applied Surface Science was retracted on 2020-12-13.
+
+   sample of 50 written to ~/er-export/corrections-2026-12-retractions/.sample.zqWMT7/retraction-dates.json
+
+   plan of 27652 claims written to ~/er-export/retraction-check/plan-retraction-dates.jsonl
+
+== 5. the count the write is held to
+   this run: 27652 to write + 0 carrying the batch = 27652 · recorded from the dry run: not recorded
+   dry run: nothing written. The write is the owner's, by hand (README.md).
+
+-- exit status: 0

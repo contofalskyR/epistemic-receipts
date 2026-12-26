@@ -1,0 +1,806 @@
+% manuscript.tex - the manuscript as LaTeX for the standard article class, written by
+% scripts/paper/review-packet.ts (latex) from docs/paper/manuscript.md.
+% From docs/paper/manuscript.md (sha256 e0983fdd935b9a58). Figures table of the snapshot 2026-12-25T17:24:31.471Z (sha256 444b04df9604860c).
+% The preamble is the author's, line for line (2026-12-25). One line is added to it: the input of numbers.tex,
+% which defines the macro fignum. Every number of the text is that macro with a key, and numbers.tex says what
+% each key prints. Nothing in the body needs a package that the preamble does not load, so a section can be
+% copied into a project that has this preamble and reads numbers.tex.
+% The author's Overleaf project is the source of truth for the prose. The scripts write numbers.tex,
+% references.bib and the figure files again; they do not read this file back.
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\sisetup{group-separator={,}, group-minimum-digits=4}
+\usepackage[numbers,sort&compress]{natbib}
+\bibliographystyle{unsrtnat}
+\usepackage{lineno}
+\linenumbers
+\usepackage[colorlinks]{hyperref}
+\usepackage{orcidlink}
+\usepackage{todonotes}
+\input{numbers}
+
+\title{A cross-domain corpus of \fignum{ACC-9:1} million source-linked claims with dated epistemic-status transitions}
+\author{Robert Contofalsky\,\orcidlink{0009-0005-4907-4144}\\
+  {\normalsize Department of Psychology, Rutgers University, New Brunswick, NJ, USA}}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\noindent ORCID 0009-0005-4907-4144. Corresponding author: \textbf{{[}ROBERT WRITES{]}}\todo[color=yellow!45,size=\scriptsize]{ROBERT WRITES: the address for correspondence}
+
+\begin{abstract}
+Public registers record what an institution decided; a later repeal, overruling, withdrawal or retraction is often a separate record. Epistemic Receipts is a corpus of \fignum{ACC-8:1} claims from \fignum{REC-1:1} importers in ten domains. A claim stands for one public record, links to its source (\fignum{SRC-4:2} \% of claims) and carries a status label from a seven-value vocabulary, assigned by rule at import. A second layer holds dated changes: \fignum{TRJ-1:1} claims have a documented change of status (T2), and for \fignum{TRJ-2:1} of them the change names a dated source of its own (T1). For nearly all claims, code computes text, date and label from the upstream record; \fignum{TRJ-5:1} claims are LLM-drafted, source-linked curated trajectories, and language models drafted changes for some others. Validation covers file structure, link coverage and liveness, checks of model-drafted and list-held rows against their sources, a label check of a stratified sample by one annotator, and the corrections record. The data are Parquet and CSV files under CC BY 4.0.
+\end{abstract}
+
+% ======================== Background & Summary ========================
+\section*{Background \& Summary}
+
+% DRAFT: agent
+
+A public register records what an institution decided: that an act was passed, an opinion issued, a drug approved, a paper published. What became of the record later is often a separate record, with its own date and its own document. The sources read for this dataset show the pattern. A retraction reaches the dataset as a notice of its own in the metadata of Crossref \citep{src_crossref_retractions}, joined to the retracted work by a DOI. In the United States, the withdrawal of approval of a drug application is a notice in the Federal Register \citep{src_federal_register}, the removal of a person from the sanctions list is an entry among the recent actions of the Office of Foreign Assets Control \citep{src_ofac_recent_actions}, and a Supreme Court decision that a later decision overruled is an entry in a table of the Constitution Annotated \citep{src_constitution_annotated}.
+
+% DRAFT: agent
+
+Epistemic Receipts brings records of both kinds into one schema. The release described here holds \fignum{ACC-8:1} claims from \fignum{REC-1:1} importers in ten domains: legislation, archives, the scholarly literature, medicine, legislative votes, international governance, the natural sciences, courts, economics and a curated set. A claim is one row that stands for one upstream record. It has a text, a date, a link to the record's source and a status label from a vocabulary of seven values. The release has \fignum{SRC-1:1} source documents, and \fignum{SRC-4:2} \% of the claims are linked to at least one. Figure~\ref{fig:1} shows the files and how they join.
+
+% DRAFT: agent
+
+The release has two layers, which this paper describes and validates separately. The record layer is every claim with its source link and the status it was assigned when it was imported. For a claim of a bulk importer that status is the output of a rule for the whole importer, and the claim's first history row records it; a first row is the status assigned at ingest and is never a transition. The trajectory layer is the claims whose history holds a dated change of status after that. It is small beside the record layer and is always reported as a pair of counts: \fignum{TRJ-1:1} claims have a documented change (T2), and for \fignum{TRJ-2:1} of them the row of the change names a dated source of its own (T1).
+
+% DRAFT: agent
+
+A recorded change has one of three origins, and the release marks which on every claim: an upstream record that an importer read, such as a retraction notice; a per-claim script drafted by a large language model; or an LLM-drafted, source-linked curated trajectory, of which the release has \fignum{TRJ-5:1}. Methods says what each of the three rests on, and Technical Validation reports what the checks found.
+
+% DRAFT: agent
+
+Several existing resources record one of these things for one kind of record. The Retraction Watch database, which Crossref acquired and made a public resource, holds data about retracted research papers \citep{crossref2023retractionwatch}. The Replication Database pairs original findings of psychological science with the findings of their replications \citep{roeseler2024fred}. Wikidata gives each statement one of three ranks: preferred, normal or deprecated \citep{wikidata_ranking}. Legal citators (Shepard's in Lexis, KeyCite in Westlaw, BCite in Bloomberg) are used to confirm that a case or a statute is still good law \citep{vanderbilt_citators}. Datasets built for the verification of claims pair a claim with evidence and a verdict: SciFact for scientific claims and the abstracts that support or refute them \citep{wadden2020scifact}, CLIMATE-FEVER for claims about climate and evidence sentences from Wikipedia \citep{diggelmann2020climatefever}, LIAR and MultiFC for statements rated by fact-checking sites \citep{wang2017liar, augenstein2019multifc}, and ClaimsKG, a knowledge graph of fact-checked claims and their ratings \citep{gangopadhyay2023claimskg}. TempLAMA and TimeQA hold queries and questions whose answers change with time \citep{dhingra2022templama, chen2021timeqa}.
+
+% DRAFT: agent
+
+\textbf{{[}ROBERT WRITES{]}}
+
+\medskip
+\todo[inline,color=yellow!45]{\textbf{ROBERT WRITES:} the sentence that places this dataset among them \emph{Suggested:} The dataset described here differs from these in two respects: it holds records of several kinds of institution in one schema, and it stores a change of status as a dated row that names its own source. (in the paragraph above)}
+
+% DRAFT: agent
+
+The rest of the paper says how the records were made (Methods), what is in the files (Data Records), what they hold in aggregate (Data Overview), what was checked and what the checks found (Technical Validation), and how to read the files (Usage Notes). \textbf{{[}ROBERT WRITES{]}}
+
+\medskip
+\todo[inline,color=yellow!45]{\textbf{ROBERT WRITES:} intended-use framing, if any \emph{Suggested:} none here. The journal bars claims of utility in this section; a factual statement of what each layer can be used to count may stand in Usage Notes. (in the paragraph above)}
+
+% ======================== Methods ========================
+\section*{Methods}
+
+% DRAFT: agent
+
+I built the dataset between May and December 2026 in one code repository. This section says how the released files were made. A supplement kept with the dataset (the file \texttt{Supplement.\allowbreak{}pdf} of its record \citep{er_zenodo}) gives the detail of each step in the same order, in Supplementary Notes 1 to 11. The two layers of the release, the record layer and the trajectory layer, are described and validated separately; the second is defined below and is always reported as the pair of counts T2 and T1.
+
+\subsection*{Sources and what was taken from them}
+
+% DRAFT: agent
+
+A claim is one row of the \texttt{claims} file. It stands for one record of a public register or dataset (an act, a roll call, a court opinion, a drug label, a scholarly work) and holds a text, the date of the upstream event and a status label; a separate file links it to the record's source. The release has \fignum{ACC-8:1} claims written by \fignum{REC-1:1} importers; an importer is a script that reads one upstream source and stamps its claims with a tag (\texttt{ingestedBy}). Each importer is assigned to one of ten domains (Table~\ref{tab:1}).
+
+% DRAFT: agent
+
+Sources were chosen by working rules, not by checks in code (Supplementary Note 1). One rule, that a list compiled for an importer must trace, entry by entry, to a record that can be fetched, was written after the failure described under ``Quality gates, review and corrections''.
+
+% DRAFT: agent
+
+The importers wrote their claims between 4 May and 19 November 2026. Each claim keeps the upstream identifier of its record (\texttt{externalId}) and a link to the record's own page or file, where the source provides them.
+
+% DRAFT: agent
+
+\begin{table}[tbp]
+% DRAFT: agent
+\caption{Domains of the release, the kind of upstream record in each, and the sources of the \fignum{MTH-1:1} importers with \fignum{MTH-1:L1} or more released claims. Supplementary Table 1 lists all \fignum{REC-1:1} importers.}\label{tab:1}
+\medskip\footnotesize\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}p{\dimexpr(\linewidth-6\tabcolsep)*1759/10000\relax}p{\dimexpr(\linewidth-6\tabcolsep)*2593/10000\relax}p{\dimexpr(\linewidth-6\tabcolsep)*4444/10000\relax}p{\dimexpr(\linewidth-6\tabcolsep)*1204/10000\relax}@{}}
+\toprule
+\raggedright Domain (\texttt{domain}) & \raggedright What a record is & \raggedright Sources with \fignum{MTH-1:L1} or more released claims & \raggedleft Importers \tabularnewline
+\midrule
+\raggedright \texttt{legislation\_\allowbreak{}regulation} & \raggedright an act, a statute, a bill or a rule & \raggedright Nemzeti Jogszab\'{a}lyt\'{a}r (njt.jog.gov.hu), Hungary \citep{src_njt_hungary}; InfoLEG, Argentina \citep{src_infoleg}; Czech Parliament \citep{src_czech_parliament}; Congress.gov, bills and enacted laws \citep{src_congress_gov}; Normattiva, Italy \citep{src_normattiva}; BCN, Chile \citep{src_bcn_chile}; Romanian Government legislative portal \citep{src_romania_legislatie}; Planalto, Brazil \citep{src_planalto}; pravo.gov.ru, Russia \citep{src_pravo_gov_ru}; legislation.gov.uk \citep{src_legislation_gov_uk}; Official Gazette, Philippines \citep{src_officialgazette_ph}; Legilux, Luxembourg \citep{src_legilux} & \raggedleft \fignum{COV-D/legislation_regulation:1} \tabularnewline
+\raggedright \texttt{history\_\allowbreak{}archives} & \raggedright a catalogue entry of an archival record & \raggedright NARA Catalog \citep{src_nara_catalog}; Japan Center for Asian Historical Records \citep{src_jacar}; Europeana \citep{src_europeana} & \raggedleft \fignum{COV-D/history_archives:1} \tabularnewline
+\raggedright \texttt{scholarly\_\allowbreak{}literature} & \raggedright a scholarly work, a retraction notice, a prize & \raggedright OpenAlex, two importers \citep{src_openalex}; Crossref, retraction notices \citep{src_crossref_retractions} & \raggedleft \fignum{COV-D/scholarly_literature:1} \tabularnewline
+\raggedright \texttt{medicine\_\allowbreak{}health} & \raggedright a drug label, an approval, a term of a terminology, a grant, a trial registration & \raggedright openFDA \citep{src_openfda}; \href{mailto:Drugs@FDA}{\nolinkurl{Drugs@FDA}} \citep{src_drugsatfda}; RxNorm \citep{src_rxnorm}; NIH RePORTER \citep{src_nih_reporter}; ClinicalTrials.gov \citep{src_clinicaltrials_gov}; MeSH \citep{src_mesh} & \raggedleft \fignum{COV-D/medicine_health:1} \tabularnewline
+\raggedright \texttt{legislative\_\allowbreak{}votes} & \raggedright a roll call & \raggedright Voteview \citep{src_voteview} & \raggedleft \fignum{COV-D/legislative_votes:1} \tabularnewline
+\raggedright \texttt{international\_\allowbreak{}governance} & \raggedright an indicator value, a sanctions-list entry, a conflict record & \raggedright World Bank Open Data \citep{src_worldbank}; V-Dem \citep{src_vdem}; OFAC SDN list \citep{src_ofac_sdn} & \raggedleft \fignum{COV-D/international_governance:1} \tabularnewline
+\raggedright \texttt{natural\_\allowbreak{}sciences\_\allowbreak{}technology} & \raggedright an entry of a reference dataset or an event catalogue & \raggedright ChEBI \citep{src_chebi} & \raggedleft \fignum{COV-D/natural_sciences_technology:1} \tabularnewline
+\raggedright \texttt{courts} & \raggedright an opinion, a judgment or a case & \raggedright none & \raggedleft \fignum{COV-D/courts:1} \tabularnewline
+\raggedright \texttt{economics\_\allowbreak{}finance} & \raggedright a campaign-finance total, a filing & \raggedright none & \raggedleft \fignum{COV-D/economics_finance:1} \tabularnewline
+\raggedright \texttt{curated\_\allowbreak{}editorial} & \raggedright an LLM-drafted, source-linked curated trajectory; a claim of the earliest case studies; a claim extracted from one book & \raggedright none & \raggedleft \fignum{COV-D/curated_editorial:1} \tabularnewline
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{From record to claim}
+
+% DRAFT: agent
+
+The text of a claim takes one of three forms, depending on the importer. For \fignum{MTH-27:4} importers, with \fignum{MTH-27:6} \% of the claims, the importer builds a sentence or a labelled statement from fields of the record. For \fignum{MTH-27:1} (\fignum{MTH-27:3} \%) the text is the record's own title or name alone, in the language of the source, and for \fignum{MTH-27:7} (\fignum{MTH-27:9} \%) the title with other fields of the record. On 25 December 2026 a correction replaced the text of \fignum{MTH-29:20} OpenAlex claims, the opening of an abstract, with the stored title. The database does not store the form: a language model sorted the importers (Supplementary Note 1), and the \texttt{pipelines} file carries the result (\texttt{textForm}). \textbf{{[}ROBERT WRITES{]}}
+
+\medskip
+\todo[inline,color=yellow!45]{\textbf{ROBERT WRITES:} in what sense a title is a claim \emph{Suggested:} A text of the second and third kind names a record. What the row asserts is that the record exists with that title, date and source. (in the paragraph above)}
+
+% DRAFT: agent
+
+No script of a bulk importer in the repository calls a language model: text, date and status at ingest are computed from the record by code. The script of one importer is not in the repository, so the same cannot be shown for its \fignum{MTH-30:3} claims, case names of the European Court of Human Rights written on 20 May 2026.
+
+% DRAFT: agent
+
+Four small importers of the release do not download their records: each holds them as a list written into its script (\fignum{MTH-32:2} claims). A fifth list of this kind, \fignum{ACC-11:3} nuclear weapons tests, is in the database and not in the release (see ``Licence review and exclusions''). No check of the entries was on record, so each entry of the five lists was compared for this paper with the page it cites (Supplementary Note 11). Technical Validation gives the result, and the release carries it on each claim of the four lists (\texttt{listCheck}).
+
+% DRAFT: agent
+
+Three kinds of claim were not written by a bulk importer: the \fignum{TRJ-5:1} LLM-drafted, source-linked curated trajectories described below; \fignum{LLM-8:4} claims that a script extracted from one book by calling a language model; and \fignum{MTH-24:2} claims of the project's earliest case studies. Their tag, \texttt{manual}, is the column's default value and not a record of how they were entered: \texttt{reviewedBy} names me on \fignum{MTH-24:3} of them, and the record does not say who worded them (Supplementary Note 1).
+
+\subsection*{The status vocabulary and the status assigned at ingest}
+
+% DRAFT: agent
+
+The label of a claim is one of seven values (\texttt{epistemicAxis}; Table~\ref{tab:2}). The definitions that the project's site prints differ from the importers' rules in two places: the importers label an enacted law and an issued judgment SETTLED and a retraction REVERSED (Supplementary Note 2). The data follow the importers' rules.
+
+% DRAFT: agent
+
+For a claim of a bulk importer the label is the output of a fixed rule for the whole importer, not a judgement about the individual record. Of the \fignum{MTH-4:2} importers with released claims that have such a rule, \fignum{MTH-4:3} start their claims as SETTLED, \fignum{MTH-4:4} as RECORDED and \fignum{MTH-4:5} as REVERSED; the other eleven set their own first rows. The same script writes the claim's first history row, with that status, on the date of the upstream event.
+
+% DRAFT: agent
+
+The first history row records the status assigned at ingest. It is not a transition, and nothing in this paper counts it as one. \fignum{REC-5:1} claims have a first row, and for \fignum{REC-7:1} it is the only row. A claim whose record has no date has no history row and carries the label of its importer's rule (\fignum{REC-6:2} claims).
+
+% DRAFT: agent
+
+Two later scripts changed the first rows of whole importers (Supplementary Note 2). A retraction notice now starts as RECORDED on the publication date of the retracted work, and a repealed act as SETTLED on its date of enactment (\fignum{HIS-4:1} claims). For nine importers a row was added that moves every claim from RECORDED to SETTLED on the date of its first row (\fignum{HIS-3:1} rows, \texttt{rowKind\ =\ \textquotesingle{}same\_\allowbreak{}day\_\allowbreak{}relabel\textquotesingle{}}). Such a row applies a change of labelling convention; it carries no source and no later date and is never counted as a change of status.
+
+% DRAFT: agent
+
+A label describes the standing of a record in the community that keeps it: a legislature, a court, a regulator, the scholarly literature. The column \texttt{community} on each history row names that community. A label is not a judgement that the text is true.
+
+% DRAFT: agent
+
+\begin{table}[tbp]
+% DRAFT: agent
+\caption{The seven status values, with the definitions that the site prints (\texttt{components/\allowbreak{}EpistemicLegend.\allowbreak{}tsx}) and the rules of the importers (\texttt{scripts/\allowbreak{}ingest-{}\allowbreak{}auto-{}\allowbreak{}trajectories.\allowbreak{}ts} and the scripts named in this section and the next). ``Enriched claims'' are defined under ``Per-claim enrichment of bulk claims by a language model''.}\label{tab:2}
+\medskip\footnotesize\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}p{\dimexpr(\linewidth-6\tabcolsep)*2130/10000\relax}p{\dimexpr(\linewidth-6\tabcolsep)*2222/10000\relax}p{\dimexpr(\linewidth-6\tabcolsep)*3889/10000\relax}p{\dimexpr(\linewidth-6\tabcolsep)*1759/10000\relax}@{}}
+\toprule
+\raggedright Status & \raggedright Definition printed by the site & \raggedright How a claim of a bulk importer gets it & \raggedright Where else it occurs \tabularnewline
+\midrule
+\raggedright RECORDED & \raggedright ``Officially documented --- it happened; epistemic weight varies'' & \raggedright By the importer's rule: a record that something exists or took place (a catalogue entry, a roll call, an indicator value, a published work, a registered trial, a bill introduced, a sanctions-list entry) & \raggedright curated trajectories \tabularnewline
+\raggedright SETTLED & \raggedright ``Consensus established --- no known active dispute'' & \raggedright By the importer's rule: an enacted act, an issued opinion, a granted approval, an entry of a reference terminology. By the same-day relabel. By a later row for a US bill that was enacted & \raggedright curated trajectories; enriched claims \tabularnewline
+\raggedright REVERSED & \raggedright ``Overturned, retracted, or reversed after being recorded'' & \raggedright By the importer's rule: a retraction notice, a repealed act. By a later row from an upstream record: a retracted work, a withdrawn approval, a removal from the sanctions list, an overruled decision & \raggedright curated trajectories; enriched claims \tabularnewline
+\raggedright CONTESTED & \raggedright ``Actively disputed, retracted, or under challenge'' & \raggedright By no importer's rule. By a later row from an upstream record: a decision overruled in part & \raggedright enriched claims; curated trajectories \tabularnewline
+\raggedright ABANDONED & \raggedright ``No longer in active consideration --- dropped without resolution'' & \raggedright By no importer's rule. By a later row for a US bill whose passage failed & \raggedright curated trajectories; one enriched claim \tabularnewline
+\raggedright OPEN & \raggedright ``Unresolved empirical question --- outcome not yet determined'' & \raggedright Never & \raggedright curated trajectories only \tabularnewline
+\raggedright UNRESOLVABLE & \raggedright ``No evidence path exists --- inherently unanswerable empirically'' & \raggedright Never & \raggedright curated trajectories only \tabularnewline
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Status history and the trajectory layer}
+
+% DRAFT: agent
+
+A history row says that on a date a claim's status went from one value to another in a named community; it may name a source document of its own (\texttt{sourceId}). The release has \fignum{HIS-1:1} history rows, which the export sorts into five kinds (\texttt{rowKind}; Supplementary Note 3). Besides the first rows and the same-day relabels described above, \fignum{HIS-4:1} are retraction or repeal entries: the change to REVERSED on a retraction notice or a repealed act, which names no source because the claim's own source link documents it. \fignum{HIS-5:1} are sourced rows, which name a source document of their own, and \fignum{HIS-6:1} are other later rows without a source.
+
+% DRAFT: agent
+
+Sourced rows on claims of bulk importers come from the per-claim enrichment described below or from a script that reads a dated upstream record of an event and attaches it by an identifier to the claim it concerns: a retraction notice, a Federal Register notice that withdraws approval of a drug application \citep{src_federal_register}, a removal from the US sanctions list \citep{src_ofac_recent_actions}, or an entry of the Library of Congress table of overruled Supreme Court decisions \citep{src_constitution_annotated} or of the NASA Exoplanet Archive's list of removed targets \citep{src_nasa_exoplanet_archive}. A record that cannot be matched or dated is not written (Supplementary Note 3).
+
+% DRAFT: agent
+
+The trajectory layer is defined on these rows by the export script (\texttt{scripts/\allowbreak{}paper/\allowbreak{}export.\allowbreak{}ts}), after two kinds of row are set aside. The first has a placeholder date, left where an importer had no date (\fignum{HIS-7:1} rows; Supplementary Note 3). The second was written by an enrichment script and failed the check of its source that is described below (\fignum{HIS-12:1} rows, marked \texttt{unverifiedEnrichment}). Both kinds stay in the file and neither is counted. Among the rows that are kept, a row counts as a change if its to-status differs from that of the kept row before it and its date is strictly later. A change is of type \texttt{t1} if its row names a source document of its own. It is of type \texttt{t2\_\allowbreak{}only} if the row names none, the claim belongs to an importer of retraction notices or repealed acts, and the claim is linked to a source with a URL. T1 is the set of claims with at least one \texttt{t1} change, and T2 is the set of claims with at least one change of either type. The release has \fignum{TRJ-1:1} T2 claims (\fignum{TRJ-1:2} \%), of which \fignum{TRJ-2:1} are T1 (\fignum{TRJ-2:2} \%). The \fignum{TRJ-3:1} claims that are in T2 and not in T1 are retraction notices and repealed acts: their change is documented by the claim's own record and not by a separate document. This paper says of a T1 change that it has ``a dated source of its own'': the row carries the date of the change and names a document. The phrase says nothing about what kind of document that is, how it was found, or whether the document bears out the date; Technical Validation reports what was checked.
+
+% DRAFT: agent
+
+A T1 change has one of three origins, and the release marks which. Of the \fignum{TRJ-2:1} T1 claims, \fignum{TRJ-14:1} carry a change that an importer read from an upstream record, \fignum{TRJ-13:1} carry one that a language model drafted in a per-claim script (\texttt{enrichedTrajectory}), and \fignum{TRJ-7:1} are LLM-drafted, source-linked curated trajectories (\texttt{curatedTrajectory}).
+
+% DRAFT: agent
+
+T2 counts claims, not events, and so does T1. Where a retraction notice and the work it retracts are both claims, one retraction is counted on two claims: on the notice, which is in T2 only, and on the work, which is in T1 (\fignum{TRJ-23:1} retractions; a relation of type REVERSED links each pair).
+
+\subsection*{LLM-drafted, source-linked curated trajectories}
+
+% DRAFT: agent
+
+The curated set is \fignum{TRJ-5:1} claims whose texts and status histories were drafted by large language models. Seven loops that ran unattended wrote them, each for one subject area; their scripts were added to the repository between 16 June and 2 July 2026 (Supplementary Note 4). Each pass called a model (\texttt{claude-{}\allowbreak{}opus-{}\allowbreak{}4-{}\allowbreak{}8} or \texttt{claude-{}\allowbreak{}sonnet-{}\allowbreak{}4-{}\allowbreak{}6}) with a fixed prompt, which asked it to propose three to five dated events not yet in the seed file, to fetch at least one source for each and confirm that the page supports the event and its date, to discard a candidate it could not confirm, and to write, run and commit the rest.
+
+% DRAFT: agent
+
+The events were therefore chosen by the model and not drawn from an upstream list, and the check of each source was the model's own: no code and no person confirmed it, and its outcome is not recorded per row. The instruction to check a source entered the prompt of the earliest loop on 17 June 2026, after \fignum{MTH-20:6} of the curated trajectories had been written. ``Source-linked'' means that each change in a curated trajectory names a source document on its row, not that a person checked the link; \texttt{reviewedBy} names a person on \fignum{TRJ-8:1} curated trajectories. \fignum{TRJ-6:1} curated trajectories have two or more dated rows, and \fignum{TRJ-7:1} meet T1; within the curated set T1 and T2 are the same claims.
+
+\subsection*{Per-claim enrichment of bulk claims by a language model}
+
+% DRAFT: agent
+
+Between 2 and 24 July 2026 another loop gave a language model one claim of a bulk importer at a time and asked for dated events in the claim's later history, such as a safety warning on a drug or a failed replication of a study (\texttt{scripts/\allowbreak{}loop-{}\allowbreak{}corpus-{}\allowbreak{}promoter.\allowbreak{}sh}; \texttt{claude-{}\allowbreak{}opus-{}\allowbreak{}4-{}\allowbreak{}8} by default, and the model is not stored per row). Where the model reported an event it returned a script that adds history rows and their sources to the claim; the loop checked the script's form, ran it against the database and committed it (\fignum{MTH-9:1} scripts, one per claim), with no step at which a person approves a row.
+
+% DRAFT: agent
+
+On 2 and 3 July the loop's call gave the model no access to the web: its prompt asked for sources the model was confident existed, and no code fetched an address. The rows of the \fignum{MTH-25:10} scripts of those two days, most of them on drug labels, and the addresses of their sources were therefore written from the model's recall. From 5 July the call granted web search and page fetching (\fignum{MTH-25:31} scripts), and from 12 July the loop's code also checked that each address answered (\fignum{MTH-25:41} scripts).
+
+% DRAFT: agent
+
+The release marks \fignum{TRJ-15:1} claims with the derived column \texttt{enrichedTrajectory} (Supplementary Note 5). \fignum{TRJ-15:15} of them have a later row that names a source, and \fignum{TRJ-15:21} meet T1, \fignum{MTH-25:29} of them through scripts of the first two days.
+
+% DRAFT: agent
+
+Because no step had checked the rows of those \fignum{MTH-25:10} scripts, each was compared for this paper with the page its source names (Supplementary Note 10); Technical Validation gives the tests and their outcome. The release carries the outcome on each of the \fignum{CHK-1:1} rows compared (\texttt{sourceCheck}) and marks the \fignum{HIS-12:1} that the comparison did not support (\texttt{unverifiedEnrichment}), so that T1 and T2 rest on none of them.
+
+\subsection*{Source search for curated transitions by a language model}
+
+% DRAFT: agent
+
+In October 2026 a script (\texttt{scripts/\allowbreak{}source-{}\allowbreak{}transitions.\allowbreak{}ts}) asked a language model with a web-search tool (\texttt{claude-{}\allowbreak{}haiku-{}\allowbreak{}5-{}\allowbreak{}5} or \texttt{claude-{}\allowbreak{}sonnet-{}\allowbreak{}5-{}\allowbreak{}5}) for a primary source of each of \fignum{LLM-3:1} curated transitions whose source was a Wikipedia article or was missing. The model returned an address, a quoted excerpt and a confidence score, and a rule in code, not a person, decided whether to accept it: on the fetch of the page, the match of the excerpt with the page's text and the model's confidence (Supplementary Note 6). The rule accepted \fignum{LLM-4:1} sources, released as \fignum{SRC-12:1} source rows and \fignum{SRC-12:2} links on \fignum{SRC-12:3} claims tagged \texttt{claude\_\allowbreak{}sourcing\_\allowbreak{}v1}; the \fignum{LLM-5:1} candidates it left undecided are not released. An accepted source is linked to the claim and does not replace the source on the history row, so the search changed neither T1 nor T2.
+
+\subsection*{Source links and relations between claims}
+
+% DRAFT: agent
+
+A link between a claim and a source document is a row of the \texttt{edges} file (\fignum{SRC-3:1} rows). Relations between claims are shipped as two files because they were made in two ways: \texttt{claim\_\allowbreak{}relations} (\fignum{REL-1:1} rows) holds links taken from an upstream record or made by matching an identifier, and \texttt{claim\_\allowbreak{}relations\_\allowbreak{}context} (\fignum{REL-2:1} rows) holds links that a script derived from a name, a text match or a window of time. The column \texttt{linkKind} records how each link was made (Supplementary Note 7).
+
+\subsection*{Quality gates, review and corrections}
+
+% DRAFT: agent
+
+Two safeguards existed, and neither is a check of the data: \fignum{MTH-3:1} of the \fignum{MTH-3:2} importer scripts read a dry-run switch, and a written working rule of 10 July 2026 requires my approval before any write to the database. The release holds no record of which batches a person inspected, and the loops described above had no approval step (Supplementary Note 8). The columns \texttt{verificationStatus} and \texttt{humanReviewed} are written by scripts and are not the outcome of a review; \texttt{reviewedBy} names a person on \fignum{REC-12:1} claims.
+
+% DRAFT: agent
+
+A correction changes the claim and adds a record to \texttt{metadata.\allowbreak{}corrections} with the value before, the value after, the batch and the date. It never adds a history row, so a correction cannot be mistaken for a change of status. The release records five batches (Supplementary Note 8); Technical Validation counts them.
+
+% DRAFT: agent
+
+One importer, added on 5 May 2026, wrote claims about US patents from a list compiled from a language model's recall; at least two patent numbers of its first run pointed to unrelated patents. It was retired on 12 May 2026, and its \fignum{ACC-7:1} claims are marked DEPRECATED in the database and left out of the release.
+
+\subsection*{Licence review and exclusions}
+
+% DRAFT: agent
+
+The terms of the upstream sources were looked up on 24 October 2026 and recorded with their page and how each was read (\texttt{docs/\allowbreak{}paper/\allowbreak{}upstream-{}\allowbreak{}licences.\allowbreak{}csv}). Twelve importers, with \fignum{ACC-5:1} claims, are left out of the release because the terms of their source restrict reuse or redistribution or, for one, were not found (Supplementary Note 9). Each released claim carries the status of its upstream terms (\texttt{upstreamLicenceStatus}): open for \fignum{REC-13:2} importers, share-alike for \fignum{REC-13:8}, non-commercial for \fignum{REC-13:10}, unclear for \fignum{REC-13:4}, and not checked for \fignum{REC-13:6}. For rows marked share-alike or non-commercial the upstream terms apply beside the licence of the release, and rows marked unclear or not checked are unresolved.
+
+% DRAFT: agent
+
+A thirteenth importer is left out on other grounds: its \fignum{ACC-11:3} claims about nuclear weapons tests are a list held in its script, and the entries failed the comparison with the pages they cite (Technical Validation). The importer is withdrawn from the release until its list is built again from a primary record. Nothing was changed in the database, and the manifest of the release carries the result for each entry.
+
+\subsection*{Export and freeze}
+
+% DRAFT: agent
+
+The release was exported on 25 December 2026 (UTC) in one read-only transaction at the isolation level REPEATABLE READ, through a database role that cannot write. Of the \fignum{ACC-1:1} rows of the claim table at the snapshot, the release leaves out the \fignum{ACC-2:1} marked deleted, the \fignum{ACC-5:1} claims of the twelve importers excluded for their licence terms, the \fignum{ACC-11:3} claims of the importer withdrawn after the list check and the \fignum{ACC-7:1} retired patent claims, which leaves \fignum{ACC-8:1}. A history row, a source, a link or a relation is exported only if it belongs to a released claim.
+
+\subsection*{Personal data}
+
+% DRAFT: agent
+
+The dataset was built from public records and holds no data collected from participants. Public records name people: authors, legislators, judges, parties to cases, registered agents and persons on the US sanctions list. Email addresses found in the text of \fignum{RED-1:1} claim and in the metadata of \fignum{RED-1:2} were replaced by the marker \texttt{[email\ removed]}. No importer reads a social-media platform, and the tables that hold messages and saved searches of the site's users are not exported.
+
+\subsection*{Use of large language models}
+
+% DRAFT: agent
+
+Large language models were used in five ways, listed with their models in the AI Declaration: drafting the curated trajectories, including the choice of the events; drafting later history rows for claims of bulk importers; proposing sources for curated transitions; extracting claims from one book; and, as coding assistants, writing code and, with it, the lists of records that small importers hold in their scripts. An assistant also sorted the importers by text form, made the two checks of rows against their pages that Technical Validation reports, and drafted this manuscript.
+
+% ======================== Data Records ========================
+\section*{Data Records}
+
+% DRAFT: agent
+
+The dataset is archived at Zenodo under the concept DOI 10.5281/zenodo.23049991, which resolves to the latest version \citep{er_zenodo}. This paper describes version \fignum{ID-3:V1} (\textbf{{[}PENDING{]}}\todo[color=cyan!25,size=\scriptsize]{PENDING: version DOI, assigned when the version is published}). The earlier version, \fignum{ID-2:V1} of 30 September 2026, is a single database dump and is not described here. The data are released under CC BY 4.0, and each claim also carries the status of the terms of its upstream source (\texttt{upstreamLicenceStatus}; see Methods). The snapshot was taken on 25 December 2026 (UTC).
+
+% DRAFT: agent
+
+Version \fignum{ID-3:V1} consists of seven tables, each as an Apache Parquet file \citep{apache_parquet} and as a gzip-compressed CSV file with the same rows and columns, and of three documents: \texttt{MANIFEST.\allowbreak{}json}, \texttt{DATA\_\allowbreak{}DICTIONARY.\allowbreak{}md} and \texttt{README\_\allowbreak{}DATA.\allowbreak{}md} (Table~\ref{tab:3}). The manifest records the size, the row count and the SHA-256 checksum of every file and, for the release as a whole, the time of the snapshot, the commit of the export code, the rules of exclusion with their counts, the result of the list check for each entry of the importer that was withdrawn, the tables left out and the number of empty values in every column. Timestamps are ISO 8601 in UTC, and JSON columns are stored as JSON strings.
+
+% DRAFT: agent
+
+\begin{table}[tbp]
+% DRAFT: agent
+\caption{Files of version \fignum{ID-3:V1}. The \fignum{FIL/16-files-MANIFEST.json:1} files and the manifest take \fignum{FIL/16-files-MANIFEST.json:2} MB together. \textbf{{[}PENDING{]}}}\label{tab:3}
+\medskip\footnotesize\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}p{\dimexpr(\linewidth-8\tabcolsep)*1852/10000\relax}p{\dimexpr(\linewidth-8\tabcolsep)*3704/10000\relax}p{\dimexpr(\linewidth-8\tabcolsep)*1481/10000\relax}p{\dimexpr(\linewidth-8\tabcolsep)*1389/10000\relax}p{\dimexpr(\linewidth-8\tabcolsep)*1574/10000\relax}@{}}
+\toprule
+\raggedright Table & \raggedright What a row is & \raggedleft Rows & \raggedleft Parquet (MB) & \raggedleft CSV, gzip (MB) \tabularnewline
+\midrule
+\raggedright \texttt{claims} & \raggedright a claim & \raggedleft \fignum{FIL/claims.csv.gz:1} & \raggedleft \fignum{FIL/claims.parquet:2} & \raggedleft \fignum{FIL/claims.csv.gz:2} \tabularnewline
+\raggedright \texttt{status\_\allowbreak{}history} & \raggedright a status of a claim on a date & \raggedleft \fignum{FIL/status_history.csv.gz:1} & \raggedleft \fignum{FIL/status_history.parquet:2} & \raggedleft \fignum{FIL/status_history.csv.gz:2} \tabularnewline
+\raggedright \texttt{sources} & \raggedright a source document & \raggedleft \fignum{FIL/sources.csv.gz:1} & \raggedleft \fignum{FIL/sources.parquet:2} & \raggedleft \fignum{FIL/sources.csv.gz:2} \tabularnewline
+\raggedright \texttt{edges} & \raggedright a link from a claim to a source & \raggedleft \fignum{FIL/edges.csv.gz:1} & \raggedleft \fignum{FIL/edges.parquet:2} & \raggedleft \fignum{FIL/edges.csv.gz:2} \tabularnewline
+\raggedright \texttt{claim\_\allowbreak{}relations} & \raggedright a link between two claims, from an upstream record or an identifier match & \raggedleft \fignum{FIL/claim_relations.csv.gz:1} & \raggedleft \fignum{FIL/claim_relations.parquet:2} & \raggedleft \fignum{FIL/claim_relations.csv.gz:2} \tabularnewline
+\raggedright \texttt{claim\_\allowbreak{}relations\_\allowbreak{}context} & \raggedright a machine-derived context link between two claims & \raggedleft \fignum{FIL/claim_relations_context.csv.gz:1} & \raggedleft \fignum{FIL/claim_relations_context.parquet:2} & \raggedleft \fignum{FIL/claim_relations_context.csv.gz:2} \tabularnewline
+\raggedright \texttt{pipelines} & \raggedright an importer, with its upstream provider, its licence status and the form of its claim texts & \raggedleft \fignum{FIL/pipelines.csv.gz:1} & \raggedleft \fignum{FIL/pipelines.parquet:2} & \raggedleft \fignum{FIL/pipelines.csv.gz:2} \tabularnewline
+\bottomrule
+\end{tabular}
+\par\medskip\normalsize
+\todo[inline,color=cyan!25]{\textbf{PENDING:} Zenodo version 2.0.0: the README and the manifest are rewritten in the step that writes the version DOI, so their sizes are read again then (in the caption of Table~\ref{tab:3})}
+\end{table}
+
+% DRAFT: agent
+
+\texttt{claims} has one row per claim. Its key \texttt{id} is the foreign key \texttt{claimId} in \texttt{status\_\allowbreak{}history} and in \texttt{edges}, and the keys \texttt{fromClaimId} and \texttt{toClaimId} in the two relation files. \texttt{sources} is joined through \texttt{edges.\allowbreak{}sourceId}, and through \texttt{status\_\allowbreak{}history.\allowbreak{}sourceId} for the source that a history row names for itself. \texttt{pipelines} has one row for each value of \texttt{claims.\allowbreak{}ingestedBy}. Figure~\ref{fig:1} shows the files and their keys. Table~\ref{tab:4} lists the columns whose names are particular to this dataset; the data dictionary that ships with the files describes every column.
+
+% DRAFT: agent
+
+\begin{table}[p]
+% DRAFT: agent
+\caption{Columns whose names are particular to this dataset. ``Derived'' columns do not exist in the database: the export script computes them from the database or reads them from the tables of the two checks and of the text forms that are committed with the code.}\label{tab:4}
+\medskip\footnotesize\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}p{\dimexpr(\linewidth-4\tabcolsep)*2818/10000\relax}p{\dimexpr(\linewidth-4\tabcolsep)*1636/10000\relax}p{\dimexpr(\linewidth-4\tabcolsep)*5545/10000\relax}@{}}
+\toprule
+\raggedright Column & \raggedright File & \raggedright Meaning \tabularnewline
+\midrule
+\raggedright \texttt{text} & \raggedright \texttt{claims} & \raggedright The text of the claim: a built sentence, the record's title, or the title with other fields, depending on the importer (see Methods, and \texttt{textForm} below). Not unique, and not always English \tabularnewline
+\raggedright \texttt{epistemicAxis} & \raggedright \texttt{claims} & \raggedright The current status label, one of the seven values of Table~\ref{tab:2} \tabularnewline
+\raggedright \texttt{claimEmergedAt}, \texttt{claimEmergedPrecision} & \raggedright \texttt{claims} & \raggedright Date of the upstream event and its precision (DAY, MONTH, QUARTER, YEAR); empty where the record has no date \tabularnewline
+\raggedright \texttt{claimEmergedPlaceholder} (derived) & \raggedright \texttt{claims} & \raggedright True where \texttt{claimEmergedAt} is \texttt{1970-{}\allowbreak{}01-{}\allowbreak{}01} or later than the snapshot: a placeholder, not a date \tabularnewline
+\raggedright \texttt{ingestedBy}, \texttt{externalId} & \raggedright \texttt{claims} & \raggedright The importer's tag; the upstream identifier of the record (\texttt{trajectory:\allowbreak{}\ldots{}} on a curated trajectory) \tabularnewline
+\raggedright \texttt{domain} (derived) & \raggedright \texttt{claims} & \raggedright One of the ten domains of Table~\ref{tab:1} \tabularnewline
+\raggedright \texttt{verificationStatus} & \raggedright \texttt{claims} & \raggedright A label written by the importer's code (VERIFIED, PROVISIONAL, DISPUTED, HARD\_FACT or empty); not the outcome of a review \tabularnewline
+\raggedright \texttt{humanReviewed}, \texttt{reviewedBy} & \raggedright \texttt{claims}, \texttt{sources}, \texttt{edges} & \raggedright Review flag and reviewer. Set by scripts, except where \texttt{reviewedBy} names a person \tabularnewline
+\raggedright \texttt{metadata} & \raggedright \texttt{claims} & \raggedright Importer-specific fields as JSON; \texttt{metadata.\allowbreak{}corrections} holds the correction records \tabularnewline
+\raggedright \texttt{upstreamLicence}, \texttt{upstreamLicenceStatus} (derived) & \raggedright \texttt{claims}, \texttt{pipelines} & \raggedright The terms of the upstream source and their status: \texttt{open}, \texttt{sa}, \texttt{nc}, \texttt{unclear}, \texttt{not\_\allowbreak{}checked} \tabularnewline
+\raggedright \texttt{curatedTrajectory} (derived) & \raggedright \texttt{claims} & \raggedright An LLM-drafted, source-linked curated trajectory (\texttt{externalId} begins \texttt{trajectory:}) \tabularnewline
+\raggedright \texttt{enrichedTrajectory} (derived) & \raggedright \texttt{claims} & \raggedright A claim of a bulk importer for which a language model drafted a per-claim enrichment script \tabularnewline
+\raggedright \texttt{trajectoryT2}, \texttt{trajectoryT1} (derived) & \raggedright \texttt{claims} & \raggedright The claim has at least one counted change; at least one whose row names a dated source of its own. Report both \tabularnewline
+\raggedright \texttt{listCheck}, \texttt{listCheckOtherPage}, \texttt{listCheckParticulars} (derived) & \raggedright \texttt{claims} & \raggedright On a claim of the four lists held in scripts: the result of comparing the entry with the page it cites, the result of a second comparison where it cites no page that can be read, and the particulars compared. Empty elsewhere \tabularnewline
+\raggedright \texttt{fromAxis}, \texttt{toAxis} & \raggedright \texttt{status\_\allowbreak{}history} & \raggedright The status before the row, as stored, and the status the row records; \texttt{fromAxis} is empty on a first row \tabularnewline
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[p]
+\noindent Table~\ref{tab:4} (continued)\par
+\medskip\footnotesize\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}p{\dimexpr(\linewidth-4\tabcolsep)*2818/10000\relax}p{\dimexpr(\linewidth-4\tabcolsep)*1636/10000\relax}p{\dimexpr(\linewidth-4\tabcolsep)*5545/10000\relax}@{}}
+\toprule
+\raggedright Column & \raggedright File & \raggedright Meaning \tabularnewline
+\midrule
+\raggedright \texttt{occurredAt}, \texttt{datePrecision} & \raggedright \texttt{status\_\allowbreak{}history} & \raggedright The date of the status and its precision \tabularnewline
+\raggedright \texttt{seq} & \raggedright \texttt{status\_\allowbreak{}history} & \raggedright Position of the row in the claim's history; empty on some rows. Order a claim's rows by \texttt{seq} (rows without one last), then \texttt{occurredAt}, then \texttt{createdAt} \tabularnewline
+\raggedright \texttt{community} & \raggedright \texttt{status\_\allowbreak{}history} & \raggedright The ratifying community: EXPERT\_LITERATURE, INSTITUTIONAL, JUDICIAL, PUBLIC or MARKET \tabularnewline
+\raggedright \texttt{sourceId} & \raggedright \texttt{status\_\allowbreak{}history} & \raggedright The source that the row names for itself, if any \tabularnewline
+\raggedright \texttt{rowKind} (derived) & \raggedright \texttt{status\_\allowbreak{}history} & \raggedright \texttt{first}, \texttt{same\_\allowbreak{}day\_\allowbreak{}relabel}, \texttt{retraction\_\allowbreak{}repeal\_\allowbreak{}entry}, \texttt{row\_\allowbreak{}sourced} or \texttt{other} \tabularnewline
+\raggedright \texttt{placeholderDate} (derived) & \raggedright \texttt{status\_\allowbreak{}history} & \raggedright True where \texttt{occurredAt} is a placeholder \tabularnewline
+\raggedright \texttt{sourceCheck} (derived) & \raggedright \texttt{status\_\allowbreak{}history} & \raggedright On a row that was compared with its source for this paper: \texttt{supported}, or how the comparison failed (\texttt{dead}, \texttt{event\_\allowbreak{}not\_\allowbreak{}on\_\allowbreak{}page}, \texttt{full\_\allowbreak{}text\_\allowbreak{}unread}, \texttt{date\_\allowbreak{}differs}, \texttt{other\_\allowbreak{}document}, \texttt{refused\_\allowbreak{}unread}, \texttt{unreachable}). Empty on rows that were not compared \tabularnewline
+\raggedright \texttt{unverifiedEnrichment} (derived) & \raggedright \texttt{status\_\allowbreak{}history} & \raggedright True on a compared row that is not \texttt{supported}. The row stays in the file and is not counted as a change \tabularnewline
+\raggedright \texttt{trajectoryChange} (derived) & \raggedright \texttt{status\_\allowbreak{}history} & \raggedright \texttt{t1}, \texttt{t2\_\allowbreak{}only} or empty: whether the row is a counted change, and of which type. Always empty where \texttt{placeholderDate} or \texttt{unverifiedEnrichment} is true \tabularnewline
+\raggedright \texttt{type}, \texttt{evidenceType} & \raggedright \texttt{edges} & \raggedright The type of the link (FOR, CITES and six rare types) and the kind of evidence (EVIDENTIARY, PROCEDURAL, ARGUMENTATIVE) \tabularnewline
+\raggedright \texttt{relationType} & \raggedright the relation files & \raggedright The type of the relation; \fignum{REL-4:1} types over the two files \tabularnewline
+\raggedright \texttt{linkKind} (derived) & \raggedright the relation files & \raggedright How the link was made: \texttt{upstream\_\allowbreak{}record}, \texttt{identifier\_\allowbreak{}match}, \texttt{name\_\allowbreak{}or\_\allowbreak{}text\_\allowbreak{}match} or \texttt{time\_\allowbreak{}window} \tabularnewline
+\raggedright \texttt{ingestedBy} & \raggedright \texttt{sources}, \texttt{edges} & \raggedright The tag of the script that wrote the row: \texttt{claude\_\allowbreak{}sourcing\_\allowbreak{}v1} for the source search; \texttt{event:} for the event scripts; a tag that each enrichment script set for itself, in most cases beginning \texttt{enrich} \tabularnewline
+\raggedright \texttt{textForm} (derived) & \raggedright \texttt{pipelines} & \raggedright The form of the importer's claim texts: \texttt{sentence}, \texttt{title}, \texttt{title\_\allowbreak{}with\_\allowbreak{}fields}, \texttt{mixed} or \texttt{drafted} \tabularnewline
+\bottomrule
+\end{tabular}
+\end{table}
+
+% DRAFT: agent
+
+The two layers are selected as follows. The record layer is every row of \texttt{claims}. The trajectory layer is the rows of \texttt{claims} with \texttt{trajectoryT2\ =\ true}, and within it those with \texttt{trajectoryT1\ =\ true}; the rows of \texttt{status\_\allowbreak{}history} that put a claim in it are those with a value in \texttt{trajectoryChange}. A claim's first row (\texttt{rowKind\ =\ \textquotesingle{}first\textquotesingle{}}) is the status assigned at ingest and is never a change, and neither is a row of kind \texttt{same\_\allowbreak{}day\_\allowbreak{}relabel}, a row with a placeholder date or a row marked \texttt{unverifiedEnrichment}. \texttt{curatedTrajectory} and \texttt{enrichedTrajectory} mark the claims whose changes a language model drafted; a T1 claim with neither flag has its change from an upstream record, and a claim in T2 that is not in T1 is a retraction notice or a repealed act.
+
+% DRAFT: agent
+
+The roll call quoted in Supplementary Note 1 shows the difference between the layers. It has two history rows: its first row, RECORDED on 9 September 1998, and a same-day relabel to SETTLED on the same date. It is in the record layer and not in the trajectory layer. Figure~\ref{fig:2} shows the stored rows of three claims that are in the trajectory layer, as an illustration of the row structure; they are taken from a list of six candidates that a script drew by the rule the legend gives. \textbf{{[}PENDING{]}}
+
+\medskip
+\todo[inline,color=cyan!25]{\textbf{PENDING:} the owner's choice of three of the six candidates of \texttt{docs/\allowbreak{}paper/\allowbreak{}figure2-\allowbreak{}candidates.\allowbreak{}md}; until then the figure shows the first three of the list (in the paragraph above)}
+
+% DRAFT: agent
+
+The release does not contain the claims of the \fignum{ACC-12:2} excluded importers (twelve for their licence terms, one after the list check), the deleted claims, the retired patent claims, the candidates of the source search, or the \fignum{MTH-14:1} tables of the database that the manifest lists as left out. Counts, distributions and the results of checks are in Data Overview and Technical Validation.
+
+% ======================== Data Overview ========================
+\section*{Data Overview}
+
+% DRAFT: agent
+
+Two labels cover nearly all of the \fignum{ACC-8:1} claims: \fignum{REC-AXIS-RECORDED:1} (\fignum{REC-AXIS-RECORDED:2} \%) are RECORDED and \fignum{REC-AXIS-SETTLED:1} (\fignum{REC-AXIS-SETTLED:2} \%) SETTLED. \fignum{REC-AXIS-REVERSED:1} (\fignum{REC-AXIS-REVERSED:2} \%) are REVERSED and \fignum{REC-AXIS-CONTESTED:1} (\fignum{REC-AXIS-CONTESTED:2} \%) CONTESTED, and ABANDONED, OPEN and UNRESOLVABLE have \fignum{REC-AXIS-ABANDONED:1}, \fignum{REC-AXIS-OPEN:1} and \fignum{REC-AXIS-UNRESOLVABLE:1} claims (Fig.~\ref{fig:3}). The four rarest values sit mostly in the curated set, which has \fignum{TRJ-12:3} of the CONTESTED and \fignum{TRJ-12:5} of the ABANDONED claims and every OPEN and UNRESOLVABLE one; outside it, \fignum{TRJ-16:4} of the \fignum{TRJ-16:3} CONTESTED claims are enriched ones. Legislation is the largest domain, with \fignum{COV-D/legislation_regulation:2} claims (\fignum{COV-D/legislation_regulation:3} \%) from \fignum{COV-D/legislation_regulation:1} importers, followed by archives (\fignum{COV-D/history_archives:2}) and the scholarly literature (\fignum{COV-D/scholarly_literature:2}). The trajectory layer is concentrated in two domains: of the \fignum{COV-D/all:5} T2 claims, \fignum{COV-D/scholarly_literature:5} are in the scholarly literature and \fignum{COV-D/curated_editorial:4} in the curated set, and of the \fignum{COV-D/all:4} T1 claims, \fignum{COV-D/scholarly_literature:4} and \fignum{COV-D/curated_editorial:5}. The five largest importers hold \fignum{COV-8:1} \% of the claims. \fignum{COV-1:1} claims (\fignum{COV-1:2} \%) carry a date, \fignum{COV-2:1} (\fignum{COV-2:2} \%) carry none and \fignum{HIS-8:1} carry a placeholder; the stored dates run from \fignum{COV-3:D1} to \fignum{COV-3:D2}, with \fignum{COV-4:1} claims (\fignum{COV-4:2} \%) dated before 1900 and \fignum{COV-5:1} (\fignum{COV-5:2} \%) dated 1990 or later (Fig.~\ref{fig:4}).
+
+% ======================== Technical Validation ========================
+\section*{Technical Validation}
+
+% DRAFT: agent
+
+Table~\ref{tab:5} lists the checks and their results; the sub-sections give each in turn. The validator and every count of this section were run on the files of the release as exported on 25 December 2026 (UTC). The link check drew its samples earlier that day, from the files of an export that differs from the release in the text and metadata of the \fignum{ACC-14:4} claims corrected between the two and in the licence status of two importers; its sources, links and history rows are those of the release. The two checks of rows against their sources were made the day before, on the files of an export that differs from the release also in the \fignum{ACC-14:1} claims since withdrawn and in the rows since set aside; their results are reported for the release.
+
+% DRAFT: agent
+
+\begin{table}[tbp]
+% DRAFT: agent
+\caption{Checks of the release and their results. The rows of the label check are placeholders until the annotation is done.}\label{tab:5}
+\medskip\footnotesize\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}p{\dimexpr(\linewidth-4\tabcolsep)*3182/10000\relax}p{\dimexpr(\linewidth-4\tabcolsep)*2636/10000\relax}p{\dimexpr(\linewidth-4\tabcolsep)*4182/10000\relax}@{}}
+\toprule
+\raggedright Check & \raggedright What was checked & \raggedright Result \tabularnewline
+\midrule
+\raggedright Structure of the files & \raggedright \fignum{VAL-1:1} hard checks of the validator on the \fignum{VAL-2:1} files & \raggedright all passed \tabularnewline
+\raggedright Source links & \raggedright \fignum{ACC-8:1} claims & \raggedright \fignum{SRC-4:2} \% are linked to a source, \fignum{SRC-5:2} \% to a source with a URL \tabularnewline
+\raggedright Liveness of the sources of claims & \raggedright \fignum{URL-A0:1} sources with an address, stratified by importer & \raggedright \fignum{URL-A1:2} \% answered without an error; \fignum{URL-A2:2} \% refused the client; \fignum{URL-A4:2} \% unreachable; \fignum{URL-A3:2} \% gone \tabularnewline
+\raggedright Liveness of the sources that later history rows name & \raggedright \fignum{URL-B0:1} sources with an address, stratified by importer & \raggedright \fignum{URL-B1:2} \% answered without an error; \fignum{URL-B2:2} \% refused the client; \fignum{URL-B4:2} \% unreachable; \fignum{URL-B3:2} \% gone \tabularnewline
+\raggedright Enrichment rows drafted without web access, against the page each names & \raggedright \fignum{CHK-1:1} rows on \fignum{CHK-1:2} claims & \raggedright \fignum{CHK-3:1} supported; \fignum{CHK-5:1} not supported, which the files mark and do not count \tabularnewline
+\raggedright The four lists held in scripts, against the pages they cite & \raggedright \fignum{LST-16:1} claims & \raggedright \fignum{LST-16:2} have no page to compare with; of the \fignum{LST-16:5} compared, every particular agrees for \fignum{LST-16:6}, agrees when rounded for \fignum{LST-16:7}, is not given for \fignum{LST-16:8}, differs for \fignum{LST-16:9} \tabularnewline
+\raggedright The constellations among them, against Wikipedia's list & \raggedright \fignum{LST-17:1} claims & \raggedright \fignum{LST-17:3} agree; for \fignum{LST-17:4} a particular was not found \tabularnewline
+\raggedright The list of nuclear tests, against the pages it cites (withdrawn from the release on this result) & \raggedright \fignum{LST-18:1} claims & \raggedright \fignum{LST-18:2} have no page to compare with; of the \fignum{LST-18:4} compared, \fignum{LST-18:5} agree, \fignum{LST-18:6} agree when rounded, \fignum{LST-18:7} state a particular the page does not give, \fignum{LST-18:8} differ \tabularnewline
+\raggedright The nuclear tests without a page, against Wikipedia's tables & \raggedright \fignum{LST-8:1} claims & \raggedright \fignum{LST-8:2} agree, \fignum{LST-8:3} agree when rounded, \fignum{LST-8:4} not found, \fignum{LST-8:5} differ, \fignum{LST-8:6} have no row \tabularnewline
+\raggedright Status labels, one annotator & \raggedright a stratified sample of \fignum{ANN-1:1} claims; labelled: \textbf{{[}PENDING{]}} & \raggedright \textbf{{[}PENDING{]}} \tabularnewline
+\raggedright Source support, one annotator & \raggedright the same items & \raggedright \textbf{{[}PENDING{]}} \tabularnewline
+\raggedright Corrections recorded in the release & \raggedright \fignum{ACC-8:1} claims & \raggedright \fignum{COR-1:1} (\fignum{COR-1:2} \%) carry a correction record; \fignum{COR-4:1} (\fignum{COR-4:2} \%) one other than restored text \tabularnewline
+\bottomrule
+\end{tabular}
+\par\medskip\normalsize
+\todo[inline,color=cyan!25]{\textbf{PENDING:} annotation (in the table above)}
+\todo[inline,color=cyan!25]{\textbf{PENDING:} annotation: precision and recall per status value (in the table above)}
+\todo[inline,color=cyan!25]{\textbf{PENDING:} annotation: share supported; share that could not be opened (in the table above)}
+\end{table}
+
+\subsection*{Structure of the files}
+
+% DRAFT: agent
+
+The validator ran \fignum{VAL-1:1} hard checks on the release files, and all passed. The SHA-256 checksum of each of the \fignum{VAL-2:1} files equals the manifest's, and each of the seven tables has the same number of rows in Parquet and in CSV. Each of the six foreign keys resolves for every row, and every source is referenced by a link or a history row. No string that looks like an email address remains in the six text columns that were searched. The validator also counts the changes again from the files alone, with the placeholder-dated and the marked rows set aside, and no row of the \fignum{VAL-7:2} differs from its stored \texttt{trajectoryChange}. The outcomes of the two checks of rows against their sources, as the files and the manifest carry them, equal the committed tables of those checks. Twenty-one counts of the exported set were compared with a census of the database taken the same day by separate code, and all are equal.
+
+\subsection*{Completeness of labels and source links}
+
+% DRAFT: agent
+
+\fignum{REC-AXIS-none:1} claims carry no status label and no history row; they were imported after history rows were last written and are released as they are. \fignum{SRC-4:1} claims (\fignum{SRC-4:2} \%) are linked to at least one source and \fignum{SRC-5:1} (\fignum{SRC-5:2} \%) to a source with a URL; \fignum{SRC-2:2} \% of the source documents have a URL. \fignum{SRC-7:1} claims (\fignum{SRC-7:2} \%) have no source at all. The claims without a source that has a URL are concentrated in a few importers: \fignum{SRC-8:2} are approval records of \href{mailto:Drugs@FDA}{\nolinkurl{Drugs@FDA}}, followed by \fignum{SRC-8:4} claims of the Taiwanese archives importer and \fignum{SRC-8:6} of OpenAlex.
+
+\subsection*{Consistency of labels, history and dates}
+
+% DRAFT: agent
+
+The label of a claim differs from the to-status of the latest row of its own history on \fignum{REC-18:1} claims, all of them curated trajectories; on \fignum{REC-19:1} of these it also differs from the row with the highest sequence number. The cause is known: a seed entry carries a current label of its own, and the seed script writes that label whatever the entry's history says. The claims are released as they are. The project's site orders the rows of a claim differently, and by its order the label differs from the last row on \fignum{REC-21:1} claims. \fignum{REC-22:1} history rows on \fignum{REC-22:2} claims have no sequence number, which is why Data Records gives a rule for ordering the rows of a claim. Undated claims carry the label of their importer's rule, \fignum{REC-14:1} RECORDED and \fignum{REC-14:2} SETTLED, since the correction of 24 December 2026; none is left with the earlier default.
+
+% DRAFT: agent
+
+\fignum{HIS-7:1} history rows on \fignum{HIS-7:2} claims carry a placeholder date and are set aside before changes are counted, and \fignum{HIS-8:1} claims have a placeholder as their own date; both are flagged in the files. \fignum{COV-9:1} curated trajectories about an event before the common era store its year as a year of the common era, and \fignum{COV-9:3} of them count towards T1. The first row of a claim carries the status of its importer's rule on all but \fignum{MTH-17:3} of \fignum{MTH-17:1} first rows: \fignum{MTH-17:18} are the retraction notices and repealed acts whose first row a later script put in front, \fignum{MTH-17:19} are on enriched claims, and \fignum{MTH-17:9} are retracted works with a single row that says REVERSED.
+
+\subsection*{Do the source links resolve?}
+
+% DRAFT: agent
+
+Two samples of sources that carry an address were requested on 25 December 2026: \fignum{URL-A0:1} sources linked to claims (sample A) and \fignum{URL-B0:1} sources named by history rows after a claim's first (sample B). They were drawn from the files of the export made at the start of that day, and the same rule draws the same sources from the files of the release. The unit is the source: each was requested on its own, and because some share an address the \fignum{URL-A-UNIT:1} requests went to \fignum{URL-A-UNIT:2} distinct addresses and the \fignum{URL-B-UNIT:1} to \fignum{URL-B-UNIT:2}. Each sample is stratified by importer, with \fignum{URL-UA:5} sources from every importer, or all it has, and the rest in proportion to its number of such sources. For sample A a second share weights each importer by its released claims. Sample B is reported unweighted: its \fignum{URL-B0:1} sources come from \fignum{URL-B-W:1} importers, and under that weight one importer would carry \fignum{URL-B-W:6} \% of the weight on a single sampled source. The client sent the name \texttt{link-{}\allowbreak{}check/\allowbreak{}1.\allowbreak{}0\ (research\ link-{}\allowbreak{}rot\ audit;\ one\ request\ per\ host\ at\ a\ time)}, asked for each source once with GET and once more where no answer came, made one request at a time per host at least \fignum{URL-UA:2} s apart, waited \fignum{URL-UA:3} s for an answer to begin, and read of an HTML answer at most \fignum{URL-UA:4} kB, for the title of the page.
+
+% DRAFT: agent
+
+In sample A, the address resolved for \fignum{URL-A1:1} sources (\fignum{URL-A1:2} \%; \fignum{URL-A1:3} \% weighted), the server refused the automated client for \fignum{URL-A2:1} (\fignum{URL-A2:2} \%; \fignum{URL-A2:3} \%), and the address could not be reached for \fignum{URL-A4:1} (\fignum{URL-A4:2} \%; \fignum{URL-A4:3} \%) and was gone for \fignum{URL-A3:1} (\fignum{URL-A3:2} \%; \fignum{URL-A3:3} \%). In sample B, the address resolved for \fignum{URL-B1:1} (\fignum{URL-B1:2} \%), the client was refused for \fignum{URL-B2:1} (\fignum{URL-B2:2} \%), and the address could not be reached for \fignum{URL-B4:1} (\fignum{URL-B4:2} \%) and was gone for \fignum{URL-B3:1} (\fignum{URL-B3:2} \%). An address counts as gone on a final answer of \fignum{URL-CAT:8} or \fignum{URL-CAT:9}, as refused on \fignum{URL-CAT:4}, \fignum{URL-CAT:5}, \fignum{URL-CAT:6}, \fignum{URL-CAT:3} or another client error, and as unreachable on a timeout, a network error or a server error. A refusal says that the server would not serve this client, not that the document is gone. In sample A, \fignum{URL-A-403:1} refusals were answers of \fignum{URL-A-403:L1}, led by data.worldbank.org (\fignum{URL-A-403:2}) and congress.gov (\fignum{URL-A-403:3}), and \fignum{URL-A-202:1} were empty answers of \fignum{URL-A-202:L1} from six hosts, among them courtlistener.com (\fignum{URL-A-202:2}) and legislation.govt.nz (\fignum{URL-A-202:3}).
+
+% DRAFT: agent
+
+An answer with a status of success that is a site's page for blocked clients is also a refusal. The rule knows such a page by the host the answer ended at or by its title, from a list whose entries each name a committed record of the page. It applied to \fignum{URL-A-BLK:1} answers of sample A and \fignum{URL-B-BLK:1} of sample B: every request to federalregister.gov or ecfr.gov (\fignum{URL-A-BLK:3} and \fignum{URL-B-BLK:3}; a page titled ``Request Access''), among them all \fignum{URL-B-BLK:23} sources sampled for the importer of \href{mailto:Drugs@FDA}{\nolinkurl{Drugs@FDA}} approvals, at \fignum{URL-B-BLK:25} distinct addresses; \fignum{URL-A-BLK:7} answers of sample A from clinicaltrials.gov and three hosts of ncbi.nlm.nih.gov, titled ``Checking your browser - reCAPTCHA''; and every answer of pubmed.ncbi.nlm.nih.gov (\fignum{URL-A-BLK:12} and \fignum{URL-B-BLK:6}), served with status \fignum{URL-A-BLK:16} under the host's own name as a title, as its page that asks for cookies is.
+
+% DRAFT: agent
+
+Resolved means that a server answered without an error and not with one of those pages. The check reads the title of a page and nothing more, so it does not show that the document was served. Of the \fignum{URL-A1:1} resolved answers of sample A, \fignum{URL-A-TTL:1} are HTML: \fignum{URL-A-TTL:12} carry a title that no other sampled address of the same host carries; \fignum{URL-A-TTL:11} carry one that another address does, which does not tell a document from its site; and \fignum{URL-A-TTL:6} carry none, \fignum{URL-A-TTL:7} of them from catalog.archives.gov. In sample B, \fignum{URL-B-TTL:7} of the \fignum{URL-B1:1} resolved answers ended at linkinghub.elsevier.com under the title ``Redirecting'', a publisher's redirect page and not the article. A server error counts as unreachable whatever its page says: \fignum{URL-B-UNR:2} of the \fignum{URL-B4:1} unreachable answers of sample B have status \fignum{URL-B-UNR:1} and the title ``Springer Nature'', from link.springer.com (\fignum{URL-B-UNR:3}) and nature.com (\fignum{URL-B-UNR:4}), and may be refusals of the client.
+
+% DRAFT: agent
+
+The outcome depends on the request. A run a day earlier that asked with HEAD, and with GET only where HEAD was refused or got no answer, gave another outcome for \fignum{URL-A-CMP:3} of the \fignum{URL-A-CMP:1} sources of sample A that are in both runs and for \fignum{URL-B-CMP:3} of the \fignum{URL-B-CMP:1} of sample B. In that run \fignum{URL-B-CMP:6} sources of sample B resolved, against \fignum{URL-B1:1} in this one: \fignum{URL-B-CMP:10} that had answered HEAD without an error were unreachable with GET, \fignum{URL-B-UNR:2} of them the answers of \fignum{URL-B-UNR:1} above, and the \fignum{URL-B-CMP:15} pages of PubMed could not be told without a title. The resolved shares are therefore upper limits on the share of sources at whose address this client was served the document, and they hold for this client and this kind of request.
+
+% DRAFT: agent
+
+One set of rows was read further than a title. For the draw of the examples of Figure~\ref{fig:2}, the same client asked for the sources of all \fignum{FIG-2A:1} history rows of the \fignum{FIG-2A:3} curated trajectories that meet the conditions of that figure, at \fignum{FIG-2A:2} addresses, and a test in code looked in the text of each page for the row's date, written to the day. The address resolved to a page that could be read for \fignum{FIG-2A:4} rows, and the test found the date for \fignum{FIG-2A:11} of them and not for \fignum{FIG-2A:12}. These trajectories are not a sample of the curated set: each has three or four rows, all dated to the day. The test finds a date that the page writes in one place, in figures or with the English name of the month, so a page can give the day and still fail it.
+
+\subsection*{The label check by one annotator}
+
+% DRAFT: agent
+
+A sample of \fignum{ANN-1:1} claims was drawn from the release for a check of the labels by hand: \fignum{ANN-1:2} claims of the bulk importers and \fignum{ANN-1:3} curated trajectories. The frame is \fignum{ANN-2:1} of the \fignum{ANN-2:2} released claims; it leaves out the \fignum{ANN-2:3} claims with no label, \fignum{ANN-2:4} whose \texttt{reviewedBy} names a person and \fignum{ANN-2:5} used as examples in the guidelines. The sample has \fignum{ANN-3:1} strata, by domain and label for the bulk records and by seed script and label for the curated trajectories, with an allocation in proportion to the square root of a stratum's size, at least \fignum{ANN-3:4} items per stratum and \fignum{ANN-3:5} per rare status value. \fignum{ANN-4:1} items are on enriched claims, \fignum{ANN-7:1} of them on a claim with a row marked \texttt{unverifiedEnrichment}; these keep their place in the sample, and the scoring lists them apart. The sample was drawn on 24 December 2026, before the nuclear tests were withdrawn and before the correction of 25 December. None of its items is a nuclear test. The same draw from the release gives the same \fignum{ANN-8:10} items in the same order; \fignum{ANN-8:11} of them show the title that the correction put in place of an abstract's opening.
+
+% DRAFT: agent
+
+For each item the annotator records, following written guidelines (\texttt{docs/\allowbreak{}paper/\allowbreak{}annotation/\allowbreak{}guidelines.\allowbreak{}md}), the status of the record on the day of the snapshot and whether the listed source supports the claim. The annotator may consult the listed sources and the open web, and sees neither the dataset's label nor the importer nor the stratum. There is one annotator, the author, and one pass. The items are numbered in a nested order, so that the first n items are a stratified sample for every n; the annotator labels them in that order and stops at a size chosen before any scoring, and the labels are fixed before the scoring script is run. The design alone gives the margin for each size: with the first \fignum{ANN-5:6} items labelled, the half-width of a \fignum{ANN-5:L1} \% interval for a share of \fignum{ANN-5:L2} \% is \fignum{ANN-5:7} percentage points for the bulk records and \fignum{ANN-5:9} for the curated trajectories, and with all \fignum{ANN-5:16} it is \fignum{ANN-5:17} and \fignum{ANN-5:19}.
+
+% DRAFT: agent
+
+\textbf{{[}PENDING{]}} \textbf{{[}ROBERT WRITES{]}}
+
+\medskip
+\todo[inline,color=cyan!25]{\textbf{PENDING:} annotation: the number of items labelled; precision and recall of the dataset's label per status value, for the bulk records with and without the enriched claims and for the curated trajectories; the share of claims whose listed source supports them; the share whose source could not be opened. No item was labelled when this draft was written. (in the paragraph above)}
+\todo[inline,color=yellow!45]{\textbf{ROBERT WRITES:} the limitation of validation by a single annotator who is the author \emph{Suggested:} The annotator built the dataset and wrote the guidelines, so the check measures how often the dataset's label is the label its author gives to the same record without seeing it; it does not measure agreement between two readers. (in the paragraph above)}
+
+\subsection*{The enrichment rows drafted without web access}
+
+% DRAFT: agent
+
+The \fignum{CHK-1:L1} enrichment scripts drafted without web access left \fignum{CHK-1:1} history rows that name a source, on \fignum{CHK-1:2} claims; before the check, \fignum{CHK-2:1} of the rows were counted as changes, on \fignum{CHK-2:2} claims. Each row was put to four tests in order, and the first that fails decides: the address resolves; the page is the document the row names; its text states the event that the row gives as the reason for the change; and the date agrees (Supplementary Note 10). An AI assistant read the pages and wrote the verdicts, with the passage quoted for each supported row, and a program then confirmed that every quoted passage stands in the text that was fetched. No person repeated the judgements.
+
+% DRAFT: agent
+
+\fignum{CHK-3:1} rows passed all four tests. Of the other \fignum{CHK-5:1} (\fignum{CHK-5:2} \%), \fignum{CHK-3:2} name a page on which the event was not found, \fignum{CHK-3:3} an address that is dead, \fignum{CHK-3:4} a page whose date differs and \fignum{CHK-3:5} a different document; \fignum{CHK-3:6} addresses refused the client and \fignum{CHK-3:7} could not be reached. For \fignum{CHK-9:2} of the \fignum{CHK-3:2} the publisher refused the check's client and only a record or an abstract of the document could be read, so the event may stand in a text that was not read. These \fignum{CHK-18:1} rows are neither verified nor refuted. They are marked with the others, under a value of their own (\texttt{sourceCheck\ =\ \textquotesingle{}full\_\allowbreak{}text\_\allowbreak{}unread\textquotesingle{}}), so that they can be told apart. For \fignum{CHK-19:1} of the supported rows the date agrees only with the day on which the document's DOI was registered at Crossref, which the check accepts as a date of the document (Supplementary Note 10). \fignum{CHK-10:1} of the dead addresses are pages of the US Food and Drug Administration. By importer, \fignum{CHK-8:3} of \fignum{CHK-8:2} rows on drug labels were supported and \fignum{CHK-8:9} of \fignum{CHK-8:8} on bills of the US Congress.
+
+% DRAFT: agent
+
+The release marks the \fignum{CHK-15:1} unsupported rows (\texttt{unverifiedEnrichment}), keeps them in the file and sets them aside before changes are counted. Of the \fignum{CHK-6:3} claims, \fignum{CHK-6:1} keep at least one supported change and \fignum{CHK-6:2} lose every one, so that T1 is \fignum{CHK-7:3} claims where it would be \fignum{CHK-7:2} with those rows counted, and T2 is \fignum{CHK-7:6} where it would be \fignum{CHK-7:5}. Setting a row aside does not change the label of its claim: on \fignum{CHK-16:1} claims the current label is the status that a marked row gave, and it is released as stored. \fignum{CHK-17:1} counted changes directly follow a marked row of the same claim, and their stored \texttt{fromAxis} is the status of that row. The rows of the scripts drafted with web access (\fignum{MTH-25:31} and \fignum{MTH-25:41} scripts) were not put to this check.
+
+\subsection*{The lists held in scripts}
+
+% DRAFT: agent
+
+The comparison was made on 24 December 2026 and covered five importers that hold their records as a list: the four of the release and the importer of the nuclear tests, which was withdrawn on its result. Their \fignum{LST-1:1} claims were compared with the pages they cite, on \fignum{LST-1:2} particulars: a name, a date, a number, a place. \fignum{LST-3:1} of the claims have no page to compare with: the address they name answers \fignum{LST-2:3} for \fignum{LST-2:4}, is a disambiguation page for \fignum{LST-2:8} and is missing for \fignum{LST-2:9}. They are \fignum{LST-3:4} of the \fignum{LST-3:5} nuclear tests, all \fignum{LST-3:7} constellations, \fignum{LST-3:10} of the \fignum{LST-3:11} resolutions and \fignum{LST-3:3} of the \fignum{LST-3:14} record groups. Of the \fignum{LST-4:1} claims compared with their page, every particular agrees for \fignum{LST-4:2} and agrees once rounded for \fignum{LST-4:3}; for \fignum{LST-4:4} a particular is not given on the page, and for \fignum{LST-4:5} a particular differs from it (\fignum{LST-5:5} nuclear tests and \fignum{LST-5:10} bodies of the solar system).
+
+% DRAFT: agent
+
+For the claims without a page a second comparison was made, by code alone, with pages the claims do not cite: Wikipedia's lists of each country's nuclear tests and of the constellations. It compares the claims with another source, not with their own, and its results are not added to those above. Of the \fignum{LST-8:1} nuclear tests, \fignum{LST-8:2} agree with the row of Wikipedia's table on every particular and \fignum{LST-8:3} once rounded; for \fignum{LST-8:4} a particular was not found; \fignum{LST-8:5} differ on a particular, most often the yield (\fignum{LST-14:1} particulars) or the date (\fignum{LST-14:2}); and for \fignum{LST-8:6} the tables have no test of that name or date. \fignum{LST-11:1} of the \fignum{LST-8:1} thus do not match; \fignum{LST-10:12} of the \fignum{LST-8:6} without a row are Soviet tests, and \fignum{LST-10:17} of the \fignum{LST-8:5} that differ are French. Of the \fignum{LST-9:1} constellations, \fignum{LST-9:2} agree on every particular, and for \fignum{LST-9:4} a particular was not found.
+
+% DRAFT: agent
+
+The project's own rule is that every entry of a compiled list traces to a record that can be fetched. At the addresses the lists name, the two largest lists do not meet it for most of their entries, and for the nuclear tests the entries also disagree with the other source in \fignum{LST-11:1} of \fignum{LST-11:2} cases. On this result the importer of the nuclear tests was withdrawn from the release: its \fignum{ACC-11:3} claims are not in the files, and the manifest carries the result for each of them. The \fignum{LST-16:1} claims of the other four lists are released as they are, each with its result (\texttt{listCheck}): \fignum{LST-16:2} have no page to compare with, and of the \fignum{LST-16:5} compared with their page, \fignum{LST-16:9} differ from it on a particular. For the \fignum{LST-17:1} constellations, which are among those without a page, the result of the second comparison is in \texttt{listCheckOtherPage}.
+
+\subsection*{Corrections as a record of error}
+
+% DRAFT: agent
+
+Corrections are counted in three places, which count different things and are not added together. In the release, \fignum{COR-1:1} claims (\fignum{COR-1:2} \%) carry a correction record. For \fignum{COR-3:1} of them the only record is the restored text of a vote description; \fignum{COR-4:1} claims (\fignum{COR-4:2} \%) carry a correction of another kind: \fignum{COR-2:3} the title put in place of an abstract's opening on 25 December 2026, and nearly all the others the label set on undated claims the day before. Among the claims of the database that are not marked deleted, \fignum{COR-9:2} had been touched by a correction of any kind on the day of the snapshot, \fignum{COR-11:4} of them by one other than restored text: the \fignum{COR-11:1} above, the \fignum{COR-11:2} retired patent claims and \fignum{COR-11:3} claims of importers that the release leaves out. The public list of corrections of the project's site, as its main branch held it on that day, has \fignum{COR-5:1} entries whose records sum to \fignum{COR-5:2}. A twelfth, prepared with this release, records the replacement of the \fignum{COR-6:L6} texts and brings the sum to \fignum{COR-6:2}. These are sums over entries and not counts of distinct claims. The same page lists \fignum{COR-8:1} roll-call results as under review, with no stored field changed.
+
+\subsection*{What the review flags show}
+
+% DRAFT: agent
+
+\texttt{verificationStatus} is VERIFIED on \fignum{REC-8:1} claims and is written by importer code. \texttt{humanReviewed} is true on \fignum{REC-10:1} claims, \fignum{REC-11:1} of them set by a script. The only record of a person's review is \texttt{reviewedBy}, which names a person on \fignum{REC-12:1} claims, \fignum{TRJ-8:1} of them curated trajectories.
+
+\subsection*{Limits of the release}
+
+% DRAFT: agent
+
+\begin{itemize}
+\item
+  Coverage follows what institutions publish as structured records, and the five largest importers hold \fignum{COV-8:1} \% of the claims.
+\item
+  Most labels are the status assigned at ingest by an importer's rule: for \fignum{REC-7:1} claims the first row is the only row, and \fignum{REC-6:1} claims have no row.
+\item
+  The \fignum{TRJ-3:1} claims that are in T2 and not in T1 rest on the claim's own source link.
+\item
+  A T1 change says that a row names a dated document, and for many curated trajectories that document is an encyclopedia article: on \fignum{TRJ-17:6} of their \fignum{TRJ-17:5} counted changes the source on the row is a Wikipedia article. For \fignum{TRJ-19:1} T1 claims no counted change names a source outside Wikipedia: \fignum{TRJ-19:2} curated trajectories and \fignum{TRJ-19:3} enriched claims. \fignum{TRJ-20:1} of those curated trajectories are linked to a source outside Wikipedia by another route, \fignum{TRJ-20:2} of them by the source search of a language model, and \fignum{TRJ-20:3} are not.
+\item
+  One retraction can be counted on two claims, the notice and the retracted work (\fignum{TRJ-23:1} retractions).
+\item
+  The text of a claim is a title, alone or with other fields, for most claims, and it is in the language of the source. A language model sorted the importers by text form, and one count from the data bears on that sorting: among the importers sorted as building a sentence, \fignum{MTH-31:1} claims store a title of their record, and for none of them is the text that title alone.
+\item
+  Of the rows that language models drafted, only those of the \fignum{MTH-25:10} scripts written without web access were compared with their sources row by row. The rows of the other enrichment scripts and of the curated trajectories were not, beyond the sample of the label check.
+\item
+  The label of \fignum{CHK-16:1} claims is the status given by a row that failed that comparison; the row is marked and the label is released as stored.
+\item
+  \fignum{LST-16:1} claims are entries of four lists held in scripts, and \fignum{LST-16:2} of them name no page that can be read (\texttt{listCheck}).
+\item
+  The link check shows whether a server answered one automated client, not whether the document is at the address: \fignum{URL-A-BLK:1} and \fignum{URL-B-BLK:1} answers with a status of success were a page for blocked clients, \fignum{URL-A-RES:3} and \fignum{URL-B-RES:1} resolved answers stopped at one publisher's redirect page, and \fignum{URL-A-CMP:3} of \fignum{URL-A-CMP:1} and \fignum{URL-B-CMP:3} of \fignum{URL-B-CMP:1} sources had another outcome a day earlier under another kind of request.
+\item
+  That a row names a dated source does not show that the source gives the date: by a test in code, the page wrote the row's date to the day for \fignum{FIG-2A:11} of the \fignum{FIG-2A:4} rows whose page could be read, among the \fignum{FIG-2A:3} curated trajectories asked for in the draw of Figure~\ref{fig:2}.
+\item
+  The upstream terms are unclear for \fignum{REC-13:4} importers and were not checked for \fignum{REC-13:6}. For some importers marked open, the licence table notes that the terms were not read on the page itself or that a part of them was not checked (Supplementary Note 9).
+\item
+  \fignum{REL-3:1} \% of the relation rows are machine-derived context links.
+\end{itemize}
+
+% DRAFT: agent
+
+\textbf{{[}ROBERT WRITES{]}}\todo[color=yellow!45,size=\scriptsize]{ROBERT WRITES: the closing sentence of the limitations paragraph}
+
+% ======================== Usage Notes ========================
+\section*{Usage Notes}
+
+% DRAFT: agent
+
+The Parquet files can be queried in place. The statements below were run on the release files with DuckDB \fignum{USE-1:V2} \citep{raasveldt2019duckdb} and with pandas \fignum{USE-1:V3} \citep{mckinney2010pandas} and pyarrow \fignum{USE-1:V4} under Python \fignum{USE-1:V1}; the statements and their output are in \texttt{docs/\allowbreak{}paper/\allowbreak{}usage-{}\allowbreak{}notes/}. In DuckDB, run in the folder that holds the files:
+
+\begingroup\footnotesize
+\begin{verbatim}
+-- The trajectory layer: report both counts.
+SELECT count(*)                             AS claims,
+       count(*) FILTER (WHERE trajectoryT2) AS t2,
+       count(*) FILTER (WHERE trajectoryT1) AS t1
+FROM 'claims.parquet';
+
+-- T1 claims by the origin of the change.
+SELECT CASE WHEN curatedTrajectory  THEN 'LLM-drafted curated trajectory'
+            WHEN enrichedTrajectory THEN 'LLM-drafted enrichment script'
+            ELSE 'upstream record' END AS origin,
+       count(*) AS t1
+FROM 'claims.parquet'
+WHERE trajectoryT1
+GROUP BY 1
+ORDER BY 2 DESC;
+
+-- The history of one claim, in order, with the source each row names for itself.
+SELECT strftime(h.occurredAt, '%Y-%m-%d') AS day, h.fromAxis, h.toAxis,
+       h.rowKind, h.trajectoryChange, s.url
+FROM 'status_history.parquet' h
+LEFT JOIN 'sources.parquet' s ON s.id = h.sourceId
+WHERE h.claimId = 'cmq5l0zit5oyfsal83wd26glu'
+ORDER BY h.seq NULLS LAST, h.occurredAt, h.createdAt;
+
+-- Rows written by an enrichment script whose source was checked, by result.
+-- A flagged row stays in the file and is not counted as a change.
+SELECT sourceCheck, count(*) AS checked,
+       count(*) FILTER (WHERE unverifiedEnrichment) AS flagged
+FROM 'status_history.parquet'
+WHERE sourceCheck IS NOT NULL
+GROUP BY 1
+ORDER BY 2 DESC, 1;
+\end{verbatim}
+\endgroup
+
+% DRAFT: agent
+
+The first statement returns \fignum{ACC-8:1} claims, \fignum{TRJ-1:1} in T2 and \fignum{TRJ-2:1} in T1. The second gives the T1 claims by the origin of their change: \fignum{TRJ-14:1} from an upstream record, \fignum{TRJ-7:1} curated trajectories and \fignum{TRJ-13:1} enriched claims. The third returns the two rows of the roll call of Data Records. The fourth counts the rows of the enrichment check by outcome: \fignum{CHK-14:1} supported and, in seven other values, the \fignum{CHK-15:1} that are marked. In pandas, \texttt{text} and \texttt{metadata} make up most of \texttt{claims.\allowbreak{}parquet}, so the statements read only the columns they need:
+
+\begingroup\footnotesize
+\begin{verbatim}
+import pandas as pd
+
+cols = ["id", "ingestedBy", "domain", "epistemicAxis",
+        "trajectoryT1", "trajectoryT2", "curatedTrajectory", "enrichedTrajectory"]
+claims = pd.read_parquet("claims.parquet", columns=cols)
+print(len(claims), int(claims.trajectoryT2.sum()), int(claims.trajectoryT1.sum()))
+
+# The counted changes, with the claim they belong to. Rows with a placeholder
+# date and rows flagged `unverifiedEnrichment` are not in `trajectoryChange`.
+history = pd.read_parquet("status_history.parquet")
+changes = history[history.trajectoryChange.notna()].merge(
+    claims, left_on="claimId", right_on="id", suffixes=("_row", ""))
+print(changes.trajectoryChange.value_counts().to_dict())
+
+# Changes that an importer read from an upstream record: neither flag is set.
+upstream = changes[(changes.trajectoryChange == "t1")
+                   & ~changes.curatedTrajectory & ~changes.enrichedTrajectory]
+print(upstream.claimId.nunique())
+\end{verbatim}
+\endgroup
+
+% DRAFT: agent
+
+These print the same three counts, the counted changes by type (\fignum{TRJ-11:2} of type \texttt{t1} and \fignum{TRJ-11:4} of type \texttt{t2\_\allowbreak{}only}) and the \fignum{TRJ-14:1} claims whose change comes from an upstream record. Data Records says how each layer is selected. The points below say what the columns do not mean.
+
+% DRAFT: agent
+
+\begin{itemize}
+\item
+  A status label describes the standing of a record in the community that keeps it. It is not a judgement that the text is true.
+\item
+  A claim with one history row has no trajectory, and a row of kind \texttt{same\_\allowbreak{}day\_\allowbreak{}relabel} (\fignum{HIS-3:1} rows) is not a change. Count changes with \texttt{trajectoryChange}.
+\item
+  Quote T2 together with T1. \fignum{TRJ-3:1} of the \fignum{TRJ-1:1} T2 claims are retraction notices and repealed acts whose change is documented only by the claim's own record; \fignum{TRJ-2:1} claims are T1.
+\item
+  \texttt{curatedTrajectory} (\fignum{TRJ-5:1} claims) and \texttt{enrichedTrajectory} (\fignum{TRJ-15:1}) mark claims whose changes a language model drafted. A person's review is recorded only where \texttt{reviewedBy} names one. The rows of an enriched claim may rest on a model's recall; \texttt{docs/\allowbreak{}paper/\allowbreak{}enrichment-{}\allowbreak{}states.\allowbreak{}csv} in the repository gives the state of the loop for each script.
+\item
+  The \fignum{CHK-1:1} rows of the scripts written without web access carry the outcome of their check in \texttt{sourceCheck}. The \fignum{CHK-15:1} that failed are marked \texttt{unverifiedEnrichment}: they are in the file and never in \texttt{trajectoryChange}. \fignum{CHK-18:1} of them failed only because the document could not be read in full (\texttt{full\_\allowbreak{}text\_\allowbreak{}unread}). The flag does not change a claim's label: on \fignum{CHK-16:1} claims the label is the status that a marked row gave.
+\item
+  \texttt{fromAxis} is the value stored with a row. On \fignum{TRJ-25:1} counted changes it is not the status of the kept row before them, for \fignum{TRJ-25:2} of them because the row before is a marked one; take the status before a change from \texttt{toAxis} of the kept row that precedes it.
+\item
+  The \fignum{LST-16:1} claims of the four lists held in scripts carry the result of their comparison in \texttt{listCheck}; \fignum{LST-16:2} of them name no page that can be read. The \fignum{ACC-11:3} claims about nuclear tests are not in the release.
+\item
+  \texttt{verificationStatus} and \texttt{humanReviewed} are written by scripts and are not evidence of review.
+\item
+  \texttt{upstreamLicenceStatus} applies to each row: \fignum{REC-13:7} claims are share-alike and \fignum{REC-13:9} non-commercial, and the terms are unclear for \fignum{REC-13:3} and were not checked for \fignum{REC-13:5}.
+\item
+  Leave out history rows with \texttt{placeholderDate} (\fignum{HIS-7:1} rows) when dating a status, and mind \texttt{claimEmergedPlaceholder} (\fignum{HIS-8:1} claims). The \fignum{COV-2:1} undated claims have no history row. \fignum{COV-9:1} curated trajectories about events before the common era store the year as a year of the common era.
+\item
+  Order the rows of a claim by \texttt{seq} (rows without one last), then \texttt{occurredAt}, then \texttt{createdAt}: \fignum{REC-22:1} rows have no sequence number. On \fignum{REC-18:1} curated trajectories the current label differs from the latest history row.
+\item
+  \texttt{claim\_\allowbreak{}relations\_\allowbreak{}context} holds machine-derived links, \fignum{REL-3:1} \% of all relation rows; \fignum{REL-7:1} of them are of one type, which pairs records by country and period. Such a link states that two records share a name, or a country and a period, and nothing more.
+\item
+  \fignum{COR-8:1} roll-call results are listed as under review on the project's corrections page.
+\item
+  \texttt{text} is not always a sentence and not always English: for most claims it is a title, alone or with other fields. The titles of the \fignum{MTH-29:19} OpenAlex claims are as OpenAlex gave them: \fignum{MTH-34:1} carry markup tags and \fignum{MTH-34:2} a character entity. Email addresses in \texttt{text} were replaced by the marker \texttt{[email\ removed]}.
+\end{itemize}
+
+% DRAFT: agent
+
+A result computed from the files should cite the DOI of the version used, and a reference to the dataset as a whole the concept DOI \citep{er_zenodo}. \textbf{{[}PENDING{]}}\todo[color=cyan!25,size=\scriptsize]{PENDING: version DOI}
+
+% ======================== Data Availability ========================
+\section*{Data Availability}
+
+% DRAFT: agent
+
+The dataset is available from Zenodo at \url{https://doi.org/10.5281/zenodo.23049991}, the concept DOI that covers all versions \citep{er_zenodo}; the version described here is \fignum{ID-3:V1} (\textbf{{[}PENDING{]}}\todo[color=cyan!25,size=\scriptsize]{PENDING: version DOI}). It is released under the Creative Commons Attribution \fignum{ID-6:1} International licence (CC BY 4.0) and can be downloaded without registration. Rows derived from sources with share-alike or non-commercial terms are marked in the column \texttt{upstreamLicenceStatus}, and those terms apply to them as well. The record also holds the supplement to this paper, with Supplementary Notes 1 to 11 and Supplementary Tables 1 to 5, as the file \texttt{Supplement.\allowbreak{}pdf}. The dataset is listed in the NLM Dataset Catalog under the identifier \fignum{ID-4:1}. The records can also be browsed at \url{https://epistemic-receipts.vercel.app}, which shows the live database and may differ from the archived version. \textbf{{[}ROBERT WRITES{]}}
+
+\medskip
+\todo[inline,color=yellow!45]{\textbf{ROBERT WRITES:} if you want it, one sentence on whether later versions are planned (in the paragraph above)}
+
+% ======================== Code Availability ========================
+\section*{Code Availability}
+
+% DRAFT: agent
+
+The code that built the database, exported the release and computed every number in this paper is at \url{https://github.com/contofalskyR/epistemic-receipts} under the MIT License. The state of the code used for this paper will carry the tag \texttt{v1.\allowbreak{}0-{}\allowbreak{}paper} (\textbf{{[}PENDING{]}}). The release was exported by the code at commit \texttt{58b2f59}, which the manifest records. The scripts a reader needs are in \texttt{scripts/\allowbreak{}paper/}: \texttt{export.\allowbreak{}ts} writes the files and the manifest, \texttt{validate-{}\allowbreak{}export.\allowbreak{}ts} checks them, \texttt{release-{}\allowbreak{}figures.\allowbreak{}ts} computes the numbers of this paper from the files, \texttt{url-{}\allowbreak{}liveness.\allowbreak{}ts} is the link check, \texttt{annotation-{}\allowbreak{}sample.\allowbreak{}ts} and \texttt{annotation-{}\allowbreak{}score.\allowbreak{}ts} draw and score the sample of the label check (seed \texttt{er-{}\allowbreak{}annotation-{}\allowbreak{}2026}), and the scripts in \texttt{figures/} draw the figures. The importers are in \texttt{scripts/} (\texttt{ingest-{}\allowbreak{}*.\allowbreak{}ts}), the loops and prompts that drove the language models in \texttt{scripts/\allowbreak{}loop-{}\allowbreak{}*.\allowbreak{}sh} and \texttt{scripts/\allowbreak{}corpus-{}\allowbreak{}promoter-{}\allowbreak{}prompt.\allowbreak{}md}, and the enrichment scripts in \texttt{scripts/\allowbreak{}enrichments/}. The two checks of rows against their sources are \texttt{enrichment-{}\allowbreak{}check.\allowbreak{}ts} and \texttt{list-{}\allowbreak{}check.\allowbreak{}ts}, with their verdicts, readings and results in \texttt{docs/\allowbreak{}paper/\allowbreak{}enrichment-{}\allowbreak{}check/} and \texttt{docs/\allowbreak{}paper/\allowbreak{}list-{}\allowbreak{}check/}; \texttt{references-{}\allowbreak{}check.\allowbreak{}ts} checks the reference list. The script of one importer is not in the repository (see Methods). The database at the snapshot was PostgreSQL \fignum{MTH-13:1}. The numbers were computed with Node.js \fignum{MTH-13:V7} and DuckDB (\texttt{@duckdb/\allowbreak{}node-{}\allowbreak{}api} \fignum{MTH-13:V1}-r.\fignum{MTH-13:4}), and the schema is managed with Prisma \fignum{MTH-13:V2}.
+
+\medskip
+\todo[inline,color=cyan!25]{\textbf{PENDING:} the tag, set on the commit of the submitted version, and the DOI of the archived code if it is archived (in the paragraph above)}
+
+\bibliography{references}
+\todo[inline,color=orange!40]{\textbf{UNVERIFIED:} Robert to check: src\_worldbank, src\_romania\_legislatie, src\_planalto, src\_pravo\_gov\_ru, src\_officialgazette\_ph, src\_europeana, src\_federal\_register, src\_constitution\_annotated (in the reference list)}
+
+% ======================== Funding ========================
+\section*{Funding}
+
+% DRAFT: agent
+
+During this work I was supported by a teaching assistantship at Rutgers University and by the SOCRATES Research Traineeship of the National Science Foundation (\textbf{{[}ROBERT WRITES{]}}\todo[color=yellow!45,size=\scriptsize]{ROBERT WRITES: NSF award number}). \textbf{{[}ROBERT WRITES{]}}
+
+\medskip
+\todo[inline,color=yellow!45]{\textbf{ROBERT WRITES:} check the programme's full name and the acknowledgement wording it requires; say who pays the article processing charge; add the sentence on the funders' role if it is true \emph{Suggested:} The funders had no role in the design of the dataset, in its construction or in the writing of this paper. (in the paragraph above)}
+
+% ======================== AI Declaration ========================
+\section*{AI Declaration}
+
+% DRAFT: agent
+
+I used large language models of the Claude family (Anthropic) to build parts of the dataset and to prepare this paper. Methods gives the procedures; this declaration lists each use with the system, its purpose and the extent of its contribution.
+
+% DRAFT: agent
+
+\begin{itemize}
+\item
+  \textbf{Curated trajectories.} \texttt{claude-{}\allowbreak{}opus-{}\allowbreak{}4-{}\allowbreak{}8} and \texttt{claude-{}\allowbreak{}sonnet-{}\allowbreak{}4-{}\allowbreak{}6}, called by unattended loops through the Claude Code command-line client, chose the events, wrote the texts, drafted the status histories and fetched the sources of the \fignum{TRJ-5:1} curated trajectories. The check of each source was the model's own. A person's review is recorded on \fignum{TRJ-8:1} of them.
+\item
+  \textbf{Enrichment rows.} \texttt{claude-{}\allowbreak{}opus-{}\allowbreak{}4-{}\allowbreak{}8}, through the same client, drafted later history rows and their sources for \fignum{TRJ-15:1} claims of bulk importers: without access to the web for the \fignum{MTH-25:10} scripts of the first two days, and with web search and page fetching afterwards. No person reviewed the rows.
+\item
+  \textbf{Source search.} \texttt{claude-{}\allowbreak{}haiku-{}\allowbreak{}5-{}\allowbreak{}5} and \texttt{claude-{}\allowbreak{}sonnet-{}\allowbreak{}5-{}\allowbreak{}5}, through the provider's programming interface with its web-search tool, proposed sources for curated transitions. A rule in code accepted \fignum{LLM-4:1} of them; no person reviewed them.
+\item
+  \textbf{One book.} A script called the Claude Code client, with no model fixed, to extract \fignum{LLM-8:4} claims from one book.
+\item
+  \textbf{Code.} Claude Code wrote code for the importers, the export and its validation, the census queries, and the scripts that compute the numbers, draw the candidates for Figure~\ref{fig:2}, draw the figures and typeset this document. Of the \fignum{LLM-13:2} commits of the repository up to the commit of the export code, \fignum{LLM-13:1} carry the co-author trailer of a Claude model. Four small importers of the release hold their records as a list in the script (\fignum{MTH-32:2} claims), as does a fifth that was withdrawn from it (\fignum{MTH-32:20} claims); the scripts of the three astronomical lists and of the withdrawn one were committed with such a trailer. The figures are drawn by code from the released files; none is generated by an image model. \textbf{{[}ROBERT WRITES{]}}
+\item
+  \textbf{Checks of rows against their sources.} For this paper Claude Code, with the model Claude Fable \fignum{LLM-12:1}, fetched the pages named by the \fignum{CHK-1:1} enrichment rows that had been drafted without web access and judged whether each page supports its row, and read the pages cited by the \fignum{LST-1:1} claims of the five lists held in scripts. For Figure~\ref{fig:2} it read the pages named by the rows of six candidate claims and quoted from each a passage that gives the row's date. A program confirmed that each passage it quoted stands in the text that was fetched. No person repeated the judgements of the two checks. It also fetched the entries of the reference list and compared each with its record.
+\item
+  \textbf{Manuscript.} Claude Code, with the models Claude Fable \fignum{LLM-12:1} and Claude Opus \fignum{LLM-12:2}, prepared the tables of numbers, sorted the importers by the form of their claim text, and drafted the sections of this manuscript and of its supplement from those tables and from the code. \textbf{{[}ROBERT WRITES{]}}
+\end{itemize}
+
+\medskip
+\todo[inline,color=yellow!45]{\textbf{ROBERT WRITES:} the working rule names an orchestrating agent that started the coding assistants; say what it was and which model it ran, if it wrote code or data (in the list above)}
+\todo[inline,color=yellow!45]{\textbf{ROBERT WRITES:} which sections you rewrote, what you checked, and any other tool you used on the text (in the list above)}
+
+% DRAFT: agent
+
+\textbf{{[}ROBERT WRITES{]}}
+
+\medskip
+\todo[inline,color=yellow!45]{\textbf{ROBERT WRITES:} the accountability sentence \emph{Suggested:} I reviewed and verified the code and its outputs, revised every section of the text, and take full responsibility for the content of this paper and of the dataset. (in the paragraph above)}
+
+\clearpage
+
+% DRAFT: agent
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=70.4mm,height=0.5\textheight,keepaspectratio]{figures/fig1-structure.png}
+\caption{\textbf{The files of the release and how they join.} The boxes are the \fignum{FIG-1:1} tables of the release, each with its number of rows and what one row is; the two tables of relations between claims share a box. An arrow runs from a table that holds a reference to the table it refers to, and the line that names the column says which key the column holds. The arrow is broken where the column is empty on some rows: \texttt{status\_\allowbreak{}history.\allowbreak{}sourceId} is filled on \fignum{FIG-1:4} rows. The record layer is every row of \texttt{claims}. The trajectory layer is the \fignum{FIG-1:6} claims with at least one counted change (\texttt{trajectoryT2}), of which \fignum{FIG-1:8} have a change whose row names a dated source of its own (\texttt{trajectoryT1}); the lower part of the box gives the origin of the change for the T1 claims. In \texttt{status\_\allowbreak{}history}, the first row of a claim is the status assigned at ingest and is not a change, and the rows with a value in \texttt{trajectoryChange} are the counted changes. The counts are those of version \fignum{ID-3:V1}. Colour carries no information in this figure. The figure was drawn with Graphviz by \texttt{scripts/\allowbreak{}paper/\allowbreak{}figures/\allowbreak{}fig1\_\allowbreak{}structure.\allowbreak{}py} from the manifest and the files of the release; the script was written with the AI coding assistant Claude Code (model Claude Fable \fignum{LLM-12:1}).}\label{fig:1}
+\end{figure}
+
+% DRAFT: agent
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=88.0mm,height=0.5\textheight,keepaspectratio]{figures/fig2-examples.png}
+\caption{\textbf{The stored history rows of three LLM-drafted, source-linked curated trajectories.} Each panel prints the text of a claim, its key and its current label, and then every row of its history in \texttt{status\_\allowbreak{}history}, in stored order. A row gives the date at its stored precision (\texttt{occurredAt}, \texttt{datePrecision}), the status before the row and the status the row records (\texttt{fromAxis}, \texttt{toAxis}), the ratifying community, the host of the source that the row names, and whether the release counts the row as a change (\texttt{trajectoryChange}). The first row of a claim is the status assigned at ingest and is not a change; every later row shown is a counted change. The marker of a row has the colour of the status that the row records, as in Fig.~\ref{fig:3}. The three claims illustrate what a row holds and are not a sample of the curated set. Of the \fignum{FIG-2:2} curated trajectories that meet T1, \fignum{FIG-2:11} meet eight further conditions: three or four history rows; no placeholder date; a source with an address on every row; rows consistent as stored; a label that is the status of the latest row; no year BC or BCE in the text; a text of at most \fignum{FIG-2:9} characters; every row dated to the day. On 25 December 2026 a script (\texttt{scripts/\allowbreak{}paper/\allowbreak{}figures/\allowbreak{}figure2-{}\allowbreak{}candidates.\allowbreak{}ts}) requested the source of every row of the \fignum{FIG-2:11}: for \fignum{FIG-2:17} a source did not resolve, for \fignum{FIG-2:23} a page did not write its row's date to the day, and \fignum{FIG-2:24} passed both tests. The AI assistant read the first six of the \fignum{FIG-2:24}, in a fixed pseudo-random order, and quoted for every row a passage that gives the row's date; a program found each passage in the fetched text. \textbf{{[}PENDING{]}} A passage that gives a date does not show that the page supports the change of status. The figure was drawn by \texttt{scripts/\allowbreak{}paper/\allowbreak{}figures/\allowbreak{}fig2\_\allowbreak{}examples.\allowbreak{}py}; both scripts were written with the AI coding assistant Claude Code (model Claude Fable \fignum{LLM-12:1}).}\label{fig:2}
+\todo[inline,color=cyan!25]{\textbf{PENDING:} the owner's choice of three of the six; the figure shows the first three until then (in the legend of Figure~\ref{fig:2})}
+\end{figure}
+
+% DRAFT: agent
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=88.0mm,height=0.5\textheight,keepaspectratio]{figures/fig3-axis.png}
+\caption{\textbf{Status label by domain.} One bar for each of the \fignum{FIG-3:9} domains, in the order of their number of claims, which is printed at the right. A bar is divided by the current status label of the claims of the domain (\texttt{claims.\allowbreak{}epistemicAxis}), and a share is printed inside a segment where it fits. Four values are drawn as segments of their own. ABANDONED, OPEN and UNRESOLVABLE and the claims without a label, \fignum{FIG-3:1} claims in all and under \fignum{FIG-3:7} \% of every domain, are drawn as one class. The label is the status that an importer's rule or a later history row assigned (Methods). The values are in the code repository, in \texttt{docs/\allowbreak{}paper/\allowbreak{}figures/\allowbreak{}fig3-{}\allowbreak{}axis.\allowbreak{}csv}. The figure was drawn by \texttt{scripts/\allowbreak{}paper/\allowbreak{}figures/\allowbreak{}fig3\_\allowbreak{}axis.\allowbreak{}py} from the files of the release; the script was written with the AI coding assistant Claude Code (model Claude Fable \fignum{LLM-12:1}).}\label{fig:3}
+\end{figure}
+
+% DRAFT: agent
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=88.0mm,height=0.5\textheight,keepaspectratio]{figures/fig4-coverage.png}
+\caption{\textbf{Claims by the date of their record, and the trajectory layer on the same periods.} \textbf{a}, The \fignum{FIG-4:6} claims that carry a date, by decade of \texttt{claimEmergedAt} and by domain: the five domains with the most claims, and the other five as one class. Dates before 1800 form one period, at the left. \textbf{b}, The claims of the trajectory layer on the same periods. A whole column is the T2 claims of the period. Its grey part is the claims in T2 only, each a retraction notice or a repealed act, and its coloured parts are the T1 claims by the origin of their change. The two panels have different vertical scales, and the colours are assigned anew in each panel. The \fignum{FIG-4:7} claims without a date and the \fignum{FIG-4:8} with a placeholder date are on neither panel, so that panel b holds \fignum{FIG-4:9} of the \fignum{FIG-4:10} T2 claims and \fignum{FIG-4:12} of the \fignum{FIG-4:13} T1 claims. The date is that of the upstream event, not that of a change of status. The values are in the code repository, in \texttt{docs/\allowbreak{}paper/\allowbreak{}figures/\allowbreak{}fig4-{}\allowbreak{}coverage.\allowbreak{}csv}. The figure was drawn by \texttt{scripts/\allowbreak{}paper/\allowbreak{}figures/\allowbreak{}fig4\_\allowbreak{}coverage.\allowbreak{}py} from the files of the release; the script was written with the AI coding assistant Claude Code (model Claude Fable \fignum{LLM-12:1}).}\label{fig:4}
+\end{figure}
+
+\end{document}
