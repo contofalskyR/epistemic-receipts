@@ -1,0 +1,57 @@
+-- script:  scripts/paper/corrections/2026-12-retracted-papers.ts
+-- run:     2026-12-26T00:17:08Z · git 1df853c · role app_ro, read-only session · options: --sample 50 --sample-out ~/er-export/corrections-2026-12-retractions/.sample.zqWMT7/retracted-papers.json --plan-out ~/er-export/retraction-check/plan-retracted-papers.jsonl
+
+== 0. run
+   batch retracted-papers-2026-12 · the batch · dry run (writes nothing) · 2026-12-26 00:17 UTC
+   database: DATABASE_URL_RO · role app_ro · read-only session: on
+   check file: docs/paper/retraction-check/results.csv.gz · sha256 090deea4da1d92c1 · 77025 rows
+
+== 1. the claims in the batch's scope, by what the batch does with each
+   scope: every OpenAlex paper that the check file records as labelled RECORDED and puts in group A or B
+   importer              group  what           claims
+   --------------------  -----  -------------  ------
+   openalex_journals_v1  A      row to add         13
+   openalex_v1           A      left as it is      69
+   openalex_v1           A      row to add      26571
+   openalex_v1           B      row to add        111
+   OpenAlex papers labelled RECORDED in the other groups, which keep their label: D 7736 · C 4644
+
+== 2. claims left as they are, by the reason
+   reason                                                            claims
+   ----------------------------------------------------------------  ------
+   group A, but Crossref holds no record of the notice: not changed      69
+
+== 3. what the batch writes
+   what                                                                  claims
+   --------------------------------------------------------------------  ------
+   RECORDED -> REVERSED rows to add                                       26695
+   … whose source is the notice (A)                                       26584
+   … whose source is the retraction importer's source for the paper (B)       0
+   … whose source is the Retraction Watch record (B)                        111
+   notices that become a Source (distinct)                                23909
+   precision of the dates: DAY 25578 · MONTH 862 · YEAR 255
+   by year of retraction: 1965–1969 1 · 1970–1974 1 · 1975–1979 8 · 1980–1984 14 · 1985–1989 17 · 1990–1994 39 · 1995–1999 44 · 2000–2004 93 · 2005–2009 437 · 2010–2014 1350 · 2015–2019 2051 · 2020–2024 17795 · 2025–2029 4845
+
+== 4. twelve of them (by a fixed rule, one from each importer and group in turn; titles cut, email addresses masked)
+   claim=4d9bc1de-83b8-4f78-802c-7809b69bad79 | importer=openalex_journals_v1 | group=A | title=RETRACTED: The Moral Virtue of Authenticity: How Inauthenticity Produces Feelings of Immorality and Impurity | doi=10.1177/0956797615575277 | published=2015-05-11 | retracted=2023-07-06 | dateFrom=Retraction Watch record 45871 | notice=10.1177/09567976231187596 | source=Retraction notice for "RETRACTED: The Moral Virtue of Authenticity: How Inauthenticity Produces Feelings of Immorality a | sourceUrl=https://doi.org/10.1177/09567976231187596
+   claim=98580aba-ba43-44c3-bd38-be56283f60af | importer=openalex_v1 | group=A | title=A Fault-Tolerant Structure for Nano-Power Communication Based on the Multidimensional Crossbar Switch Network | doi=10.1155/2022/4783847 | published=2022-08-24 | retracted=2023-09-20 | dateFrom=Retraction Watch record 48147 | notice=10.1155/2023/9850432 | source=Retraction notice for "A Fault-Tolerant Structure for Nano-Power Communication Based on the Multidimensional Crossbar Sw | sourceUrl=https://doi.org/10.1155/2023/9850432
+   claim=2132f386-25b9-4ae0-963c-fef17c7a6076 | importer=openalex_v1 | group=B | title=Physical and degradation properties of PLGA scaffolds fabricated by salt fusion technique | doi=10.7555/jbr.27.20130001 | published=2013-01-01 | retracted=2014-05-28 | dateFrom=Retraction Watch record 2032 | source=Retraction Watch record 2032: retraction of "Physical and degradation properties of PLGA scaffolds fabricated by salt fu | sourceUrl=https://doi.org/10.7555/jbr.27.20130001
+   claim=4c014911-3d9b-4fe8-9fe0-df5f7327f756 | importer=openalex_journals_v1 | group=A | title=RETRACTED ARTICLE: High replicability of newly discovered social-behavioural findings is achievable | doi=10.1038/s41562-023-01749-9 | published=2023-11-09 | retracted=2024-09-24 | dateFrom=Retraction Watch record 57113 | notice=10.1038/s41562-024-01997-3 | source=Retraction notice for "RETRACTED ARTICLE: High replicability of newly discovered social-behavioural findings is achievab | sourceUrl=https://doi.org/10.1038/s41562-024-01997-3
+   claim=2df5b8a6-4808-4f7c-aa01-ec7148d4bebd | importer=openalex_v1 | group=A | title=[Retracted] Development of Health Digital GIS Map for Tuberculosis Disease Distribution Analysis in Sudan | doi=10.1155/2023/6479187 | published=2023-01-01 | retracted=2023-11-29 | dateFrom=Retraction Watch record 60531 | notice=10.1155/2023/9780528 | source=Retraction notice for "[Retracted] Development of Health Digital GIS Map for Tuberculosis Disease Distribution Analysis  | sourceUrl=https://doi.org/10.1155/2023/9780528
+   claim=d3c144ce-e9f7-46d7-a678-05d30da8b9f8 | importer=openalex_v1 | group=B | title=RETRACTED: Removal of oxytetracycline (OTC) in a synthetic pharmaceutical wastewater by a sequential anaerobic | doi=10.1016/j.biortech.2011.10.056 | published=2011-10-26 | retracted=2013-02-01 | dateFrom=Retraction Watch record 1212 | source=Retraction Watch record 1212: retraction of "RETRACTED: Removal of oxytetracycline (OTC) in a synthetic pharmaceutical w | sourceUrl=https://doi.org/10.1016/j.biortech.2011.10.056
+   claim=98fef9d0-850a-4373-99b0-8a3436f1a06a | importer=openalex_journals_v1 | group=A | title=Retracted: Evil Genius? How Dishonesty Can Lead to Greater Creativity | doi=10.1177/0956797614520714 | published=2014-02-18 | retracted=2023-07-06 | dateFrom=Retraction Watch record 45872 | notice=10.1177/09567976231187595 | source=Retraction notice for "Retracted: Evil Genius? How Dishonesty Can Lead to Greater Creativity" (DOI 10.1177/0956797623118 | sourceUrl=https://doi.org/10.1177/09567976231187595
+   claim=89d507da-40cb-4850-816b-c904ea2aaddb | importer=openalex_v1 | group=A | title=An Intelligent Gray Prediction Model Based on Fuzzy Theory | doi=10.1155/2022/8618586 | published=2022-09-25 | retracted=2023-12-20 | dateFrom=Retraction Watch record 58511 | notice=10.1155/2023/9765243 | source=Retraction notice for "An Intelligent Gray Prediction Model Based on Fuzzy Theory" (DOI 10.1155/2023/9765243) | sourceUrl=https://doi.org/10.1155/2023/9765243
+   claim=1917f622-d363-44ca-af9c-2d17003cb236 | importer=openalex_v1 | group=B | title=Retraction: Fatty acid synthase is a novel therapeutic target in multiple myeloma | doi=10.1111/j.1365-2141.2008.07114.x | published=2008-04-11 | retracted=2008-05-01 | dateFrom=Retraction Watch record 1409 | source=Retraction Watch record 1409: retraction of "Retraction: Fatty acid synthase is a novel therapeutic target in multiple m | sourceUrl=https://doi.org/10.1111/j.1365-2141.2008.07114.x
+   claim=7f0596a3-bd8a-448c-910b-d840f26ca2d4 | importer=openalex_journals_v1 | group=A | title=Procrastination, Deadlines, and Performance: Self-Control by Precommitment | doi=10.1111/1467-9280.00441 | published=2002-05-01 | retracted=2026-09 | dateFrom=the notice's publication date | notice=10.1177/09567976261488042 | source=Retraction notice for "Procrastination, Deadlines, and Performance: Self-Control by Precommitment" (DOI 10.1177/09567976 | sourceUrl=https://doi.org/10.1177/09567976261488042
+   claim=d6e9a348-a62c-4e06-a6e1-9a3c2f5263bb | importer=openalex_v1 | group=A | title=Construction of Urban Flood Disaster Emergency Management System Using Scenario Construction Technology | doi=10.1155/2022/8048327 | published=2022-03-15 | retracted=2023-08-09 | dateFrom=Retraction Watch record 50941 | notice=10.1155/2023/9807606 | source=Retraction notice for "Construction of Urban Flood Disaster Emergency Management System Using Scenario Construction Tech | sourceUrl=https://doi.org/10.1155/2023/9807606
+   claim=c7a4f8ed-f89c-4e03-ae1f-e23839cd2c24 | importer=openalex_v1 | group=B | title=RETRACTED: Optimization of pneumatic vortex processing for enhanced durability and reliability of machine part | doi=10.1051/e3sconf/202453801016 | published=2024-01-01 | retracted=2025-01-06 | dateFrom=Retraction Watch record 68685 | source=Retraction Watch record 68685: retraction of "RETRACTED: Optimization of pneumatic vortex processing for enhanced durabi | sourceUrl=https://doi.org/10.1051/e3sconf/202453801016
+
+   sample of 50 written to ~/er-export/corrections-2026-12-retractions/.sample.zqWMT7/retracted-papers.json
+
+   plan of 26695 claims written to ~/er-export/retraction-check/plan-retracted-papers.jsonl
+
+== 5. the count the write is held to
+   this run: 26695 to write + 0 carrying the batch = 26695 · recorded from the dry run: not recorded
+   dry run: nothing written. The write is the owner's, by hand (README.md).
+
+-- exit status: 0

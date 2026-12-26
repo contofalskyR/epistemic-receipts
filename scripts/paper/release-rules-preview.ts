@@ -100,7 +100,7 @@ async function main() {
   const planCols = "{claimId: 'VARCHAR', rowId: 'VARCHAR', date: 'TIMESTAMP', precision: 'VARCHAR', srcExt: 'VARCHAR', srcUrl: 'VARCHAR', srcName: 'VARCHAR', reason: 'VARCHAR'}";
   for (const [k, table] of [["plan-dates", "plan_dates"], ["plan-papers", "plan_papers"]] as const) {
     const f = opt(k);
-    await duck.run("CREATE TEMP TABLE " + table + " AS SELECT * FROM " + (f ? "read_json(" + q(f) + ", format = 'newline_delimited', columns = " + planCols + ")" : "(SELECT NULL::VARCHAR claimId, NULL::VARCHAR rowId, NULL::TIMESTAMP date, NULL::VARCHAR precision, NULL::VARCHAR srcExt, NULL::VARCHAR srcUrl, NULL::VARCHAR srcName, NULL::VARCHAR reason WHERE false)"));
+    await duck.run("CREATE TEMP TABLE " + table + " AS SELECT * FROM " + (f ? "read_json(" + q(f) + ", format = 'newline_delimited', columns = " + planCols + ")" : "(SELECT NULL::VARCHAR AS claimId, NULL::VARCHAR AS rowId, NULL::TIMESTAMP AS date, NULL::VARCHAR AS \"precision\", NULL::VARCHAR AS srcExt, NULL::VARCHAR AS srcUrl, NULL::VARCHAR AS srcName, NULL::VARCHAR AS reason WHERE false)"));
   }
   await duck.run(
     "INSERT INTO sim_sources BY NAME SELECT 'plan:' || srcExt AS id, any_value(srcName) AS name, any_value(srcUrl) AS url, srcExt AS externalId FROM (SELECT * FROM plan_dates UNION ALL SELECT * FROM plan_papers) p " +

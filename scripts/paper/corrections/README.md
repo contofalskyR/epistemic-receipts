@@ -19,6 +19,11 @@ scripts check the row count before and after inside the transaction.
 end of this file, with what was applied and the check afterwards; sections 1 to 3 and the entries
 below them are about the two batches of 2026-12-24.
 
+**Two more batches, on the dates of retractions, are prepared and not applied** (Build 7a,
+2026-12-25): `2026-12-retraction-dates.ts` and `2026-12-retracted-papers.ts`, each with an undo
+script. They are TypeScript and are run with `tsx`, not `psql`; the last section of this file has
+the whole, with the commands of the write and of the undo.
+
 ## Parts and switches
 
 `2026-12-undated-axis.sql`
@@ -494,3 +499,250 @@ carries the first wording until the paper pull request is merged.
   the file's earlier versions, and rewriting those would break the links of the corrections page
   to the commits it names (`LATER.md` §6). Leaving the repository as it is was the agent's
   recommendation in item 8 of the same page; the owner has not answered that part yet.
+
+## The batches of Build 7a: `retraction-dates-2026-12` and `retracted-papers-2026-12` (prepared; **not applied**)
+
+| Script | Batch id | What it changes | Claims the dry run of 2026-12-26 (UTC) would write |
+|---|---|---|---|
+| `2026-12-retraction-dates.ts` | `retraction-dates-2026-12` | the date of a retraction wherever it is stored, on claims already labelled REVERSED because of a retraction; in group A the row's source becomes the notice | 27,652 |
+| `2026-12-retracted-papers.ts` | `retracted-papers-2026-12` | one RECORDED to REVERSED row on each OpenAlex paper labelled RECORDED that is retracted with a known date | 26,695 |
+
+Asked for by the owner on 2026-12-25 (`docs/paper/decisions.md` §1i, step 4; the decisions of the agent are in
+§2i). Both read `docs/paper/retraction-check/results.csv.gz`, the check of every DOI of the three importers
+against Crossref, Retraction Watch and OpenAlex (`docs/paper/retraction-check/README.md`): the group of each
+claim (A, B, C, D), and in A and B the date, its precision and the notice. No date is guessed: a date is the
+one that file gives, at the precision it gives.
+
+### What is wrong
+
+Where a publisher replaces a paper's page with a notice, Crossref lists the paper as retracting itself, often
+dated to the day the paper went online. The importer of June took that as the day of the retraction. Of the
+26,624 retraction records, 7,156 have a retraction that can be dated (groups A and B) and on 2,054 of them the stored
+day is that date; 19,080 are retracted with no date that stands (group C). And 26,764 OpenAlex papers labelled RECORDED
+are retracted with a known date: the batch of 2026-06-02 was imported with the filter `is_retracted:true`, and
+the linker that labelled papers REVERSED reached only those with a retraction record.
+
+### What the scripts change
+
+They are TypeScript, run with `tsx` through Prisma, not SQL run with `psql` as the three earlier batches: the
+owner asked for `emitTransition` and for a guarded function of `lib/transition-contract.ts`, and those are
+TypeScript. `retraction-batches-lib.ts` holds what a batch decides for one claim, as functions without a
+database; `retraction-batches-run.ts` reads, prints and writes.
+
+**`retraction-dates-2026-12`**, for each claim of the three importers that is labelled REVERSED and has exactly
+one REVERSED row, which is a retraction row (on a retraction record its own; on a paper the row whose source
+is the retraction importer's source for the paper):
+
+- **A and B**: the REVERSED row takes the date and the precision the check found. On a retraction record
+  (`crossref_retractions_v1`) the same date also goes into `claimEmergedAt` and `claimEmergedPrecision` and
+  into the last sentence of the text ("… was retracted on 2019-11-20."; "in 2019-11" or "in 2019" where the
+  check has only the month or the year). On an OpenAlex paper only the row changes.
+- **A**: the row's source becomes the notice, a Source `crossref_retraction_notice_<DOI>` (address
+  `https://doi.org/<notice DOI>`, `ingestedBy = crossref_retraction_notices_v1`, primary, dated as Crossref's
+  record of the notice dates it), made if it is not there. Named from Crossref's records, not from the
+  publisher's page.
+- **C**: on a retraction record the last sentence of the text becomes "… was retracted; the date of the
+  retraction is not known." Its row and its `claimEmergedAt` stay; the export marks both as placeholders.
+  An OpenAlex paper in C is not changed.
+- **D**: nothing.
+- The row is changed through `amendRetractionRow` (`lib/transition-contract.ts`, beside `amendBaseline`),
+  the owner's one exception to Option A. It refuses any row that is not a REVERSED row of a claim of the
+  three importers, changes the date, the precision and the source and nothing else, adds and deletes no
+  row, and leaves `seq`, the reason and the row's id as they are.
+- The former values go into `metadata.corrections`, one entry for the batch: `batch`, `date`, `field`
+  ("retraction date"), `group`, `before` (the text, `claimEmergedAt` and its precision, the row's id, date,
+  precision and source), `after`, `rule`, `by`.
+
+**`retracted-papers-2026-12`**, for each claim of `openalex_v1` and `openalex_journals_v1` that is labelled
+RECORDED, has no REVERSED row, and is in A or B:
+
+- one row RECORDED to REVERSED through `emitTransition`, at the check's date and precision, with the reason
+  the lib writes (which notice or which Retraction Watch record, and where the date is from); the claim's
+  label follows the row, as `emitTransition` stamps it;
+- **A**: the source is the notice, as above. **B**: the retraction importer's source for the paper where
+  there is one, otherwise a Source `retraction_watch_record_<id>` (`ingestedBy =
+  retraction_watch_records_v1`, derivative, with the paper's own DOI as its address, because no other page
+  states the retraction);
+- `metadata.corrections` gets one entry (`field` "epistemicAxis", before RECORDED, after REVERSED with the
+  row's id, date, precision and source).
+- C and D keep their label.
+
+Both: one transaction a claim (timeout 30 s), eight claims at a time; a claim that carries the batch is
+passed over, so a run that stops is run again and goes on where it stopped. Neither sets `humanReviewed`.
+
+### What the batches leave (found by the dry runs; none of it is changed)
+
+`retraction-dates-2026-12`:
+
+| left as it is | claims |
+|---|---:|
+| group D (the record is itself a notice): not changed | 499 |
+| group A, but Crossref holds no record of the notice: not changed | 10 |
+| labelled REVERSED and nobody calls it retracted: listed, not changed | 9 |
+| its REVERSED row was written by another script (a source of its own) | 5 |
+
+`retracted-papers-2026-12`:
+
+| left as it is | claims |
+|---|---:|
+| group A, but Crossref holds no record of the notice: not changed | 69 |
+
+- **Group D** (8,236 claims: `openalex_v1` RECORDED 7,722, `openalex_v1` REVERSED 111, `openalex_journals_v1` RECORDED 14, `openalex_v1` SETTLED 1, `crossref_retractions_v1` REVERSED 388) is the owner's to decide; `docs/paper/decisions.md` 2.113 has the count
+  and a recommendation.
+- **Group A without a record of the notice at Crossref.** The owner said to check notices against Crossref's
+  record. Where Crossref has none, there is nothing to check, and the claim is left and listed
+  (`results.csv.gz`, `noticeAtCrossref = no`).
+- **The reasons of the rows are not rewritten.** The exception covers the date and the source. 973 REVERSED rows of
+  OpenAlex papers that the batch re-dates spell the former date in their reason, and the id of such a row
+  ends with the former date. The former date is in `metadata.corrections` as well.
+- **Derived tables are not refreshed**: `TrajectorySearchDoc` and `ClaimEmbedding` of the changed claims.
+- The sources the batches make stay after an undo, with nothing pointing to them.
+
+### Dry run (anyone; cannot write)
+
+```
+scripts/paper/corrections/dry-run-ts.sh 2026-12-retraction-dates
+scripts/paper/corrections/dry-run-ts.sh 2026-12-retracted-papers
+```
+
+`dry-run-ts.sh` refuses `--apply`, removes `DATABASE_URL` from the environment and connects as `app_ro`
+in a read-only session. `out/2026-12-retraction-dates.dryrun.out` and `out/2026-12-retracted-papers.dryrun.out`
+(2026-12-26 (UTC)): what each batch would write, by importer and group; what it leaves and why; how far the dates
+move; twelve examples; and the count the write is held to.
+
+- `retraction-dates-2026-12`: 27,652 claims. REVERSED rows re-dated 6,291; rows whose source
+  becomes the notice 8,013; texts of retraction records with the corrected date 5,101; texts
+  that now say the date is not known 19,080; notices that become a Source 4,373.
+- `retracted-papers-2026-12`: 26,695 rows to add; 26,584 with the notice as their source, 111
+  with the Retraction Watch record; notices that become a Source 23,909.
+
+The undo scripts have a dry run too (`dry-run-ts.sh 2026-12-retraction-dates.undo`): before the write they
+find nothing to undo.
+
+**The samples for the owner** are made outside the repository:
+
+```
+scripts/paper/corrections/retraction-batches-sample.sh ~/er-export/corrections-2026-12-retractions
+```
+
+It runs the two dry runs and writes `retraction-dates-sample.pdf` and `retracted-papers-sample.pdf`: 50 claims
+each, one from each importer and group in turn, with the value now and the value after and the links to the
+paper and the notice; what the batch leaves and why; and, in the first, every claim labelled REVERSED that
+nobody calls retracted.
+
+### The write (owner only, by hand, role `app`)
+
+From the repository root, on the branch `paper/scientific-data`, in this order (the second batch does not
+depend on the first, but the count of each was taken with the other not yet run):
+
+```
+( set -a; . ./.env.local; set +a; mkdir -p logs
+  npx tsx scripts/paper/corrections/2026-12-retraction-dates.ts --apply 2>&1 | tee logs/2026-12-retraction-dates.apply.log )
+
+( set -a; . ./.env.local; set +a; mkdir -p logs
+  npx tsx scripts/paper/corrections/2026-12-retracted-papers.ts --apply 2>&1 | tee logs/2026-12-retracted-papers.apply.log )
+```
+
+What a script does with `--apply`:
+
+1. connects with `DATABASE_URL`, prints the sections of the dry run;
+2. **stops before writing (exit 3)** if the number of claims to write plus the number that already carry
+   the batch is not the number recorded from the dry run
+   (`2026-12-retraction-batches.expected.json`: 27,652 and 26,695). The guard covers the whole run, so
+   it holds on a run that is resumed;
+3. writes claim by claim, each in a transaction of its own, and prints its progress;
+4. reads the database again and prints `COMPLETE` with the number of claims that carry the batch, or exits
+   with 4 and says how many are left. Run it again in that case: it goes on where it stopped.
+
+Running it again after `COMPLETE` writes nothing. Expect about 15 to 30 minutes for the first and 30 to 45 for the second
+(27,652 and 26,695 transactions, eight at a time; the time depends on the connection).
+
+After the writes the agent checks read-only (`DRYRUN_LABEL=after scripts/paper/corrections/dry-run-ts.sh …`):
+nothing left to write, the number of claims carrying each batch, and the row count of `ClaimStatusHistory`
+(unchanged by the first batch, larger by 26,695 after the second).
+
+### Undo (owner only, by hand, role `app`)
+
+```
+( set -a; . ./.env.local; set +a; mkdir -p logs
+  npx tsx scripts/paper/corrections/2026-12-retraction-dates.undo.ts --apply 2>&1 | tee logs/2026-12-retraction-dates.undo.log )
+
+( set -a; . ./.env.local; set +a; mkdir -p logs
+  npx tsx scripts/paper/corrections/2026-12-retracted-papers.undo.ts --apply 2>&1 | tee logs/2026-12-retracted-papers.undo.log )
+```
+
+- The undo of `retraction-dates-2026-12` puts back, from each claim's own `metadata.corrections` entry, the
+  text, `claimEmergedAt` and its precision, and the row's date, precision and source (through
+  `amendRetractionRow` with the former source), and takes the entry out. It refuses a claim whose values
+  are no longer the ones the batch wrote.
+- The undo of `retracted-papers-2026-12` deletes the one row the batch added (by the id in the entry),
+  sets the label back to RECORDED and takes the entry out. It refuses a claim that got a later row.
+  **This is the one place where a history row is deleted**, and only a row that the batch itself added and
+  that its entry names.
+- Either can be run without the count file; each prints how many claims carry the batch and how many it put
+  back. The sources the batches made are left.
+
+### Tested
+
+`test/test-retraction-batches.sh`, on a database of its own in a throwaway local cluster built from the
+Prisma schema (53 checks): the dry run writes nothing and its session is read-only; without a recorded
+count, and with a wrong one, the write stops with exit 3 and nothing is written; after the write every group
+has the values above (A: row date, precision and source, text, `claimEmergedAt`; B: no change of source; C:
+the text only; D, a claim nobody calls retracted, a claim with a REVERSED row of another script, and a group-A
+claim whose notice has no record: untouched); a second run writes nothing; the second batch adds its rows
+and stamps the label; the undo of both brings every claim and every history row back to the starting state,
+compared as checksums; the sources made by the batches stay. `tests/unit/transition-contract-retraction.test.ts`
+(12 tests) holds `amendRetractionRow` to its guards. `retraction-check.py selftest` (28 checks) holds the
+groups to their rules.
+
+### The `/corrections` entries (drafts; they go on the page after the writes, with the date of the write)
+
+```ts
+  {
+    date: "<the UTC date of the write>",
+    kind: "CORRECTED",
+    source: "crossref_retractions_v1, openalex_v1, openalex_journals_v1 (retraction dates)",
+    title: "27,652 records of retracted papers: the day of the retraction is corrected or newly sourced where it is known, and said to be unknown where it is not",
+    description:
+      "The importer of retraction records read Crossref's list of retracted works in 2026 and took the date in Crossref's record of the retracted paper as the day of the retraction. Where a publisher retracts a paper by replacing its page, Crossref lists the paper as retracting itself, and the date it gives is often the day the paper first went online. Many records therefore stated the paper's day of publication as the day it was retracted. On 25 December 2026 every DOI of the retraction records and of the research-paper records was looked up again at Crossref and in the data file of Retraction Watch, and each retracted paper was put in one of four groups. A: Crossref lists a separate retraction notice, dated after the paper. B: no separate notice, but Retraction Watch records the retraction with a date after the paper's publication. C: retracted, with no date that stands. D: the record is itself a retraction notice. In A the date of the retraction is now Retraction Watch's date for the notice or, where it has none, the notice's own date of publication; in B it is Retraction Watch's date for the retraction. The date is corrected wherever the record stored it: in its text, in its date field and in its status-history entry. In A the history entry now cites the notice. In C the text of a retraction record now says that the date of the retraction is not known. No date was guessed. The former values of every changed record are kept in its metadata, and the correction can be undone from them.",
+    details: [
+      "Records of the three importers labelled REVERSED, by group: A 8,025 · B 3,841 · C 25,506 · D 499. Of the 26,624 retraction records: A 4,851 · B 2,305 · C 19,080 · D 388",
+      "Changed: 6,291 status-history entries re-dated · 8,013 entries that now cite the retraction notice (4,373 notices) · 5,101 retraction records whose text states the corrected date · 19,080 whose text now says that the date is not known",
+      "How far the date moved on the retraction records that were re-dated: later by more than a year on 4,025 · later by a year or less on 1,053 · earlier on 22",
+      "In group C the status-history entry and the date field of a retraction record keep the former date, because neither can be empty. The data release marks both as placeholders and does not count such an entry as a dated change",
+      "Not changed: the 499 records in group D, which by Crossref's record are themselves retraction notices; 10 records in group A whose notice Crossref has no record of; and the stated reason of the history entries, 973 of which still spell the former date",
+      "Cause: read from the records and from Crossref's answers; the import script was not changed in this correction and has to be changed before it runs again",
+      "The comparison was made by code against the records of Crossref and Retraction Watch as they were on 25 December 2026. A language model wrote the code and drafted this entry. No person has read the notices one by one",
+    ],
+    recordsAffected: 27652,
+    resolutionLinks: [
+      { label: "Correction script", href: "https://github.com/contofalskyR/epistemic-receipts/blob/<commit>/scripts/paper/corrections/2026-12-retraction-dates.ts" },
+      { label: "Dry run", href: "https://github.com/contofalskyR/epistemic-receipts/blob/<commit>/scripts/paper/corrections/out/2026-12-retraction-dates.dryrun.out" },
+      { label: "The check of every retraction, and its results", href: "https://github.com/contofalskyR/epistemic-receipts/blob/<commit>/docs/paper/retraction-check/README.md" },
+    ],
+  },
+  {
+    date: "<the UTC date of the write>",
+    kind: "CORRECTED",
+    source: "openalex_v1, openalex_journals_v1 (retracted papers)",
+    title: "26,695 records of retracted research papers were labelled as never challenged: they are now labelled as retracted, with the date and the notice",
+    description:
+      "On 2 June 2026 the largest research-paper importer added 50,372 papers with a filter for papers that OpenAlex flags as retracted, about one in six of its records. A paper was then labelled REVERSED only where the project also held a retraction record for it, so 39,152 of those papers kept the label RECORDED, which says that nothing has challenged the paper. The check of 25 December 2026 (see the entry on retraction dates) found that 26,764 research-paper records labelled RECORDED are of papers retracted with a date that stands: Crossref lists a separate retraction notice dated after the paper (group A), or Retraction Watch records the retraction with a date after the paper's publication (group B). 26,695 of them now carry one more status-history entry, from RECORDED to REVERSED, dated to the retraction and citing the notice or the Retraction Watch record, and their label is REVERSED. The date is Retraction Watch's date for the notice or, where it has none, the notice's own date of publication; in group B it is Retraction Watch's date for the retraction. No date was guessed. Nothing else of a record changed.",
+    details: [
+      "By importer: openalex_v1 26,682 · openalex_journals_v1 13. 26,584 entries cite the retraction notice (23,909 notices) and 111 the Retraction Watch record",
+      "Still labelled RECORDED: 4,644 papers that are retracted with no date that stands (group C), 7,736 records that are themselves retraction notices (group D), and 69 papers whose notice Crossref has no record of",
+      "The notices were checked against Crossref's record of each notice, not against the publishers' pages, which refuse automated requests",
+      "The semantic-search embeddings and the search documents of these records have not been recomputed",
+      "Cause: read from the records; the import script was not opened or changed in this correction",
+      "The comparison was made by code against the records of Crossref, Retraction Watch and OpenAlex as they were on 25 December 2026. A language model wrote the code and drafted this entry. No person has read the notices one by one",
+    ],
+    recordsAffected: 26695,
+    resolutionLinks: [
+      { label: "Correction script", href: "https://github.com/contofalskyR/epistemic-receipts/blob/<commit>/scripts/paper/corrections/2026-12-retracted-papers.ts" },
+      { label: "Dry run", href: "https://github.com/contofalskyR/epistemic-receipts/blob/<commit>/scripts/paper/corrections/out/2026-12-retracted-papers.dryrun.out" },
+      { label: "The check of every retraction, and its results", href: "https://github.com/contofalskyR/epistemic-receipts/blob/<commit>/docs/paper/retraction-check/README.md" },
+    ],
+  },
+```
+
+As on the earlier entries, the detail lines say that the rows were drafted by a language model's code.

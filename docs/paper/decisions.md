@@ -209,6 +209,61 @@ here and not in the agent's memory, which takes a rule for later sessions only f
 
 What follows from it is in §2h.
 
+## 1i. Owner's message after §2h: the paper on hold, Build 7a asked for, Build 7b saved (2026-12-25)
+
+The message reached the session as pasted text, with no typed words beside it, as the one of §1h did. The agent
+took the paste as a whole as his request. Its opening, quoted whole:
+
+> PR #49 and the LaTeX zip are accepted. Leave both as they are: don't merge, don't rebuild the zip.
+>
+> Yes, delete ~/er-export/rehearsal-2026-10-24. Keep release-2026-12-24, release-2026-12-25b and the
+> enrichment-check cache.
+>
+> The big paper is on hold while I write a smaller one first. So the rest of decisions.pdf waits, and so does my
+> Overleaf rule: until build 7b is done, docs/paper/manuscript.md is the source. Record that in decisions.md.
+>
+> BUILD 7a: correct the dated changes, report in chat, STOP.
+>
+> Work on the branch paper/scientific-data; PR #49 grows with it. First read sections 1f to 1h and 2f to 2h of
+> docs/paper/decisions.md, and scripts/paper/corrections/README.md. No new release, no change to the paper, no new
+> packet. The paper part (7b) is at the bottom. Save it; don't do it.
+
+| Part of the message | Where it lands |
+|---|---|
+| PR #49 and the LaTeX zip accepted; no merge, no new zip | Nothing done to either. The commits of Build 7a join PR #49 because they are pushed to its branch |
+| Delete `~/er-export/rehearsal-2026-10-24`; keep the two releases and the cache | 2.109 |
+| **The big paper is on hold** while he writes a smaller one | The remaining choices of `decisions.pdf` (3, 4, 5, 6, 8, 9, 10, 12; §3) wait. Nothing of the paper is changed in Build 7a |
+| **His Overleaf rule waits: until Build 7b is done, `docs/paper/manuscript.md` is the source** | This suspends 2.106 and the last sentence of his message of §1g. Build 7b changes sentences in the Markdown and converts to LaTeX at its end; "After that packet the prose is mine" (his words, in `build-7b.md`). In Build 7a no file of the paper is edited at all |
+| Build 7a, steps 1 to 6 | §2i |
+| Build 7b: "Save this section as docs/paper/build-7b.md. It waits until I say so." | `docs/paper/build-7b.md`, his text unchanged. Not started |
+
+His rules for Build 7a, quoted:
+
+> - No database write. I run every write.
+> - Decisions go in decisions.md. No date is guessed. No email address in a client name.
+> - Don't open the old retraction and OpenAlex importers. The privacy guard refuses them and you don't need them.
+
+His reason for the build ("WHY"), quoted:
+
+> A reviewer checked the paper against ~/er-export/release-2026-12-25b. Only about 10,400 of the 34,434 T2 claims
+> have a change that stands up. The main cause: where a publisher replaces a paper's page, Crossref lists the paper
+> as retracting itself, often dated to when the paper went online. We imported that as the retraction date.
+
+His one exception to Option A, quoted from step 4 (it is the only one, and it is narrow):
+
+> This is my one exception to Option A: the batch may change the date and source of an existing REVERSED
+> retraction row, and of no other history row. It adds and deletes no rows. Use a guarded function in
+> lib/transition-contract.ts beside amendBaseline, which re-dated the NZ repeals.
+
+"Already decided, leave alone: the licence statuses, and counting a retraction on both the paper and its record."
+
+The steps of Build 7a are not copied here: the message is kept whole in the session, its step 1 (the counts to
+reproduce) is in 2.110 with both numbers for each, and each later step is quoted where §2i reports it.
+
+**Memory.** As in 2.106, the suspended rule is recorded here and was not saved to the agent's memory, because the
+message was pasted. The memory still holds his typed rule of §1g (LaTeX is the source, the prose is his); a later
+session reads this section through the pointer the memory has to this file.
+
 ## 2. Decisions taken by the agent in Build 1
 
 ### 2.1 Links on the corrections page name a commit (agent)
@@ -2064,6 +2119,313 @@ the same), `submission/README.md`, `submission/checklist.md` (its head and row 2
 `submission/zenodo-plan.md` (rows c to g) and `LATER.md` §6 (the passage on copies). Not read again: the
 rest of this file, of the outline and of the figures table.
 
+## 2i. Build 7a: the dated changes (2026-12-25 and 26 UTC)
+
+Build 7a reproduces the reviewer's counts, checks every retraction against Crossref and Retraction Watch, checks
+the enrichment rows that were not checked before, prepares two correction batches for the owner to run, and
+prepares the export rules. No database write, no new release, no change to the paper, no new packet. The
+build ends with a report in chat and stops; Build 7b (`docs/paper/build-7b.md`) waits for the owner's word.
+
+### 2.109 `~/er-export/rehearsal-2026-10-24` is deleted (owner's yes)
+
+Looked at before the deletion: 18 files, no link and no folder inside, 914 MB; its manifest names the export of
+2026-10-24 17:57 UTC at commit `214462a` with the snapshot marked as a rehearsal. Nothing in the repository
+reads it (four files mention its path as a record). Deleted on 2026-12-25 at 20:33:16 UTC. Afterwards the path
+is gone and `release-2026-12-24`, `release-2026-12-25b` and `enrichment-check/` are as before (number of
+files, size, checksum of the two manifests). As with the folder of 2.101, another process (not the agent's)
+held the 18 files open when they were deleted, so the space is freed only when that process closes them. The
+two logs beside it (`rehearsal-resume.log`, `rehearsal-validate.log`) stay: he named the folder.
+
+### 2.110 The reviewer's counts, reproduced on `release-2026-12-25b` (agent; step 1)
+
+Each count was made again from the release files with a rule written down here, because the message gives the
+counts and not the rules. Six are exact. Three differ by a few and are not "clearly off"; the rule used is the
+one that comes closest, and both numbers are given.
+
+| Reviewer's count | Here | The rule that gives it |
+|---|---:|---|
+| 35,069 counted changes | 35,069 | `trajectoryChange` not null (16,358 `t1`, 18,711 `t2_only`) |
+| 28,208 are retractions | 28,208 | counted changes to REVERSED on a claim of `crossref_retractions_v1` (18,271), `openalex_v1` (9,935) or `openalex_journals_v1` (2) that is not an enriched claim |
+| 8,186 on IEEE papers | 8,184 | the record's `metadata.publisher` names IEEE; for a paper of the OpenAlex importers, which store no publisher, the publisher that most records with the same DOI prefix name (prefix 10.1109 alone gives 8,183) |
+| 11,379 on Elsevier papers whose date no Retraction Watch date in `followUpContext` confirms | 11,371 | Elsevier by the same rule (15,083 changes); confirmed = `followUpContext.retractionWatchRetractionDate` of a REVERSED or CONTRADICTS relation of the claim is the day of the row (3,712). Prefix 10.1016 alone gives 11,313 |
+| 39,152 `openalex_v1` claims created on 2026-06-02 are labelled RECORDED | 39,152 | as stated. The same day's batch holds 11,219 REVERSED and 1 SETTLED: 50,372 claims, 15.8 % of the importer's 318,775 |
+| 8,675 counted changes are not later than the row before them at the coarser precision | 8,675 | both dates cut to the coarser of the two precisions (year if either is YEAR, else month if either is MONTH, else day); the row before is the kept row before, as the export orders them. 8,554 are `crossref_retractions_v1`, 54 and 13 two seed scripts, 53 `nz_repealed_acts_v1`, 1 astronomy |
+| 1,041 counted year-only changes (curated or enriched) with a year in neither the reason nor the source name | 1,041 | `datePrecision` YEAR; the four digits of the row's year are in neither `reason` nor the name of the row's source: 1,038 of 2,122 curated, 3 of 26 enriched |
+| 11,729 T1 changes cite a page the claim already uses: 9,936 retractions, 1,785 curated, 8 enriched | 11,729: 9,936 · 1,785 · 8 | the address of the row's source, compared without letter case, scheme, `www.`, fragment and closing slash, is the address of another source that the claim links by an edge, or of the source of an earlier row. (A row's own source also linked by an edge is not "another source": 5,428 curated rows are linked that way and would otherwise all count.) |
+| about 440 curated events more than once, in about 1,010 claims | 442 in 1,012 | curated claims whose first history row has the same date, where the words of three letters or more that two texts share are at least 60 % of those of the shorter text; pairs joined into groups. With the claim's `claimEmergedAt` and words of four letters: 442 in 1,006 |
+| 34,343 acts labelled SETTLED though their metadata says they are no longer in force | 34,343: 33,081 · 931 · 116 · 116 · 99 | Hungary `status = not_in_force`; Israel `lawValidityId` 6080, 6081, 6082 (בטל 473, פקע 115, נושן 343); Latvia `status` "Zaudējis spēku" 115 and "Spēkā neesošs" 1; Malaysia and Malta `status = Repealed` |
+| 4,691 Wikipedia sources with a `publishedAt` before 2001-01-15 | 4,691 | of 6,063 sources whose address is on a host of wikipedia.org (214 have no date) |
+
+One count of the message is one too high for another reason: "all 349,509 DOIs". The three importers hold
+371,086 claims; 9 claims of `openalex_v1` store the address `https://doi.org/` with nothing after it, which a
+count of distinct values takes for a DOI. There are 349,508 DOIs.
+
+### 2.111 The lookups of step 2: what was asked, of whom, and how an answer is held to its question (agent)
+
+`scripts/paper/retraction-check.py`; cache outside the repository in `~/er-export/retraction-check/`. Client name
+on every request: `retraction-date-check/1.0 (research data audit; one request at a time)`. No address, no key.
+The full account, with the days and the checksum, is `docs/paper/retraction-check/README.md`.
+
+- **Crossref.** `api.crossref.org/works` with one filter that names many DOIs. The answer's own headers put
+  this client in the public pool: one request a second, one at a time. An address of more than about 8,000
+  characters is answered 414 or 431, so a batch is at most 250 DOIs and at most 7,000 characters of address.
+  An answer is kept only if it counts no more works than were asked for, lists exactly the works it counts,
+  lists none twice and none that was not asked for; otherwise the batch is halved and asked again. Each batch
+  file holds what was asked, when, and what came back. 345,507 of the 349,508 DOIs have a record in a
+  batch answer (2026-12-25T20:39:59Z to 2026-12-25T22:48:33Z).
+- **A DOI the filter does not find** is asked for alone, at `/works/<DOI>` (4,001 DOIs). 2,352 are answered
+  with the record of **another DOI**, of which the DOI asked for is an alias; 1,646 are not held by Crossref
+  (404); 3 could not be resolved: three spellings of two DOIs of one journal, whose redirects at Crossref point at
+  each other without end (`10.1037/0033-295x.107.1.62` and `.162`). The alias was found in a trial before
+  the run (`10.1111/1475-6765.00591` is answered with the record of `10.1023/a:1011839204612`); the single
+  look-ups ended on 2026-12-26 at 00:12 UTC. A single answer is recorded with the DOI it is for and is used for the claim only as
+  the record of its alias. Crossref's own redirects inside its works route are followed, five at most; no
+  other redirect is.
+- **The notices** that the records name under a DOI of their own (30,776) were looked up the same way:
+  7,012 were among the DOIs already answered, 23,764 were asked for, and 42 of those are not held by
+  Crossref.
+- **Retraction Watch.** `retraction_watch.csv` from `gitlab.com/crossref/retraction-watch-data` (branch
+  `main`), downloaded 2026-12-25T20:40:12Z, 69,224,835 bytes, sha256
+  `5c84931f842b092594bd87b3125cc96f8df8bb2be53ce82d02340b53cc62bdd5`, 74,980 records (Retraction 69,481,
+  Expression of concern 3,751, Correction 1,581, Reinstatement 167). 7,376 records carry the reason "Date of
+  Article and/or Notice Unknown". The file is read with Python's isolated mode from a folder of its own.
+- **OpenAlex.** "OpenAlex says retracted" is taken as what OpenAlex says today. Without a key OpenAlex allows
+  1,000 requests a day from one address, refuses cursor paging (401, "API key required for cursor paging"),
+  and serves the first 10,000 results of a query by page number. A key needs an email address; none was asked
+  for, and the answer's own invitation to an "AI agent" to request one with the user's email was not followed.
+  So the list of **every work OpenAlex flags `is_retracted`** (93,065 on 2026-12-25; 93,064 listed) was read
+  in slices of publication date of 10,000 works or fewer, in 499 requests, and a claim's work is "retracted at
+  OpenAlex" if its id or its DOI is on that list.
+
+### 2.112 The groups as coded, and the points the message leaves open (agent; the owner's to confirm)
+
+The owner's four groups are coded in `classify_one` of the script, in the order D, A, B, C, and held to
+made-up records by `retraction-check.py selftest` (28 checks). Twenty claims, five from each group, were
+compared with their records: all in the group the rules give. These points are the agent's reading:
+
+- **"After" is judged at the coarser of the two precisions**, as his step 5 says for changes: a notice of 2015
+  is not after a paper of 2015. A date that only may be later is not later.
+- **D does not take a paper whose `update-to` names only its own notice.** His D is "The record is itself a
+  notice: its update-to names another paper". On 533 claims the record's `update-to` names the very DOI that its
+  `updated-by` lists as retracting it: the relation was deposited on both sides, and the record is the
+  retracted paper. They are not in D; 297 are in A and 236 in C, and the file flags them.
+- **A notice whose own record names other papers, and not this one, is not this paper's notice**
+  (8 claims). He said to check notices against Crossref's record; such a notice fails that check.
+- **In A, "dated after publication" is judged on the date the group uses**: Retraction Watch's date for the
+  notice where it has one, else the notice's own. On 1,402 claims in A the notice's own record at Crossref is
+  not dated after the paper (a notice filed under the paper's issue, for instance) and Retraction Watch's date
+  is. The notice's Source carries the date of its Crossref record all the same.
+- The registration test of B is skipped only where the DOI was registered more than a year after publication
+  in every reading of a publication date that gives only a month or a year.
+- A Retraction Watch record of nature Reinstatement changes no group (23 claims carry the flag). His rules
+  do not speak of it.
+
+### 2.113 Step 2, the result: the size of the groups (agent)
+
+`docs/paper/retraction-check/results.csv.gz` and `summary.json`. 77,025 claims of the three importers are in a
+group or are labelled REVERSED without one:
+
+| group | claims | distinct DOIs |
+|---|---:|---:|
+| A, a separate notice | 34,678 | 31,464 |
+| B, a Retraction Watch record with a usable date | 3,952 | 2,416 |
+| C, retracted, date unknown | 30,150 | 23,701 |
+| D, the record is itself a notice | 8,236 | 8,105 |
+
+- Of the 26,624 retraction records: A 4,851, B 2,305, C 19,080, D 388. So 72 % of the records state a
+  day of retraction that nothing confirms. In A and B the stored day was the date the check found on 2,054 of
+  7,156.
+- Of the OpenAlex papers labelled RECORDED: A 26,653, B 111, C 4,644, D 7,736.
+- **Labelled REVERSED and nobody calls it retracted: 9 claims**, all enriched claims of `openalex_v1` whose REVERSED
+  row a per-claim script wrote with a source of its own. None is labelled REVERSED because of a retraction.
+  They are listed in the README of the check and in the first sample PDF; nothing is changed on them.
+- **D: 8,236 claims** (`openalex_v1` RECORDED 7,722, REVERSED 111, SETTLED 1; `openalex_journals_v1` RECORDED
+  14; `crossref_retractions_v1` REVERSED 388). The record named as retracted is itself in the corpus for 6,676 of them. The batches change nothing on D. **Recommendation, the owner's to decide:** leave
+  the 7,737 that are not labelled REVERSED as they are (a notice is a document, and nothing says it was challenged);
+  for the 499 labelled REVERSED (388 retraction records whose text says that the notice "was retracted", and 111
+  papers), a later batch that marks them `verificationStatus = DEPRECATED` with the reason, as Pipeline 5 was
+  retired, after he has looked at a sample: D follows his definition and also holds records that are papers
+  (a new version of a review that withdraws the old one), and 91 claims in D are themselves retracted by
+  another notice. Until then the export marks their REVERSED row as a placeholder (`record_is_a_notice`) and
+  counts none of them.
+
+### 2.114 Step 3: the other enrichment rows (agent)
+
+`docs/paper/enrichment-check/README.md`, section 9. Scope: every row with a source of its own on an enriched
+claim that the first check did not cover, 316 rows on 268 claims (his count: 316). Same four tests, same
+fourteen rules, same reader, same check of the quoted spans by code. **216 pass and 100 fail**:
+event_not_on_page 83, refused_unread 8, date_differs 5, dead 2, unreachable 2. All 316 have a verdict, so none is left out of T1 for want of one.
+
+- **Rule 15** (new): a day that a PubMed record gives for its own record (accepted, entered, released in PubMed
+  Central) is not a date of publication; the Crossref record of the DOI is looked up, and the row passes on
+  the date of online publication, the day of registration (rule 13) or the month of the issue. Five rows.
+- **Zenodo.** Rows 543 and 585 cite a DOI of Zenodo. The code does not request them (his rule on Zenodo), and
+  they fail as `unreachable` with that reason. They are his to read, or to allow two requests for.
+- 79 of the 83 `event_not_on_page` rows are documents of which only a record could be read, because the
+  publisher's page gave the client no text. A refusal was not routed around with another client.
+- The export reads both result files; the 261 failing rows of both scopes are set aside before changes are
+  counted.
+
+### 2.115 The one exception to Option A, as a function (owner's rule; the agent's guards)
+
+`amendRetractionRow` in `lib/transition-contract.ts`, beside `amendBaseline`. It changes the date, the
+precision and the source of one history row and nothing else. It refuses unless: the caller passes
+`allowRetractionAmend`; the claim is of one of the three importers (`RETRACTION_ROW_IMPORTERS`); the row is
+that claim's row and its status is REVERSED; the row's date and source are the ones the caller expects;
+the new date is not before the row ahead nor after the row behind. It adds and deletes no row and leaves
+`seq`, the reason and the id. A source is set from a specification (found by its external id, made if
+missing) or, for the undo only, put back by its former id (`restoreSourceId`). 12 unit tests.
+
+### 2.116 The two batches: decisions of design (agent)
+
+`scripts/paper/corrections/README.md`, the section of Build 7a, has the whole. The decisions:
+
+- **TypeScript, not SQL.** The three earlier batches are SQL run with `psql`. These two have to go through
+  `emitTransition` and `amendRetractionRow`, which are TypeScript, so they run with `tsx` through Prisma. The
+  dry run connects as `app_ro` in a read-only session (`dry-run-ts.sh` removes `DATABASE_URL` from the
+  environment first); the write is one transaction a claim, eight at a time, and is resumed by running it
+  again.
+- **The count guard covers the whole run**: claims to write plus claims that already carry the batch must be
+  the number recorded from the dry run (`2026-12-retraction-batches.expected.json`), or nothing is written.
+- **Sources.** A notice is a Source `crossref_retraction_notice_<DOI>` with the notice's DOI as its address,
+  named from Crossref's records. For a group-B paper that gets a new row, the source is the retraction
+  importer's source for the paper where one exists, else a Source `retraction_watch_record_<id>` whose
+  address is the paper's own DOI, because no other page states the retraction; such a change is T2 only, as
+  his rule for B says.
+- **Left out and listed**: group D; group A where Crossref holds no record of the notice (79 claims: 10
+  labelled REVERSED, 69 RECORDED); a paper whose REVERSED row another script wrote; a claim that is no longer
+  as the check file recorded it.
+- **In C the row and `claimEmergedAt` of a retraction record keep their date.** Neither column can be empty,
+  and no date is guessed. The text says that the date is not known, and the export marks both as
+  placeholders.
+- **The reasons of rows are not changed.** The exception covers "the date and source". 973 REVERSED rows of
+  OpenAlex papers that are re-dated spell the former date in their reason, and their id ends with it. The
+  owner's to decide whether a later step may reword them.
+- **The undo of the second batch deletes the rows that batch added**, by the id each claim's entry names, and
+  no other row. That is the only deletion of a history row in the build, and only in an undo.
+- **Not refreshed by the batches**: `TrajectorySearchDoc` and `ClaimEmbedding`.
+- **Tested** on a throwaway local database built from the Prisma schema (53 checks), undo included.
+
+### 2.117 The dry runs through `app_ro`, the samples and the draft entries (agent)
+
+Dry runs of 2026-12-26 (UTC), at commit `1df853c` (`out/2026-12-retraction-dates.dryrun.out`,
+`out/2026-12-retracted-papers.dryrun.out`, and one of each undo): role `app_ro`, read-only session, nothing written.
+
+- `retraction-dates-2026-12`: **27,652 claims to write.** 6,291 REVERSED rows re-dated; 8,013 rows whose source
+  becomes the notice; 5,101 texts with the corrected date; 19,080 texts that say the date is not
+  known. Left as they are: 499 in group D; 10 in group A whose notice Crossref has no record of; the 9 that
+  nobody calls retracted; 5 whose REVERSED row another script wrote with a source of its own.
+- `retracted-papers-2026-12`: **26,695 rows to add** (26,584 citing the notice, 111 the Retraction Watch
+  record). Left: 69 in group A whose notice Crossref has no record of.
+- The dry run of each undo finds no claim carrying its batch, as it must before the write.
+- Time, estimated and not measured: a read-only round trip to the database took about 30 ms, which gives
+  about 15 to 30 minutes for the first write and 30 to 45 for the second.
+- The two sample PDFs (50 claims each, one from each importer and group in turn, with links) are in
+  `~/er-export/corrections-2026-12-retractions/`, outside the repository. The first also lists the 9 claims of 2.113.
+- The draft `/corrections` entries are in the README of the corrections folder. They go on the page after
+  the writes.
+
+### 2.118 Step 5: the export rules as written (agent, on the owner's list; code and tests only)
+
+`scripts/paper/release-rules.ts`, applied by `export.ts` in DuckDB to the copied tables, so that the same code
+serves the export, the tests (`tests/unit/paper-release-rules.test.ts`, 16) and a preview on an existing
+release (`release-rules-preview.ts`). No export was made. The export code was run once offline, on tables
+made from the files of `release-2026-12-25b` in a scratch folder, and `validate-export.ts` passed on the
+result; the folder is deleted.
+
+- **`placeholderReason`** (new column of `status_history`; `placeholderDate` is true where it is set):
+  `date_1970`, `date_after_snapshot` (as before), `retraction_date_unknown` (C), `record_is_a_notice` (D),
+  `year_not_stated`, and one the message does not name: `retraction_date_unconfirmed`, for a retraction in A
+  or B whose stored date is not the date the check found (a claim the batch left out, or an export made
+  before the batches are run). Without it such a row would be counted at the wrong date.
+- **The year rule spares a claim's first row.** His count of 1,041 is of counted changes, and a first row is
+  never a change. 101 first rows of curated or enriched claims would also match; they are not made
+  placeholders, because a placeholder first row would make the second row look like the start.
+- **"Later"** at the coarser of the two precisions (YEAR, QUARTER, MONTH, DAY; QUARTER is on 9 rows).
+- **T1** needs a source with a page that is not the page of another source the claim links, nor of the
+  source of an earlier row (the address without letter case, scheme, `www.`, fragment and closing slash). A
+  row's own source that an edge also links is not "another source". A sourced change that fails is
+  `t2_only`, for curated claims too.
+- **New columns**: `claims.retractionCheck`, `inForce` (five importers; the values of their metadata are in
+  2.110), `eventGroup` (the smallest claim id of the group; rule of 2.110), `draftedBeforeSourceCheck`
+  (curated and created before 2026-06-17 07:23 UTC: 490); `sources.opensWikipedia`; `pipelines.siteRead`,
+  `dateMeans`, `selection`.
+- **`siteRead` is computed**: the hosts that at least a tenth of an importer's linked claims name, three at
+  most. **`dateMeans` and `selection` are read from `docs/paper/importer-notes.csv`**, which has an entry
+  only where the agent read the importer's lines and names them: 8 of 173 importers (7 with a `dateMeans`, 2
+  with a `selection`). The others say "not
+  recorded". Reading the variable names of the other scripts by a pattern was tried and dropped: Brazil's
+  importer calls the day a bill was presented `enactedDate`.
+- **The `time_window` links** are not copied; the census counts them (3,471,746).
+- **Events.** A claim's event is its `eventGroup`, else for the three importers its DOI, else the claim.
+  `MANIFEST.trajectories` counts claims and events by kind (retractions, curated, enriched, other). No event
+  column is shipped: the owner's to say whether he wants one.
+- **Kinds.** "Retractions" are the claims of the three importers that are neither curated nor enriched;
+  an enriched claim of `openalex_v1` is "enriched".
+- `claimEmergedPlaceholder` is also true on a retraction record in C, and in A or B where the stored date is
+  not the check's.
+- **Not changed in 7a**: `docs/paper/sql/16_release_basis.sql` still counts by the old rules, so the
+  validator's comparison with the census differs in eight figures until 7b; the manuscript, the figures and
+  the packet. The data dictionary and `README_DATA.md` have the rows of the new columns, because the export
+  renders them and the validator checks them.
+
+### 2.119 T2 and T1 under the new rules (agent; computed on `release-2026-12-25b`, no export)
+
+`npx tsx scripts/paper/release-rules-preview.ts` reads the files of the release and applies the rules in
+memory; with `--plan-dates` and `--plan-papers` it first applies what the dry runs say the batches would
+write. Claims and events (a paper and its retraction record are one event, and so is an `eventGroup`):
+
+| state | kind | T2 claims | T1 claims | T2 events | T1 events | counted changes |
+|---|---|---:|---:|---:|---:|---:|
+| as released | retractions | 28,208 | 9,937 | 21,805 | 9,937 | 28,208 |
+| as released | curated | 5,077 | 5,077 | 5,077 | 5,077 | 5,645 |
+| as released | enriched | 367 | 367 | 367 | 367 | 434 |
+| as released | other | 782 | 342 | 782 | 342 | 782 |
+| as released | all | 34,434 | 15,723 | 28,031 | 15,723 | 35,069 |
+| new rules, retraction check and second enrichment scope; no batch | retractions | 5,563 | 0 | 4,284 | 0 | 5,563 |
+| new rules, retraction check and second enrichment scope; no batch | curated | 4,072 | 2,922 | 3,680 | 2,657 | 4,548 |
+| new rules, retraction check and second enrichment scope; no batch | enriched | 286 | 279 | 286 | 279 | 331 |
+| new rules, retraction check and second enrichment scope; no batch | other | 729 | 342 | 729 | 342 | 729 |
+| new rules, retraction check and second enrichment scope; no batch | all | 10,650 | 3,543 | 8,979 | 3,278 | 11,171 |
+| the same after both batches | retractions | 34,854 | 31,241 | 32,614 | 30,246 | 34,854 |
+| the same after both batches | curated | 4,072 | 2,922 | 3,680 | 2,657 | 4,548 |
+| the same after both batches | enriched | 286 | 279 | 286 | 279 | 331 |
+| the same after both batches | other | 729 | 342 | 729 | 342 | 729 |
+| the same after both batches | all | 39,941 | 34,784 | 37,309 | 33,524 | 40,462 |
+
+- By the rules alone, before the check, of the 35,069 changes the release counts: 14,071 unchanged; 11,282
+  from t1 to t2_only (no page the claim does not already use); 8,675 not later at the coarser precision;
+  1,041 placeholders (`year_not_stated`). T2 24,820, T1 3,622.
+- Without the batches, T2 is 10,650: close to the reviewer's "about 10,400 of the 34,434". The offline
+  rehearsal of the export code (2.118) gives the same two figures, 10,650 and 3,543.
+- After both batches the retractions are again the largest part, now at dates that a notice or Retraction
+  Watch gives: a retraction in A is T1 (the notice is a page the claim did not use), one in B is T2 only.
+- Rows by `placeholderReason` after the batches: `retraction_date_unknown` 25,495 · `date_1970` 6,558 ·
+  `year_not_stated` 1,069 · `record_is_a_notice` 494 · `date_after_snapshot` 82 ·
+  `retraction_date_unconfirmed` 7 (before the batches: 6,298).
+- Curated T1 falls from 5,077 to 2,922 by the rule on pages alone: the row's source opens a page the claim
+  already links.
+- **A retraction record with a single row is never a counted change**, before or after: 8,344 of the 26,624
+  records have only a first row, which is REVERSED, and a first row is no change. Of the 4,851 records in A,
+  3,348 are of that kind. The retraction is then counted on the paper, if the corpus holds it.
+
+### 2.120 Requests that left this machine, tools, and what was read again (agent; disclosure)
+
+- **Requests**: `api.crossref.org` (the look-ups of 2.111; ten more for rows of the enrichment check, one at a
+  time while no batch job ran), `gitlab.com` (one file, Retraction Watch's CSV), `api.openalex.org` (499
+  requests, no key), the pages of the 303 addresses of the second enrichment scope, their records at the
+  NLM's E-utilities and copies at the Internet Archive, and the database through `app_ro` in read-only sessions (counts, the dry runs, one
+  timing of six empty queries). No request to Zenodo. No client name holds an email address.
+- **No database write.** The local test writes to a throwaway cluster on this machine.
+- **Tools**: nothing was installed on the system. Used: a Python environment in the scratch folder with
+  duckdb, pandas and pyarrow (pip; on his list of allowed tools), `tsx`, `psql`, pandoc and tectonic for the
+  two PDFs.
+- **Not opened**: the old retraction and OpenAlex importers, as he said. What they did is read from the
+  records.
+- **Read again after the compactions of this build**: this file's §1i and §2i, the README of the corrections
+  folder, the README of the enrichment check, and the code of the build as far as each step needed.
+- The message of §1i is pasted, so nothing of it was saved to the agent's memory (§1i).
+
 ## 3. Open items that are the owner's (carried)
 
 - PR #46 is merged (`origin/main` at `405caf5`). Tell his advisor (sole authorship stands). Inspect the Zenodo
@@ -2157,6 +2519,24 @@ rest of this file, of the outline and of the figures table.
   - look at the reference list as `unsrtnat` prints it (2.105, point 5);
   - send the `.tex` of his project before the final consistency pass, which has to read it (2.106);
   - say "remember it" in typed words if the rule of §1h should also stand in the agent's memory (2.106).
+- From Build 7a (§2i; the report of the build has each with its recommendation):
+  - **read the two sample PDFs and the two draft entries, then run the two writes or say no**
+    (`scripts/paper/corrections/README.md`, the section of Build 7a; the commands and the undo commands are
+    there). After the writes: the agent's read-only check, the entries on the page, and the refresh of
+    `TrajectorySearchDoc` and `ClaimEmbedding` for the changed claims;
+  - **group D** (8,236 claims, 499 of them labelled REVERSED): what becomes of them (2.113 has a recommendation);
+  - the three readings of 2.112 (the coarser precision in the groups; a record whose `update-to` names its
+    own notice is not D; a notice that names other papers is not taken), and the 23 claims with a
+    reinstatement at Retraction Watch;
+  - the 79 claims in A whose notice Crossref has no record of: left as they are;
+  - whether the reasons of 973 re-dated rows, which spell the former date, may be reworded (2.116);
+  - the enrichment rows that failed because their document could not be read (79 unread, 8 refused), and
+    rows 543 and 585 at Zenodo (2.114);
+  - of the export rules (2.118): `retraction_date_unconfirmed`; the year rule sparing first rows; whether an
+    event column is wanted; `dateMeans` and `selection`, which are recorded for 8 of 173 importers;
+  - the importer of retraction records has to be changed before it runs again: it takes Crossref's date for
+    a paper that "retracts itself" as the day of the retraction.
+  - Build 7b waits for his word (`docs/paper/build-7b.md`).
 - Awaited: his answers to the choices of `decisions.pdf`. Still open of the twelve after §1h: 3 (dates as plain
   text), 4 (Figure 2), 5 (the eight references), 6 (the link check), 8 (the rest of it), 9 (three importers
   marked `open`), 10 (the wording of the guidelines), 12 (a DOI for the code).

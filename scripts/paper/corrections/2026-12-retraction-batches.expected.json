@@ -1,0 +1,13 @@
+{
+  "note": "Planned counts from the dry runs of 2026-12-26 (out/2026-12-retraction-dates.dryrun.out, out/2026-12-retracted-papers.dryrun.out): claims to write plus claims already carrying the batch. A write stops before it starts if its own count differs.",
+  "checkFile": {
+    "path": "docs/paper/retraction-check/results.csv.gz",
+    "sha256": "090deea4da1d92c1fe56e011cecd40bb4ebbc72da781ad25d959d837f430f5d4"
+  },
+  "retraction-dates-2026-12": {
+    "planned": 27652
+  },
+  "retracted-papers-2026-12": {
+    "planned": 26695
+  }
+}
