@@ -15,9 +15,12 @@
  *     docs/paper/release-exclusions.csv), the pipelines file agrees with the claims file, and
  *     MANIFEST.census adds up (released = corpus − excluded importers − deprecated = rows of claims);
  *   - the enrichment check: status_history.sourceCheck and unverifiedEnrichment are the committed
- *     verdicts (docs/paper/enrichment-check/results.csv), every row in the check's scope has one,
- *     no unverified row is a counted change, and trajectoryChange, trajectoryT1 and trajectoryT2
- *     equal a recount of the files over the rows that are kept;
+ *     verdicts (docs/paper/enrichment-check/results.csv and results-web.csv), every row in the check's
+ *     scope has one, and no unverified row is a counted change;
+ *   - the rules of 2026-12-25 (release-rules.ts): placeholderDate follows placeholderReason,
+ *     claims.retractionCheck is the committed result (docs/paper/retraction-check/), no retraction of
+ *     group C or D is counted, none of A or B at another date than the check's, no time-window link is
+ *     in the files, and trajectoryChange, trajectoryT1 and trajectoryT2 equal a recount of the files;
  *   - the list check: claims.listCheck, listCheckOtherPage and listCheckParticulars are the
  *     committed results (docs/paper/list-check/results.csv) for the importers in the release, and
  *     the results of an importer withdrawn on verification grounds stand in its MANIFEST entry;
@@ -41,7 +44,10 @@ import { pipeline } from "stream/promises";
 import { DuckDBInstance } from "@duckdb/node-api";
 import { ENRICHMENT_DIR, enrichmentSourceTag, scanEnrichmentScripts } from "./enrichment-claims";
 import { placeholders, profileExport, stable } from "./export-profile";
-import { CHECKED_STATE, RETRACTION_REPEAL_IMPORTERS, URL_PATTERN, claimsOfState, isUnverified, listChecks, readExclusions, sourceChecks, textForms } from "./release-inputs";
+import { RETRACTION_REPEAL_IMPORTERS, URL_PATTERN, isUnverified, listChecks, readExclusions, sourceChecks, textForms } from "./release-inputs";
+import { gunzipSync } from "zlib";
+import { retractionGroups } from "./release-rule-inputs";
+import { PLACEHOLDER_REASONS, pageOf } from "./release-rules";
 
 const argv = process.argv.slice(2);
 const opt = (k: string) => (argv.includes(`--${k}`) ? argv[argv.indexOf(`--${k}`) + 1] : undefined);
@@ -175,17 +181,14 @@ async function main() {
 
   console.log("\n## The enrichment check in the files");
   const historyCols = (await c.runAndReadAll(`DESCRIBE SELECT * FROM ${pq("status_history")}`)).getRows().map((r) => String(r[0]));
-  if (!historyCols.includes("unverifiedEnrichment") || !historyCols.includes("sourceCheck")) {
-    check(false, "status_history.unverifiedEnrichment and sourceCheck are in the file (export predates the columns)");
+  if (!historyCols.includes("unverifiedEnrichment") || !historyCols.includes("sourceCheck") || !historyCols.includes("placeholderReason")) {
+    check(false, "status_history.unverifiedEnrichment, sourceCheck and placeholderReason are in the file (export predates the columns)");
   } else if (m.sample) {
     console.log("skip (sample export: the files are cut independently)");
   } else {
-    const verdicts = sourceChecks(fs.readFileSync("docs/paper/enrichment-check/results.csv", "utf8"));
-    const scope = claimsOfState(fs.readFileSync("docs/paper/enrichment-states.csv", "utf8"));
+    const verdicts = ["docs/paper/enrichment-check/results.csv", "docs/paper/enrichment-check/results-web.csv"].flatMap((f) => sourceChecks(fs.readFileSync(f, "utf8")));
     await c.run(`CREATE OR REPLACE TEMP TABLE verdicts (id VARCHAR, claimId VARCHAR, value VARCHAR, unverified BOOLEAN)`);
     for (let i = 0; i < verdicts.length; i += 500) await c.run(`INSERT INTO verdicts VALUES ${verdicts.slice(i, i + 500).map((v) => `('${v.historyId}', '${v.claimId}', '${v.value}', ${isUnverified(v.value)})`).join(", ")}`);
-    await c.run(`CREATE OR REPLACE TEMP TABLE check_scope (claimId VARCHAR)`);
-    for (let i = 0; i < scope.length; i += 500) await c.run(`INSERT INTO check_scope VALUES ${scope.slice(i, i + 500).map((id) => `('${id}')`).join(", ")}`);
     const H = pq("status_history");
     const checked = await one(`SELECT count(*) FROM ${H} WHERE sourceCheck IS NOT NULL`);
     const flagged = await one(`SELECT count(*) FROM ${H} WHERE unverifiedEnrichment`);
@@ -194,24 +197,57 @@ async function main() {
     check(flagged === verdicts.filter((v) => isUnverified(v.value)).length, `rows marked unverifiedEnrichment: ${n(flagged)} = the ${n(verdicts.filter((v) => isUnverified(v.value)).length)} verdicts other than supported`);
     const unflaggedElsewhere = await one(`SELECT count(*) FROM ${H} WHERE unverifiedEnrichment AND (sourceCheck IS NULL OR sourceCheck = 'supported')`);
     check(unflaggedElsewhere === 0, `rows marked unverifiedEnrichment without a failing sourceCheck: ${unflaggedElsewhere}`);
-    const inScope = await one(`SELECT count(*) FROM ${H} h SEMI JOIN check_scope s ON s.claimId = h.claimId WHERE h.rowKind = 'row_sourced'`);
-    const inScopeUnchecked = await one(`SELECT count(*) FROM ${H} h SEMI JOIN check_scope s ON s.claimId = h.claimId WHERE h.rowKind = 'row_sourced' AND h.sourceCheck IS NULL`);
-    const outOfScope = await one(`SELECT count(*) FROM ${H} h WHERE h.sourceCheck IS NOT NULL AND (h.rowKind <> 'row_sourced' OR h.claimId NOT IN (SELECT claimId FROM check_scope))`);
-    check(inScopeUnchecked === 0 && outOfScope === 0, `scope (row_sourced rows on the claims of the ${n(scope.length)} scripts in the state "${CHECKED_STATE}"): ${n(inScope)} rows, ${inScopeUnchecked} without a verdict, ${outOfScope} verdicts outside it`);
+    // The scope of the check: every row with a source of its own on an enriched claim. A retraction row that a
+    // correction batch of 2026-12 wrote is judged by the retraction check instead.
+    const scopeRows = `${H} h JOIN ${pq("claims")} c ON c.id = h.claimId JOIN ${pq("sources")} s ON s.id = h.sourceId WHERE c.enrichedTrajectory AND h.rowKind = 'row_sourced' AND coalesce(s.ingestedBy, '') NOT IN ('crossref_retractions_v1', 'crossref_retraction_notices_v1', 'retraction_watch_records_v1')`;
+    const inScope = await one(`SELECT count(*) FROM ${scopeRows}`);
+    const inScopeUnchecked = await one(`SELECT count(*) FROM ${scopeRows} AND h.sourceCheck IS NULL`);
+    const outOfScope = await one(`SELECT count(*) FROM ${H} h JOIN ${pq("claims")} c ON c.id = h.claimId WHERE h.sourceCheck IS NOT NULL AND (h.rowKind <> 'row_sourced' OR NOT c.enrichedTrajectory)`);
+    check(inScopeUnchecked === 0 && outOfScope === 0, `scope (rows with a source of their own on an enriched claim): ${n(inScope)} rows, ${inScopeUnchecked} without a verdict, ${outOfScope} verdicts outside it`);
     const countedFlagged = await one(`SELECT count(*) FROM ${H} WHERE unverifiedEnrichment AND trajectoryChange IS NOT NULL`);
     check(countedFlagged === 0, `rows marked unverifiedEnrichment that are counted as a change: ${countedFlagged}`);
-    // A recount of trajectoryChange from the files alone: placeholder-dated and unverified rows set aside, each
-    // kept row compared with the kept row before it.
+
+    // The rules of 2026-12-25 (scripts/paper/release-rules.ts), recounted here from the files alone and in other words.
+    const reasons = (await c.runAndReadAll(`SELECT coalesce(placeholderReason, ''), count(*), count(*) FILTER (WHERE placeholderDate) FROM ${H} GROUP BY 1`)).getRows().map((r) => [String(r[0]), Number(r[1]), Number(r[2])] as const);
+    check(reasons.every(([r, rows, marked]) => (r === "" ? marked === 0 : marked === rows && (PLACEHOLDER_REASONS as readonly string[]).includes(r))),
+      `placeholderDate is true exactly where placeholderReason is set, and every reason is a known one: ${reasons.filter(([r]) => r).map(([r, k]) => `${r} ${n(k)}`).join(" · ") || "none"}`);
+    const groups = retractionGroups(gunzipSync(fs.readFileSync("docs/paper/retraction-check/results.csv.gz")).toString("utf8"));
+    await c.run(`CREATE OR REPLACE TEMP TABLE rgroups (claimId VARCHAR, grp VARCHAR, d VARCHAR, p VARCHAR)`);
+    for (let i = 0; i < groups.length; i += 2000) await c.run(`INSERT INTO rgroups VALUES ${groups.slice(i, i + 2000).map((g) => `('${g.claimId}', '${g.group}', '${g.date}', '${g.precision}')`).join(", ")}`);
+    const groupsDiffer = await one(`SELECT count(*) FROM ${pq("claims")} c LEFT JOIN rgroups g ON g.claimId = c.id WHERE c.retractionCheck IS DISTINCT FROM g.grp`);
+    check(groupsDiffer === 0, `claims.retractionCheck is the committed result of the retraction check: ${n(await one(`SELECT count(*) FROM ${pq("claims")} WHERE retractionCheck IS NOT NULL`))} claims in a group, ${groupsDiffer} differ`);
+    const retractionRow = `h.toAxis = 'REVERSED' AND c.ingestedBy IN ('crossref_retractions_v1', 'openalex_v1', 'openalex_journals_v1') AND NOT c.enrichedTrajectory`;
+    const undatedCounted = await one(`SELECT count(*) FROM ${H} h JOIN ${pq("claims")} c ON c.id = h.claimId WHERE ${retractionRow} AND c.retractionCheck IN ('C', 'D') AND (h.trajectoryChange IS NOT NULL OR NOT h.placeholderDate)`);
+    check(undatedCounted === 0, `retractions in group C or D whose REVERSED row is counted or is no placeholder: ${undatedCounted}`);
+    const offDate = await one(`SELECT count(*) FROM ${H} h JOIN ${pq("claims")} c ON c.id = h.claimId JOIN rgroups g ON g.claimId = c.id WHERE ${retractionRow} AND g.grp IN ('A', 'B') AND h.trajectoryChange IS NOT NULL
+      AND NOT (coalesce(h.datePrecision, 'DAY') = g.p AND left(strftime(h.occurredAt, '%Y-%m-%d'), length(g.d)) = g.d)`);
+    check(offDate === 0, `retractions in group A or B counted at a date that is not the one the check found: ${offDate}`);
+    const recordDates = await one(`SELECT count(*) FROM ${pq("claims")} c WHERE c.ingestedBy = 'crossref_retractions_v1' AND c.retractionCheck = 'C' AND NOT c.claimEmergedPlaceholder`);
+    check(recordDates === 0, `retraction records in group C whose claimEmergedAt is not marked a placeholder: ${recordDates}`);
+    const timeWindow = await one(`SELECT count(*) FROM ${pq("claim_relations_context")} WHERE linkKind <> 'name_or_text_match'`);
+    check(timeWindow === 0 && typeof m.census?.timeWindowLinksLeftOut === "number", `claim_relations_context holds name and text matches only (${timeWindow} other rows); MANIFEST.census counts the ${n(Number(m.census?.timeWindowLinksLeftOut ?? 0))} time-window links left out`);
+
+    // A recount of trajectoryChange from the files alone: placeholder and unverified rows set aside, each kept row
+    // compared with the kept row before it at the coarser of the two precisions; t1 only with a page that is new to the claim.
+    const rk = (p: string) => `CASE ${p} WHEN 'YEAR' THEN 3 WHEN 'QUARTER' THEN 2 WHEN 'MONTH' THEN 1 ELSE 0 END`;
+    const cutTo = (d: string, r: string) => `CASE ${r} WHEN 3 THEN date_trunc('year', ${d}) WHEN 2 THEN date_trunc('quarter', ${d}) WHEN 1 THEN date_trunc('month', ${d}) ELSE date_trunc('day', ${d}) END`;
     await c.run(`CREATE OR REPLACE TEMP TABLE recount AS
       WITH urlclaims AS (SELECT DISTINCT e.claimId FROM ${pq("edges")} e JOIN ${pq("sources")} s ON s.id = e.sourceId WHERE regexp_matches(s.url, '${URL_PATTERN}', 'i')),
-      kept AS (SELECT id, lag(toAxis) OVER w AS p_to, lag(occurredAt) OVER w AS p_at, row_number() OVER w AS rn
-               FROM ${H} WHERE NOT placeholderDate AND NOT unverifiedEnrichment
-               WINDOW w AS (PARTITION BY claimId ORDER BY seq ASC NULLS LAST, occurredAt, createdAt))
+      pages AS (SELECT id, ${pageOf("url")} AS page FROM ${pq("sources")}),
+      linked AS (SELECT DISTINCT e.claimId, e.sourceId, p.page FROM ${pq("edges")} e JOIN pages p ON p.id = e.sourceId WHERE p.page IS NOT NULL),
+      ordered AS (SELECT h.*, p.page, row_number() OVER (PARTITION BY h.claimId ORDER BY h.seq ASC NULLS LAST, h.occurredAt, h.createdAt, h.id) AS ord FROM ${H} h LEFT JOIN pages p ON p.id = h.sourceId),
+      kept AS (SELECT id, lag(toAxis) OVER w AS p_to, lag(occurredAt) OVER w AS p_at, lag(datePrecision) OVER w AS p_prec, row_number() OVER w AS rn
+               FROM ordered WHERE NOT placeholderDate AND NOT unverifiedEnrichment WINDOW w AS (PARTITION BY claimId ORDER BY ord)),
+      known AS (SELECT o.id FROM ordered o WHERE o.page IS NOT NULL AND (
+                  EXISTS (SELECT 1 FROM linked l WHERE l.claimId = o.claimId AND l.page = o.page AND l.sourceId <> o.sourceId)
+                  OR EXISTS (SELECT 1 FROM ordered b WHERE b.claimId = o.claimId AND b.page = o.page AND b.ord < o.ord)))
       SELECT h.id, h.claimId, h.trajectoryChange AS stored,
-        CASE WHEN h.placeholderDate OR h.unverifiedEnrichment OR k.rn = 1 OR h.toAxis IS NOT DISTINCT FROM k.p_to OR NOT (h.occurredAt > k.p_at) THEN NULL
-             WHEN h.sourceId IS NOT NULL THEN 't1'
+        CASE WHEN h.placeholderDate OR h.unverifiedEnrichment OR k.rn = 1 OR h.toAxis IS NOT DISTINCT FROM k.p_to
+               OR NOT (${cutTo("h.occurredAt", `greatest(${rk("h.datePrecision")}, ${rk("k.p_prec")})`)} > ${cutTo("k.p_at", `greatest(${rk("h.datePrecision")}, ${rk("k.p_prec")})`)}) THEN NULL
+             WHEN h.sourceId IS NOT NULL AND h.page IS NOT NULL AND kn.id IS NULL THEN 't1'
+             WHEN h.sourceId IS NOT NULL THEN 't2_only'
              WHEN cl.ingestedBy IN (${RETRACTION_REPEAL_IMPORTERS.map((p) => `'${p}'`).join(", ")}) AND u.claimId IS NOT NULL THEN 't2_only' ELSE NULL END AS recounted
-      FROM ${H} h JOIN ${pq("claims")} cl ON cl.id = h.claimId LEFT JOIN kept k ON k.id = h.id LEFT JOIN urlclaims u ON u.claimId = h.claimId`);
+      FROM ordered h JOIN ${pq("claims")} cl ON cl.id = h.claimId LEFT JOIN kept k ON k.id = h.id LEFT JOIN known kn ON kn.id = h.id LEFT JOIN urlclaims u ON u.claimId = h.claimId`);
     const rowsDiffer = await one(`SELECT count(*) FROM recount WHERE stored IS DISTINCT FROM recounted`);
     check(rowsDiffer === 0, `trajectoryChange equals a recount over the kept rows: ${n(rowsDiffer)} of ${n(await one(`SELECT count(*) FROM recount`))} rows differ`);
     const flagsDiffer = await one(`SELECT count(*) FROM ${pq("claims")} cl LEFT JOIN (SELECT claimId, bool_or(stored = 't1') AS t1, bool_or(stored IS NOT NULL) AS t2 FROM recount GROUP BY 1) r ON r.claimId = cl.id
@@ -316,7 +352,7 @@ async function main() {
   };
   row("claims", "claims", claims);
   row("T2 claims (documented change)", "t2", await one(`SELECT count(*) FROM ${pq("claims")} WHERE trajectoryT2`));
-  row("T1 claims (a dated source of its own)", "t1", await one(`SELECT count(*) FROM ${pq("claims")} WHERE trajectoryT1`));
+  row("T1 claims (a source whose page the claim does not already use)", "t1", await one(`SELECT count(*) FROM ${pq("claims")} WHERE trajectoryT1`));
   row("curated trajectories", "curated", await one(`SELECT count(*) FROM ${pq("claims")} WHERE curatedTrajectory`));
   row("pipelines", "pipelines", await one(`SELECT count(*) FROM ${pq("pipelines")}`));
   row("status_history rows", "history_rows", await one(`SELECT count(*) FROM ${pq("status_history")}`));
@@ -328,7 +364,7 @@ async function main() {
     row("rows with a verdict of the enrichment check", "checked_rows", await one(`SELECT count(*) FROM ${pq("status_history")} WHERE sourceCheck IS NOT NULL`));
     row("rows set aside as unverified enrichment", "unverified_rows", await one(`SELECT count(*) FROM ${pq("status_history")} WHERE unverifiedEnrichment`));
     row("counted changes with a source of their own (t1 rows)", "t1_rows", await one(`SELECT count(*) FROM ${pq("status_history")} WHERE trajectoryChange = 't1'`));
-    row("counted changes of retraction and repeal importers (t2_only rows)", "t2_only_rows", await one(`SELECT count(*) FROM ${pq("status_history")} WHERE trajectoryChange = 't2_only'`));
+    row("counted changes without a page that is new to the claim (t2_only rows)", "t2_only_rows", await one(`SELECT count(*) FROM ${pq("status_history")} WHERE trajectoryChange = 't2_only'`));
   }
   row("claims without a history row", "claims_without_history", profile.figures["claims.withoutHistory"]);
   row("sources", "sources", await one(`SELECT count(*) FROM ${pq("sources")}`));

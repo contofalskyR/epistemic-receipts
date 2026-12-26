@@ -1,0 +1,96 @@
+{
+  "export": "release-2026-12-25b",
+  "scope": "every row with a source of its own on an enriched claim that the check of the state \"no web tools\" did not cover",
+  "complete": true,
+  "fetchedFrom": "2026-12-24",
+  "fetchedTo": "2026-12-25",
+  "userAgent": "link-check/1.0 (research link-rot audit; one request per host at a time)",
+  "rows": 316,
+  "claims": 268,
+  "addresses": 303,
+  "countedChanges": 314,
+  "claimsWithCountedChange": 267,
+  "outcomes": {
+    "supported": 216,
+    "event_not_on_page": 83,
+    "refused_unread": 8,
+    "date_differs": 5,
+    "dead": 2,
+    "unreachable": 2
+  },
+  "outcomesOfCountedChanges": {
+    "supported": 214,
+    "event_not_on_page": 83,
+    "refused_unread": 8,
+    "date_differs": 5,
+    "dead": 2,
+    "unreachable": 2
+  },
+  "supportedByReadFrom": {
+    "another address of the same record": 81,
+    "pubmed": 67,
+    "page": 48,
+    "crossref": 20
+  },
+  "supportedByDate": {
+    "agrees": 206,
+    "coarser": 10
+  },
+  "supportedDateFoundIn": {
+    "text read": 115,
+    "a date of the DOI's record": 92,
+    "by reading only": 7,
+    "crossref: DOI registered": 1,
+    "source of what was read": 1
+  },
+  "supportedOnRegistrationDateOnly": [
+    537
+  ],
+  "supportedDateByReadingOnly": [
+    352,
+    366,
+    405,
+    410,
+    446,
+    487,
+    574
+  ],
+  "eventNotInTextRead": {
+    "wholeTextRead": 4,
+    "fullTextUnread": 79
+  },
+  "outcomesByImporter": {
+    "openalex_v1": {
+      "supported": 216,
+      "event_not_on_page": 83,
+      "refused_unread": 8,
+      "date_differs": 5,
+      "dead": 2,
+      "unreachable": 2
+    }
+  },
+  "failedRows": 100,
+  "failedCountedChanges": 100,
+  "claimsKeepingACheckedChange": 188,
+  "claimsLosingEveryCheckedChange": 79,
+  "supportedRowsAfterAFailedRow": [
+    311,
+    325,
+    392,
+    466,
+    519,
+    551,
+    596
+  ],
+  "recount": {
+    "t1Before": 15723,
+    "t1After": 15644,
+    "t2Before": 34434,
+    "t2After": 34355,
+    "changesBefore": 16358,
+    "changesAfter": 16258,
+    "countedChangesOnFailedRows": 100,
+    "otherChangesNoLongerCounted": 0,
+    "rowsNewlyCounted": 0
+  }
+}

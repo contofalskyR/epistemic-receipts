@@ -24,18 +24,22 @@ Column definitions are in `DATA_DICTIONARY.md`.
    UNRESOLVABLE, REVERSED, ABANDONED); {{nulls.claims.epistemicAxis}} claims have none. For most claims the label
    is the status assigned when the record was ingested. It is not a judgement made later.
 2. **Trajectory layer** — claims whose status **changed** at a documented date. In `status_history` a claim's first
-   row is its ingest status, never a change. Later rows marked `trajectoryChange = 't1'` are changes whose row
-   names a dated source of its own. `'t2_only'` marks retraction or repeal changes documented by the claim's own
-   source link. Claims carry `trajectoryT1` / `trajectoryT2`; always report the two numbers together. "A dated
-   source of its own" means that the row carries the date of the change and names a document. It says nothing
-   about the kind of document, how it was found, or whether the document bears out the date.
+   row is its ingest status, never a change. A later row is a change if its status differs from the row before
+   and its date is later, both dates cut to the coarser of the two precisions. Rows marked
+   `trajectoryChange = 't1'` are changes whose row names a dated source of its own on a page the claim does not
+   already use. `'t2_only'` marks every other change that names a source, and retraction or repeal changes
+   documented by the claim's own source link. Claims carry `trajectoryT1` / `trajectoryT2`; always report the two
+   numbers together. "A dated source of its own" means that the row carries the date of the change and names a
+   document. It says nothing about the kind of document, how it was found, or whether the document bears out the
+   date.
 
 Rows that are **not** changes and should not be counted as transitions:
 
 - `rowKind = 'same_day_relabel'`: a bulk second label (RECORDED → SETTLED) written with the same date as the first
   row. It is a schema event in the record layer.
-- `placeholderDate = true`: rows whose date is a placeholder (1970-01-01, or later than the snapshot). These are
-  ignored when deciding `trajectoryChange`.
+- `placeholderDate = true`: rows whose date is a placeholder; `placeholderReason` says why (1970-01-01, or later
+  than the snapshot; a retraction whose date is not known or not confirmed; a year-only date that neither the
+  row's reason nor its source's name states). These are ignored when deciding `trajectoryChange`.
 - `unverifiedEnrichment = true`: {{true.status_history.unverifiedEnrichment}} rows that a per-claim script
   drafted, whose source did not bear the row out when it was checked ("Two checks", below). They stay in the file
   and are set aside, with the placeholder rows, before changes are counted.
@@ -86,7 +90,7 @@ unquoted field = null, `""` = empty string; timestamps ISO 8601 UTC).
 | `sources` | a cited document (only those referenced by an edge or a history row) | `id` |
 | `edges` | a claim → source link | `claimId`, `sourceId` |
 | `claim_relations` | a claim → claim link taken from an upstream record or an exact identifier match (`linkKind` = upstream_record, identifier_match) | `fromClaimId`, `toClaimId` |
-| `claim_relations_context` | a **machine-derived context link** (name/text match or country × year window; `linkKind` = name_or_text_match, time_window). Not part of the core graph; `heuristic` names the rule | `fromClaimId`, `toClaimId` |
+| `claim_relations_context` | a **machine-derived context link** (a name or text match; `linkKind` = name_or_text_match). Not part of the core graph; `heuristic` names the rule. Links that only pair two claims of one country and period are not released | `fromClaimId`, `toClaimId` |
 | `pipelines` | an ingest pipeline: domain, claim count, the form of its claim text, upstream source and licence status | `pipeline` = claims.ingestedBy |
 
 `claims.metadata` and `claim_relations*.followUpContext` are JSON strings with pipeline-specific keys. Email addresses inside exported text were replaced with `[email removed]`

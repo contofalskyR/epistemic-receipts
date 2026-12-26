@@ -13,17 +13,21 @@
  *   claims                     Claim: deleted = false, verificationStatus not DEPRECATED, pipeline not
  *                              excluded (the release rule; MANIFEST.rules, .census, .excludedPipelines),
  *                              + curatedTrajectory, enrichedTrajectory, trajectoryT1, trajectoryT2,
- *                              listCheck, listCheckOtherPage, listCheckParticulars
- *   status_history             ClaimStatusHistory rows of exported claims, + rowKind, placeholderDate, trajectoryChange,
- *                              unverifiedEnrichment, sourceCheck
- *   sources                    Sources referenced by an exported edge or history row
+ *                              listCheck, listCheckOtherPage, listCheckParticulars, and (release-rules.ts)
+ *                              retractionCheck, inForce, eventGroup, draftedBeforeSourceCheck
+ *   status_history             ClaimStatusHistory rows of exported claims, + rowKind, placeholderDate, placeholderReason,
+ *                              trajectoryChange, unverifiedEnrichment, sourceCheck
+ *   sources                    Sources referenced by an exported edge or history row, + opensWikipedia
  *   edges                      Edge, not deleted, both ends exported
  *   claim_relations            ClaimRelation, both ends exported, linkKind upstream_record | identifier_match
- *   claim_relations_context    ClaimRelation, both ends exported, linkKind name_or_text_match | time_window
- *                              (machine-derived context links, not part of the core graph)
+ *   claim_relations_context    ClaimRelation, both ends exported, linkKind name_or_text_match (machine-derived
+ *                              context links, not part of the core graph). The time_window links are left out
+ *                              of the release and counted in the snapshot (MANIFEST.census.timeWindowLinksLeftOut)
  *   pipelines                  one row per ingestedBy: domain, claim count, the form of the claim text
  *                              (docs/paper/claim-text-forms.csv), upstream (lib/pipelines/registry.ts),
- *                              upstream licence status (docs/paper/upstream-licences.csv, when present)
+ *                              upstream licence status (docs/paper/upstream-licences.csv, when present),
+ *                              + siteRead, dateMeans, selection (docs/paper/importer-notes.csv; "not recorded"
+ *                              where nothing is recorded)
  * plus MANIFEST.json, DATA_DICTIONARY.md (docs/paper/data-dictionary.md) and
  * README_DATA.md (docs/paper/README_DATA.md). The two documents are templates: every
  * {{figure}} in them is filled from the exported files (scripts/paper/export-profile.ts;
@@ -43,18 +47,30 @@
  * database is changed for them), and claims with verificationStatus = 'DEPRECATED'
  * (records retired after a failed audit; they stay in the database for the audit trail).
  *
- * Derived columns follow docs/paper/numbers.md: placeholder date = occurredAt on
- * 1970-01-01 or after the snapshot time; placeholder rows are dropped before the
- * ordering that decides trajectoryChange (t1 = an axis change whose row names a dated
- * source of its own, dated after the previous kept row; t2_only = a retraction/repeal
- * change documented by the claim's own URL-bearing Edge). Claims carry trajectoryT1 /
- * trajectoryT2.
+ * What counts as a change is decided after the copy, in DuckDB over the copied tables, by
+ * scripts/paper/release-rules.ts (Build 7a, docs/paper/decisions.md 2i); the psql copy computes
+ * rowKind, the two enrichment columns and the date placeholders of 1970 and of after the snapshot,
+ * and nothing else. The rules: a row is a placeholder (placeholderReason) if its date is 1970-01-01
+ * or after the snapshot, if it is a retraction that the retraction check puts in group C or D or
+ * whose stored date is not the one the check found, or if it is a year-only row after the first on
+ * a curated or enriched claim whose year is in neither its reason nor its source name. Placeholder
+ * rows and rows with unverifiedEnrichment are set aside. A kept row is a change if its status differs
+ * from that of the kept row before and its date is later with both dates cut to the coarser of the
+ * two precisions. t1 = the row names a source with a page that the claim does not already use, in
+ * its own links or in an earlier row; a sourced change that fails this is t2_only, and so is a
+ * retraction or repeal documented by the claim's own URL-bearing Edge. Claims carry trajectoryT1 /
+ * trajectoryT2; MANIFEST.trajectories counts them in claims and in events (a paper and its
+ * retraction record are one event, and so is an eventGroup).
  *
- * Two checks made for the paper are carried in the files (scripts/paper/release-inputs.ts
- * reads their committed results; the export stops if a result is missing or names a row
- * that is not there):
- *   - the history rows that enrichment scripts drafted without web access were each compared
- *     with the page their source names (docs/paper/enrichment-check/). status_history.sourceCheck
+ * Three checks made for the paper are carried in the files (scripts/paper/release-inputs.ts and
+ * release-rule-inputs.ts read their committed results; the export stops if a result is missing or
+ * names a row that is not there):
+ *   - every retracted paper of the three importers that carry retractions was looked up at Crossref
+ *     and in Retraction Watch's file and put in one of four groups (docs/paper/retraction-check/,
+ *     results.csv.gz). claims.retractionCheck is the group.
+ *   - the history rows with a source of their own on an enriched claim were each compared with the
+ *     page their source names, in two scopes (docs/paper/enrichment-check/, results.csv and
+ *     results-web.csv). status_history.sourceCheck
  *     is the outcome for a checked row (the check's seven outcomes, and full_text_unread for a row
  *     whose document could be read only as a title and an abstract); unverifiedEnrichment is true
  *     on the rows the check did not support. Such a row stays in the file and is set aside, with the placeholder-dated
@@ -87,7 +103,10 @@ import { DuckDBInstance } from "@duckdb/node-api";
 import { PIPELINES } from "../../lib/pipelines/registry";
 import { ENRICHMENT_DIR, enrichmentSourceTag, scanEnrichmentScripts } from "./enrichment-claims";
 import { profileExport, renderTemplate } from "./export-profile";
-import { CHECKED_STATE, RETRACTION_REPEAL_IMPORTERS, URL_PATTERN, claimsOfState, isUnverified, listChecks, readExclusions, sourceChecks, tally, textForms } from "./release-inputs";
+import { gunzipSync } from "zlib";
+import { RETRACTION_REPEAL_IMPORTERS, isUnverified, listChecks, readExclusions, sourceChecks, tally, textForms } from "./release-inputs";
+import { importerNotes, retractionGroups } from "./release-rule-inputs";
+import { PLACEHOLDER_REASONS, applyReleaseRules, trajectoryCounts } from "./release-rules";
 
 loadEnv({ path: ".env.local", quiet: true });
 
@@ -137,10 +156,21 @@ const ENRICHMENT_VALUES = `(VALUES ${ENRICHMENT.length ? ENRICHMENT.map((e) => `
 // ── The two checks made for the paper, read from their committed results (release-inputs.ts) ──
 // The enrichment check: one verdict per history row. The rows the check did not support are set aside
 // before changes are counted.
+// Two scopes, checked at two times with the same four steps: the rows of the scripts drafted without web tools
+// (results.csv, 2026-12-24) and every other row with a source of its own on an enriched claim (results-web.csv, 2026-12-25).
 const CHECK_RESULTS = "docs/paper/enrichment-check/results.csv";
-const CHECK_STATES = "docs/paper/enrichment-states.csv";
-const SOURCE_CHECKS = sourceChecks(fs.readFileSync(CHECK_RESULTS, "utf8"));
-const CHECK_SCOPE = claimsOfState(fs.readFileSync(CHECK_STATES, "utf8"));
+const CHECK_RESULTS_WEB = "docs/paper/enrichment-check/results-web.csv";
+const SOURCE_CHECKS = [CHECK_RESULTS, CHECK_RESULTS_WEB].flatMap((f) => sourceChecks(fs.readFileSync(f, "utf8")));
+if (new Set(SOURCE_CHECKS.map((v) => v.historyId)).size !== SOURCE_CHECKS.length) throw new Error(`${CHECK_RESULTS} and ${CHECK_RESULTS_WEB} give a verdict for the same history row`);
+// The retraction check (docs/paper/retraction-check/): the group of each retracted paper, and in A and B its date.
+const RETRACTION_RESULTS = "docs/paper/retraction-check/results.csv.gz";
+const RETRACTION_CHECK = retractionGroups(gunzipSync(fs.readFileSync(RETRACTION_RESULTS)).toString("utf8"));
+// What each importer's date means and how its records were selected, where that is recorded.
+const NOTES_CSV = "docs/paper/importer-notes.csv";
+const IMPORTER_NOTES = importerNotes(fs.readFileSync(NOTES_CSV, "utf8"));
+// Sources a retraction row carries: the retraction importer's own, and the two tags of the correction batches of 2026-12.
+// Such a row is judged by the retraction check, not by the enrichment check.
+const RETRACTION_SOURCE_TAGS = ["crossref_retractions_v1", "crossref_retraction_notices_v1", "retraction_watch_records_v1"];
 const CHECK_VALUES = `(VALUES ${SOURCE_CHECKS.length ? SOURCE_CHECKS.map((v) => `(${q(v.historyId)},${q(v.value)},${isUnverified(v.value)})`).join(",") : "(NULL::text, NULL::text, NULL::boolean)"})`;
 // The list check: one result per entry. Entries of an importer the release excludes have no row to carry it.
 const LIST_RESULTS = "docs/paper/list-check/results.csv";
@@ -161,20 +191,17 @@ const LIVE_CLAIMS = `SELECT id FROM "Claim" WHERE ${RELEASED()}`;
 const PLACEHOLDER = (a: string) => `(${a}."occurredAt"::date = DATE '1970-01-01' OR ${a}."occurredAt" > snap.t)`;
 const RETRACTION_REPEAL = `(${RETRACTION_REPEAL_IMPORTERS.map((p) => `'${p}'`).join(",")})`;
 const WAVE1 = `('voteview_v1','congress_votes_v1','uk_commons_v1','openparliament_ca_v1','howtheyvote_eu_v1','eu_parliament_v1','tweedekamer_v1','openfda_labels_v1','canada_bills_v1')`;
-const URL_RE = `'${URL_PATTERN}'`;
 const iso = (col: string) => `to_char(${col}, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
 const redact = (expr: string) => `regexp_replace(${expr}, '${EMAIL_RE}', '${REDACTED}', 'g')`;
 
-// History rows with every derived column, for exported claims. Used by
-// status_history and (aggregated) by claims. A row is set aside before changes are
-// counted (the CTE "clean") if its date is a placeholder or if the enrichment check
-// did not support it; the row before a kept row is then the kept row before it.
+// History rows of exported claims with the columns that are read from the database or from the
+// enrichment check: rowKind, the two date placeholders (1970-01-01, after the snapshot), sourceCheck and
+// unverifiedEnrichment. What counts as a change is decided after the copy, over the copied tables, by
+// release-rules.ts: placeholderDate (with placeholderReason), trajectoryChange, and the claims' trajectoryT1 and
+// trajectoryT2 leave here as the date test and as blanks and are filled there.
 const HISTORY_CTE = `
   snap AS (SELECT now() AS t),
   live AS (${LIVE_CLAIMS}),
-  urlclaims AS (
-    SELECT DISTINCT e."claimId" FROM "Edge" e JOIN "Source" s ON s.id = e."sourceId"
-    WHERE NOT e.deleted AND NOT s.deleted AND s.url ~* ${URL_RE}),
   chk(id, outcome, unverified) AS ${CHECK_VALUES},
   raw AS (
     SELECT h.*, c."ingestedBy",
@@ -184,11 +211,6 @@ const HISTORY_CTE = `
     FROM "ClaimStatusHistory" h JOIN "Claim" c ON c.id = h."claimId" JOIN live ON live.id = h."claimId"
     LEFT JOIN "Source" s ON s.id = h."sourceId" LEFT JOIN chk ON chk.id = h.id, snap
     WINDOW w AS (PARTITION BY h."claimId" ORDER BY h.seq ASC NULLS LAST, h."occurredAt", h."createdAt")),
-  clean AS (
-    SELECT raw.id,
-           lag(raw."toAxis") OVER w AS c_prev_to, lag(raw."occurredAt") OVER w AS c_prev_at, row_number() OVER w AS c_rn
-    FROM raw WHERE NOT raw.placeholder AND NOT raw.unverified
-    WINDOW w AS (PARTITION BY raw."claimId" ORDER BY raw.seq ASC NULLS LAST, raw."occurredAt", raw."createdAt")),
   hist AS (
     SELECT raw.*,
       CASE WHEN raw.rn = 1 THEN 'first'
@@ -196,11 +218,8 @@ const HISTORY_CTE = `
            WHEN raw."ingestedBy" IN ${WAVE1} AND raw.prev_to = 'RECORDED' AND raw."toAxis" = 'SETTLED' THEN 'same_day_relabel'
            WHEN raw."ingestedBy" IN ${RETRACTION_REPEAL} THEN 'retraction_repeal_entry'
            ELSE 'other' END AS row_kind,
-      CASE WHEN raw.placeholder OR raw.unverified OR cl.c_rn = 1 OR raw."toAxis" IS NOT DISTINCT FROM cl.c_prev_to OR NOT (raw."occurredAt" > cl.c_prev_at) THEN NULL
-           WHEN raw.sourced THEN 't1'
-           WHEN raw."ingestedBy" IN ${RETRACTION_REPEAL} AND u."claimId" IS NOT NULL THEN 't2_only'
-           ELSE NULL END AS trajectory_change
-    FROM raw LEFT JOIN clean cl ON cl.id = raw.id LEFT JOIN urlclaims u ON u."claimId" = raw."claimId")`;
+      NULL::text AS trajectory_change
+    FROM raw)`;
 
 // Relation kind from followUpContext (docs/paper/sql/14_relation_heuristics.sql).
 const LINK_KIND = `CASE
@@ -217,7 +236,7 @@ const RELATIONS = (core: boolean) => `
   SELECT id, "fromClaimId", "toClaimId", "relationType", link_kind AS "linkKind",
          "followUpContext"->>'heuristic' AS heuristic, year,
          ${redact(`"followUpContext"::text`)} AS "followUpContext", ${iso(`"createdAt"`)} AS "createdAt"
-  FROM k WHERE link_kind ${core ? "IN" : "NOT IN"} ('upstream_record','identifier_match')
+  FROM k WHERE link_kind ${core ? "IN ('upstream_record','identifier_match')" : "= 'name_or_text_match'"}
   ORDER BY id${LIMIT}`;
 
 type FileSpec = { name: string; sql: string; types: Record<string, string> };
@@ -226,8 +245,7 @@ const FILES: FileSpec[] = [
   {
     name: "claims",
     sql: `
-      WITH ${HISTORY_CTE},
-      traj AS (SELECT "claimId", bool_or(trajectory_change = 't1') AS t1, bool_or(trajectory_change IS NOT NULL) AS t2 FROM hist GROUP BY 1),
+      WITH snap AS (SELECT now() AS t), live AS (${LIVE_CLAIMS}),
       dm(pipeline, domain) AS ${DOMAIN_VALUES},
       lic(pipeline, licence, status) AS ${LICENCE_VALUES},
       enr_script(id) AS ${ENRICHMENT_VALUES},
@@ -240,7 +258,7 @@ const FILES: FileSpec[] = [
              c."ingestedBy", coalesce(dm.domain, 'UNMAPPED') AS domain, c."externalId",
              coalesce(c."externalId" LIKE 'trajectory:%', false) AS "curatedTrajectory",
              (NOT coalesce(c."externalId" LIKE 'trajectory:%', false) AND (es.id IS NOT NULL OR et.id IS NOT NULL)) AS "enrichedTrajectory",
-             coalesce(traj.t1, false) AS "trajectoryT1", coalesce(traj.t2, false) AS "trajectoryT2",
+             false AS "trajectoryT1", false AS "trajectoryT2",
              lst.own AS "listCheck", lst.other AS "listCheckOtherPage", lst.particulars AS "listCheckParticulars",
              lic.licence AS "upstreamLicence", lic.status AS "upstreamLicenceStatus",
              c."verificationStatus", c."claimType", ${redact("c.metadata::text")} AS metadata,
@@ -249,7 +267,7 @@ const FILES: FileSpec[] = [
              c."currentStatus" AS "legacy_currentStatus", c."epistemicStatus" AS "legacy_epistemicStatus",
              ${iso(`c."createdAt"`)} AS "createdAt", ${iso(`c."updatedAt"`)} AS "updatedAt"
       FROM "Claim" c JOIN live ON live.id = c.id CROSS JOIN snap
-      LEFT JOIN traj ON traj."claimId" = c.id LEFT JOIN dm ON dm.pipeline = c."ingestedBy"
+      LEFT JOIN dm ON dm.pipeline = c."ingestedBy"
       LEFT JOIN lic ON lic.pipeline = c."ingestedBy"
       LEFT JOIN enr_script es ON es.id = c.id LEFT JOIN enr_tag et ON et.id = c.id
       LEFT JOIN lst ON lst.id = c.id
@@ -396,7 +414,10 @@ async function sha256(file: string): Promise<string> {
 async function main() {
   const out = path.resolve(OUT!.replace(/^~(?=\/)/, process.env.HOME ?? "~"));
   fs.mkdirSync(out, { recursive: true });
-  const csvPath = (n: string) => path.join(out, `${n}.csv`);
+  // The tables as psql copies them, before the rules: kept apart from the release's own files.
+  const copied = path.join(out, ".copied");
+  fs.mkdirSync(copied, { recursive: true });
+  const csvPath = (n: string) => path.join(copied, `${n}.csv`);
   const gitSha = execSync("git rev-parse HEAD").toString().trim();
   // The export's own inputs: scripts/paper, docs/paper (domain map, licences, dictionary, README), the registry,
   // and the per-claim enrichment scripts that enrichedTrajectory is read from.
@@ -420,7 +441,8 @@ async function main() {
        'deprecatedClaims', (SELECT coalesce(json_object_agg(p, n), '{}'::json) FROM (
           SELECT "ingestedBy" AS p, count(*) AS n FROM "Claim"
           WHERE NOT deleted AND "verificationStatus" = 'DEPRECATED' AND "ingestedBy" NOT IN (${exclList}) GROUP BY 1) x),
-       'releasedClaims', (SELECT count(*) FROM "Claim" WHERE ${RELEASED()}))::text;`),
+       'releasedClaims', (SELECT count(*) FROM "Claim" WHERE ${RELEASED()}),
+       'timeWindowLinks', (WITH live AS (${LIVE_CLAIMS}) SELECT count(*) FROM "ClaimRelation" r JOIN live a ON a.id = r."fromClaimId" JOIN live b ON b.id = r."toClaimId" WHERE ${LINK_KIND} = 'time_window'))::text;`),
     ...FILES.map((f) => `\\copy (${oneLine(f.sql)}) TO ${q(csvPath(f.name))} WITH (FORMAT csv, HEADER true)\n\\echo ${marker}copied|${f.name}`),
     "COMMIT;",
   ].join("\n");
@@ -446,34 +468,51 @@ async function main() {
   const censusLine = lines.find((l) => l[0] === "census");
   if (!censusLine) throw new Error(`${snapFile} predates the census block (2026-12-23); rerun without --resume`);
   const census: {
-    claimRows: number; corpusClaims: number; releasedClaims: number;
+    claimRows: number; corpusClaims: number; releasedClaims: number; timeWindowLinks?: number;
     excludedPipelineClaims: Record<string, number>; deprecatedClaims: Record<string, number>;
   } = JSON.parse(censusLine.slice(1).join("|"));
+  if (census.timeWindowLinks === undefined) throw new Error(`${snapFile} predates the count of the time-window links (2026-12-25); rerun without --resume`);
   const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0);
 
-  // 2. Parquet (DuckDB, explicit types), gzip the CSVs, hash everything.
+  // 2. The rules that decide what counts as a change (release-rules.ts), applied in DuckDB to the copied tables;
+  //    then Parquet and csv.gz of each table, and a hash of everything.
   const duck = await (await DuckDBInstance.create(":memory:")).connect();
   const files: { path: string; table: string; format: string; rows: number; bytes: number; sha256: string }[] = [];
-  for (const f of FILES) {
-    const csv = csvPath(f.name);
-    const cols = Object.entries(f.types).map(([k, v]) => `'${k}': '${v}'`).join(", ");
-    const parquet = path.join(out, `${f.name}.parquet`);
-    const gz = `${csv}.gz`;
-    const done = RESUME && !fs.existsSync(csv) && fs.existsSync(gz) && fs.existsSync(parquet) && fs.statSync(parquet).size > 0;
-    if (!done) {
+  const RULED: Record<string, string> = { claims: "rules_claims", status_history: "rules_status_history", sources: "rules_sources", pipelines: "rules_pipelines" };
+  const parquetOf = (n: string) => path.join(out, `${n}.parquet`);
+  const gzOf = (n: string) => path.join(out, `${n}.csv.gz`);
+  const written = (n: string) => [parquetOf(n), gzOf(n)].every((p) => fs.existsSync(p) && fs.statSync(p).size > 0);
+  const done = RESUME && !fs.existsSync(copied) && FILES.every((f) => written(f.name));
+  if (!done) {
+    // The rules read claims, history, sources and edges together, so a part of the copy cannot be finished alone.
+    const gone = FILES.filter((f) => !fs.existsSync(csvPath(f.name))).map((f) => f.name);
+    if (gone.length) throw new Error(`the copied table(s) ${gone.join(", ")} are not in ${copied}; run again without --resume`);
+    for (const f of FILES) {
+      const cols = Object.entries(f.types).map(([k, v]) => `'${k}': '${v}'`).join(", ");
       // psql writes RFC 4180 CSV (quotes doubled inside quoted fields); state the
       // dialect instead of letting the sniffer guess it (it guessed "no escape"
       // on status_history in the 2026-10-24 rehearsal and failed).
       await duck.run(
-        `COPY (SELECT * FROM read_csv(${q(csv)}, auto_detect = false, header = true, delim = ',', quote = '"', escape = '"',
-           columns = {${cols}}, timestampformat = '%Y-%m-%dT%H:%M:%S.%gZ', allow_quoted_nulls = false, max_line_size = 100000000))
-         TO ${q(parquet)} (FORMAT parquet, COMPRESSION zstd)`,
+        `CREATE TABLE copied_${f.name} AS SELECT * FROM read_csv(${q(csvPath(f.name))}, auto_detect = false, header = true, delim = ',', quote = '"', escape = '"',
+           columns = {${cols}}, timestampformat = '%Y-%m-%dT%H:%M:%S.%gZ', allow_quoted_nulls = false, max_line_size = 100000000)`,
       );
-      await pipeline(fs.createReadStream(csv), createGzip({ level: 9 }), fs.createWriteStream(gz));
-      if (!KEEP_CSV) fs.unlinkSync(csv);
     }
-    const rows = Number((await duck.runAndReadAll(`SELECT count(*) FROM read_parquet(${q(parquet)})`)).getRows()[0][0]);
-    for (const [p, format] of [[gz, "csv.gz"], [parquet, "parquet"]] as const) {
+    await applyReleaseRules(duck, { rel: (t) => `copied_${t}`, retractionCheck: RETRACTION_CHECK, importerNotes: IMPORTER_NOTES });
+    for (const f of FILES) {
+      const table = RULED[f.name] ?? `copied_${f.name}`;
+      await duck.run(`COPY ${table} TO ${q(parquetOf(f.name))} (FORMAT parquet, COMPRESSION zstd)`);
+      // The CSV as psql wrote it before the rules ran in DuckDB: t and f for a boolean, a timestamp with milliseconds and Z.
+      const described = (await duck.runAndReadAll(`DESCRIBE ${table}`)).getRows().map((r) => [String(r[0]), String(r[1])]);
+      const projection = described.map(([c, t]) =>
+        t === "BOOLEAN" ? `CASE WHEN "${c}" THEN 't' WHEN NOT "${c}" THEN 'f' END AS "${c}"`
+        : t.startsWith("TIMESTAMP") ? `strftime("${c}", '%Y-%m-%dT%H:%M:%S.%gZ') AS "${c}"` : `"${c}"`).join(", ");
+      await duck.run(`COPY (SELECT ${projection} FROM ${table}) TO ${q(gzOf(f.name))} (FORMAT csv, HEADER true, COMPRESSION gzip)`);
+    }
+    if (!KEEP_CSV) fs.rmSync(copied, { recursive: true });
+  }
+  for (const f of FILES) {
+    const rows = Number((await duck.runAndReadAll(`SELECT count(*) FROM read_parquet(${q(parquetOf(f.name))})`)).getRows()[0][0]);
+    for (const [p, format] of [[gzOf(f.name), "csv.gz"], [parquetOf(f.name), "parquet"]] as const) {
       files.push({ path: path.basename(p), table: f.name, format, rows, bytes: fs.statSync(p).size, sha256: await sha256(p) });
     }
     console.error(`  ${f.name}: ${rows.toLocaleString("en-US")} rows`);
@@ -514,8 +553,6 @@ async function main() {
   // The two checks against the files. A sample holds a part of the rows and is not held to them.
   const count = async (sql: string) => Number((await duck.runAndReadAll(sql)).getRows()[0][0]);
   const pairs = async (sql: string) => Object.fromEntries((await duck.runAndReadAll(sql)).getRows().map((r) => [String(r[0]), Number(r[1])]));
-  await duck.run(`CREATE OR REPLACE TEMP TABLE check_scope (claimId VARCHAR)`);
-  for (let i = 0; i < CHECK_SCOPE.length; i += 500) await duck.run(`INSERT INTO check_scope VALUES ${CHECK_SCOPE.slice(i, i + 500).map((id) => `(${q(id)})`).join(", ")}`);
   await duck.run(`CREATE OR REPLACE TEMP TABLE check_verdicts (id VARCHAR, claimId VARCHAR, outcome VARCHAR)`);
   for (let i = 0; i < SOURCE_CHECKS.length; i += 500) await duck.run(`INSERT INTO check_verdicts VALUES ${SOURCE_CHECKS.slice(i, i + 500).map((v) => `(${q(v.historyId)}, ${q(v.claimId)}, ${q(v.value)})`).join(", ")}`);
   await duck.run(`CREATE OR REPLACE TEMP TABLE list_entries (claimId VARCHAR, importer VARCHAR, own VARCHAR, other VARCHAR)`);
@@ -524,9 +561,12 @@ async function main() {
   const listImporters = [...new Set(LIST_CHECKS.map((e) => e.importer))];
   if (!SAMPLE) {
     // 1. The enrichment check: every row in its scope has a verdict, and every verdict has its row.
-    const noVerdict = await column(`SELECT h.id FROM status_history h SEMI JOIN check_scope s ON s.claimId = h.claimId WHERE h.rowKind = 'row_sourced' AND h.sourceCheck IS NULL ORDER BY 1`);
+    //    Its scope is every row with a source of its own on an enriched claim; a retraction row written by a correction
+    //    batch is judged by the retraction check instead.
+    const retractionTags = RETRACTION_SOURCE_TAGS.map(q).join(", ");
+    const noVerdict = await column(`SELECT h.id FROM status_history h JOIN claims c ON c.id = h.claimId JOIN sources s ON s.id = h.sourceId WHERE c.enrichedTrajectory AND h.rowKind = 'row_sourced' AND h.sourceCheck IS NULL AND coalesce(s.ingestedBy, '') NOT IN (${retractionTags}) ORDER BY 1`);
     const noRow = await column(`SELECT v.id FROM check_verdicts v ANTI JOIN status_history h ON h.id = v.id AND h.claimId = v.claimId AND h.sourceCheck = v.outcome ORDER BY 1`);
-    const outOfScope = await column(`SELECT h.id FROM status_history h WHERE h.sourceCheck IS NOT NULL AND (h.rowKind <> 'row_sourced' OR h.claimId NOT IN (SELECT claimId FROM check_scope)) ORDER BY 1`);
+    const outOfScope = await column(`SELECT h.id FROM status_history h JOIN claims c ON c.id = h.claimId WHERE h.sourceCheck IS NOT NULL AND (h.rowKind <> 'row_sourced' OR NOT c.enrichedTrajectory) ORDER BY 1`);
     const counted = await column(`SELECT id FROM status_history WHERE unverifiedEnrichment AND (trajectoryChange IS NOT NULL OR sourceCheck IS NULL OR sourceCheck = 'supported') ORDER BY 1`);
     if (noVerdict.length) throw new Error(`${CHECK_RESULTS}: ${noVerdict.length} history row(s) in the scope of the enrichment check have no verdict (${noVerdict.slice(0, 3).join(", ")}); the check has to be run on them before a release`);
     if (noRow.length) throw new Error(`${CHECK_RESULTS}: ${noRow.length} verdict(s) name a history row that is not in status_history with that claim and outcome (${noRow.slice(0, 3).join(", ")})`);
@@ -555,13 +595,14 @@ async function main() {
     }
   }
   const checkSummary = (file: string) => { const s = JSON.parse(fs.readFileSync(file, "utf8")) as { fetchedFrom?: string; fetchedTo?: string; complete?: boolean }; return { complete: s.complete === true, pagesFetchedFrom: s.fetchedFrom ?? null, pagesFetchedTo: s.fetchedTo ?? null }; };
-  const enrichmentCheck = checkSummary("docs/paper/enrichment-check/summary.json");
+  const enrichmentParts = [checkSummary("docs/paper/enrichment-check/summary.json"), checkSummary("docs/paper/enrichment-check/summary-web.json")];
+  const enrichmentCheck = { complete: enrichmentParts.every((p) => p.complete), pagesFetchedFrom: enrichmentParts[0].pagesFetchedFrom, pagesFetchedTo: enrichmentParts[1].pagesFetchedTo };
   const listCheck = checkSummary("docs/paper/list-check/summary.json");
   if (!SAMPLE && (!enrichmentCheck.complete || !listCheck.complete)) throw new Error("a check whose results the release carries is not complete (summary.json → complete)");
   const checks = {
     // status_history.sourceCheck and .unverifiedEnrichment
     enrichmentSources: {
-      scope: `status_history rows with rowKind = 'row_sourced' on the claims named by the ${CHECK_SCOPE.length} scripts under ${ENRICHMENT_DIR}/ that were committed while the enrichment loop gave the language model no web tools (state "${CHECKED_STATE}" in docs/paper/enrichment-states.csv of the code repository)`,
+      scope: `status_history rows with rowKind = 'row_sourced' on a claim with enrichedTrajectory: the rows that the per-claim scripts under ${ENRICHMENT_DIR}/ wrote with a source of their own. Checked in two parts with the same four steps: the rows of the scripts committed while the enrichment loop gave the language model no web tools (2026-12-24), and every other such row (2026-12-25)`,
       rule: "four steps in this order, the first that fails deciding the outcome: the address of the row's source resolves; the page is the document the source names; the text read states the event that the row's reason gives as the cause of the change; a date of the document or of the event agrees with the row's date. 'supported' if all four pass; every other outcome sets unverifiedEnrichment. A row with unverifiedEnrichment stays in the file and is set aside before changes are counted, so it is no trajectoryChange and puts no claim in trajectoryT1 or trajectoryT2. The check does not test whether the event justifies the new status",
       outcomes: {
         supported: "all four steps pass; the date agrees at the row's own precision, or the page gives a coarser date that contains it",
@@ -579,7 +620,24 @@ async function main() {
       unverifiedRows: await count(`SELECT count(*) FROM status_history WHERE unverifiedEnrichment`),
       claimsWithACheckedRow: await count(`SELECT count(DISTINCT claimId) FROM status_history WHERE sourceCheck IS NOT NULL`),
       claimsWithAnUnverifiedRow: await count(`SELECT count(DISTINCT claimId) FROM status_history WHERE unverifiedEnrichment`),
-      see: ["docs/paper/enrichment-check/README.md (code repository)", "docs/paper/enrichment-check/results.csv (code repository): one line per row, with the span of the page each verdict rests on"],
+      see: ["docs/paper/enrichment-check/README.md (code repository)", "docs/paper/enrichment-check/results.csv and results-web.csv (code repository): one line per row, with the span of the page each verdict rests on"],
+    },
+    // claims.retractionCheck, and the retraction rows that are placeholders (status_history.placeholderReason)
+    retractions: {
+      scope: "every claim of crossref_retractions_v1, openalex_v1 and openalex_journals_v1 with a DOI: the DOI was looked up at Crossref (created, published, updated-by, update-to), in the Retraction Watch data that Crossref publishes, and in OpenAlex's list of works flagged as retracted",
+      groups: {
+        A: "a separate notice: Crossref lists a retraction, withdrawal or removal with a DOI of its own, dated after the paper. The date is Retraction Watch's date for that notice, or else the notice's own publication date",
+        B: "no separate notice, and a Retraction Watch record of nature Retraction dated after publication and after the registration of the paper's DOI, not marked as of unknown date. The date is that record's",
+        C: "retracted according to Crossref, Retraction Watch or OpenAlex, with no date that A or B accepts: the REVERSED row is a placeholder (retraction_date_unknown) and is not counted",
+        D: "the record is itself a notice (its update-to names another paper): the REVERSED row is a placeholder (record_is_a_notice) and is not counted",
+      },
+      resultsSha256: createHash("sha256").update(fs.readFileSync(RETRACTION_RESULTS)).digest("hex"),
+      claimsInAGroup: RETRACTION_CHECK.length,
+      claimsInAGroupInRelease: await pairs(`SELECT retractionCheck, count(*) FROM claims WHERE retractionCheck IS NOT NULL GROUP BY 1 ORDER BY 1`),
+      byImporterAndGroup: await pairs(`SELECT ingestedBy || ' ' || retractionCheck, count(*) FROM claims WHERE retractionCheck IS NOT NULL GROUP BY 1 ORDER BY 1`),
+      labelledReversedInNoGroup: await count(`SELECT count(*) FROM claims WHERE ingestedBy IN ('crossref_retractions_v1', 'openalex_v1', 'openalex_journals_v1') AND epistemicAxis = 'REVERSED' AND retractionCheck IS NULL AND NOT enrichedTrajectory`),
+      placeholderRows: await pairs(`SELECT placeholderReason, count(*) FROM status_history WHERE placeholderReason LIKE 'retraction%' OR placeholderReason = 'record_is_a_notice' GROUP BY 1 ORDER BY 1`),
+      see: ["docs/paper/retraction-check/README.md (code repository)", "docs/paper/retraction-check/results.csv.gz (code repository): one line per claim in a group, and per claim labelled REVERSED"],
     },
     // claims.listCheck, .listCheckOtherPage and .listCheckParticulars
     lists: {
@@ -627,6 +685,8 @@ async function main() {
         .filter(([g, n]) => g !== "option" || n > 0)),
       excludedDeprecatedClaims: sum(census.deprecatedClaims),
       releasedClaims: census.releasedClaims,
+      // links between claims that only share a country and a period: in the database, left out of the release (owner, 2026-12-25)
+      timeWindowLinksLeftOut: census.timeWindowLinks,
     },
     excludedPipelines: EXCLUDE.map((p) => {
       const claims = census.excludedPipelineClaims[p] ?? 0;
@@ -664,20 +724,31 @@ async function main() {
       claims: "Claim.deleted = false AND verificationStatus IS DISTINCT FROM 'DEPRECATED' AND ingestedBy not in excludedPipelines",
       "claims.enrichedTrajectory": "derived at export time, see enrichment.rule; the database has no such column",
       "claims.listCheck": "derived at export time from the committed results of the list check, see checks.lists; the database has no such column",
-      status_history: "rows of exported claims; placeholderDate = occurredAt on 1970-01-01 or after snapshot.at",
-      "status_history.trajectoryChange": "decided over the rows that are kept: a row with placeholderDate or unverifiedEnrichment is set aside first, and the row before a kept row is the kept row before it. t1 = the status differs from that row's, the date is later, and the row names a source of its own; t2_only = the same on a claim of a retraction or repeal importer whose own source link carries an address",
+      status_history: "rows of exported claims",
+      "status_history.placeholderDate": `true where placeholderReason is set (${PLACEHOLDER_REASONS.join(", ")}): occurredAt on 1970-01-01 or after snapshot.at; the REVERSED row of a retraction whose date is unknown (group C), whose record is itself a notice (D), or whose stored date is not the one the retraction check found (A, B); a year-only date on a curated or enriched claim, after its first row, whose year is in neither the row's reason nor the name of its source`,
+      "status_history.trajectoryChange": "decided over the rows that are kept: a row with placeholderDate or unverifiedEnrichment is set aside first, and the row before a kept row is the kept row before it. A change is a kept row whose status differs from that row's and whose date is later, both dates cut to the coarser of the two precisions. t1 = the row of the change names a source whose page the claim does not already use, in another source it links or in an earlier row (addresses compared without letter case, scheme, www., fragment and closing slash); t2_only = any other sourced change, and an unsourced change on a claim of a retraction or repeal importer whose own source link carries an address",
+      "claims.claimEmergedPlaceholder": "claimEmergedAt on 1970-01-01 or after snapshot.at; and on a retraction record (crossref_retractions_v1) in group C, or in A or B where the stored date is not the one the retraction check found",
+      "claims.retractionCheck": "derived at export time from the committed results of the retraction check, see checks.retractions; the database has no such column",
+      "claims.inForce": "hungary_legislation_v1, israel_knesset_v1, latvia_legislation_v1, malaysia_legislation_v1, malta_legislation_v1: in_force, not_in_force or not_yet_in_force as the act's own metadata says; null elsewhere. The status label of these claims does not follow it",
+      "claims.eventGroup": "curated claims that record the same event: the first history row has the same date and the texts share at least 60 % of the words (three letters or more) of the shorter text; the value is the smallest claim id of the group. No claim is removed",
+      "claims.draftedBeforeSourceCheck": "true on a curated claim created before 2026-06-17 07:23 UTC, when the curation prompt first told the language model to check its sources",
+      "sources.opensWikipedia": "the address is on a host of wikipedia.org",
+      "pipelines.siteRead": "the hosts that at least a tenth of the importer's linked claims name in a source address, the most common first, three at most; 'not recorded' where its claims link no address",
+      "pipelines.dateMeans, pipelines.selection": "docs/paper/importer-notes.csv of the code repository; 'not recorded' where it has no entry",
       "status_history.unverifiedEnrichment": "derived at export time from the committed results of the enrichment check, see checks.enrichmentSources; the database has no such column",
       "pipelines.textForm": "docs/paper/claim-text-forms.csv of the code repository: the form of claims.text for the importer",
       sources: "referenced by an exported edge or by a history row of an exported claim",
       edges: "Edge.deleted = false, claim exported, source not deleted",
       claim_relations: "both claims exported; linkKind upstream_record | identifier_match",
-      claim_relations_context: "both claims exported; linkKind name_or_text_match | time_window — machine-derived context, not core graph",
+      claim_relations_context: "both claims exported; linkKind name_or_text_match: machine-derived context, not core graph. The links of kind time_window (two claims that share a country and a period) are not released; census.timeWindowLinksLeftOut counts them",
     },
     files,
     // claims.enrichedTrajectory, by route: named by a committed per-claim script, or by a source tag alone.
     enrichment,
-    // The two checks whose results the files carry, counted from the files.
+    // The checks whose results the files carry, counted from the files.
     checks,
+    // T2 and T1 by kind of claim, in claims and in events (a paper and its retraction record are one event, and so is an eventGroup).
+    trajectories: await trajectoryCounts(duck, "claims", "status_history"),
     // Counted from the files above (scripts/paper/export-profile.ts): rows, nulls per column,
     // true counts of boolean columns, value counts of categorical columns, named figures.
     profile,

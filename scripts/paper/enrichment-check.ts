@@ -2,7 +2,10 @@
  * enrichment-check.ts — the sources of the enrichment rows that a language model drafted without web access:
  * does each address resolve, and does the page say what the row says?
  *
- * Scope (owner's decision of 2026-12-24, docs/paper/decisions.md 2c): every history row that names a source
+ * Two scopes. The second (--scope web, Build 7a, 2026-12-25, decisions.md 2i): every other history row with a
+ * source of its own on an enriched claim; its files are rows-web.csv, verdicts-web.jsonl, results-web.csv and
+ * summary-web.json, and no request goes to a Zenodo address (such a row is "unreachable", with the reason).
+ * The first scope (owner's decision of 2026-12-24, docs/paper/decisions.md 2c): every history row that names a source
  * (rowKind = row_sourced) on a claim named by one of the scripts committed while the enrichment loop gave the
  * model no web tools (docs/paper/enrichment-states.csv, state "no web tools"). A row stays in T1 and T2 only if
  * its address resolves and the page supports the change; the others get unverifiedEnrichment = true in the next
@@ -54,6 +57,15 @@ const has = (k: string) => argv.includes(`--${k}`);
 const OUT_DIR = "docs/paper/enrichment-check";
 const STATES_CSV = "docs/paper/enrichment-states.csv";
 const STATE = "no web tools";
+// Two scopes, checked at two times with the same four steps and the same rules. "no-web" (the default) is the
+// check of 2026-12-24: the rows of the scripts drafted without web tools. "web" (--scope web, Build 7a, owner's
+// request of 2026-12-25) is every other row with a source of its own on an enriched claim: the rows of the
+// scripts drafted with web tools, and of the one enriched claim that no script names. Each scope has its own
+// files (rows, verdicts, results, summary; the second with the suffix -web); row numbers run on from the first.
+const SCOPE = opt("scope", "no-web");
+if (SCOPE !== "no-web" && SCOPE !== "web") throw new Error('--scope is "no-web" or "web"');
+const SUFFIX = SCOPE === "web" ? "-web" : "";
+const fileOf = (name: string, ext: string) => `${name}${SUFFIX}.${ext}`;
 const CACHE = home(opt("cache", "~/er-export/enrichment-check"));
 const cache = new Cache(CACHE);
 
@@ -72,23 +84,28 @@ async function cmdRows(dir: string) {
   const got = (await c.runAndReadAll(`
     SELECT h.id, h.claimId, c.ingestedBy, es.script, h.fromAxis, h.toAxis, strftime(h.occurredAt, '%Y-%m-%d'), h.datePrecision,
            coalesce(h.trajectoryChange, ''), h.sourceId, s.url, c.text, h.reason, s.name, coalesce(strftime(s.publishedAt, '%Y-%m-%d'), '')
-    FROM es JOIN status_history h ON h.claimId = es.claimId JOIN claims c ON c.id = h.claimId JOIN sources s ON s.id = h.sourceId
-    WHERE es.state = '${STATE}' AND h.rowKind = 'row_sourced'
-    ORDER BY c.ingestedBy, es.script, h.seq NULLS LAST, h.occurredAt, h.createdAt, h.id`)).getRows();
+    FROM ${SCOPE === "web"
+      ? `claims c JOIN status_history h ON h.claimId = c.id LEFT JOIN es ON es.claimId = c.id JOIN sources s ON s.id = h.sourceId
+         WHERE c.enrichedTrajectory AND (es.state IS NULL OR es.state <> '${STATE}') AND h.rowKind = 'row_sourced'`
+      : `es JOIN status_history h ON h.claimId = es.claimId JOIN claims c ON c.id = h.claimId JOIN sources s ON s.id = h.sourceId
+         WHERE es.state = '${STATE}' AND h.rowKind = 'row_sourced'`}
+    ORDER BY c.ingestedBy, es.script NULLS LAST, h.seq NULLS LAST, h.occurredAt, h.createdAt, h.id`)).getRows();
+  // The second scope numbers its rows after the last row of the first, so that a row number names one row of the check.
+  const first = SCOPE === "web" ? fs.readFileSync(path.join(OUT_DIR, "rows.csv"), "utf8").trim().split("\n").length : 1;
   const rows: Row[] = got.map((r, i) => ({
-    row: i + 1, historyId: String(r[0]), claimId: String(r[1]), importer: String(r[2]), script: String(r[3]), fromAxis: String(r[4] ?? ""), toAxis: String(r[5]),
+    row: i + first, historyId: String(r[0]), claimId: String(r[1]), importer: String(r[2]), script: String(r[3] ?? ""), fromAxis: String(r[4] ?? ""), toAxis: String(r[5]),
     occurredAt: String(r[6]), datePrecision: String(r[7]), counted: String(r[8]), sourceId: String(r[9]), url: String(r[10] ?? ""),
     claimText: String(r[11]), reason: String(r[12] ?? ""), sourceName: String(r[13] ?? ""), sourcePublishedAt: String(r[14]),
   }));
   fs.mkdirSync(OUT_DIR, { recursive: true });
   fs.mkdirSync(CACHE, { recursive: true });
-  fs.writeFileSync(path.join(OUT_DIR, "rows.csv"), [ROW_COLS.join(","), ...rows.map((r) => ROW_COLS.map((k) => csvCell(r[k])).join(","))].join("\n") + "\n");
-  fs.writeFileSync(path.join(CACHE, "rows.json"), JSON.stringify(rows, null, 1));
+  fs.writeFileSync(path.join(OUT_DIR, fileOf("rows", "csv")), [ROW_COLS.join(","), ...rows.map((r) => ROW_COLS.map((k) => csvCell(r[k])).join(","))].join("\n") + "\n");
+  fs.writeFileSync(path.join(CACHE, fileOf("rows", "json")), JSON.stringify(rows, null, 1));
   console.log(`${rows.length} rows on ${new Set(rows.map((r) => r.claimId)).size} claims; ${rows.filter((r) => r.counted === "t1").length} counted changes on ${new Set(rows.filter((r) => r.counted === "t1").map((r) => r.claimId)).size} claims; ${new Set(rows.map((r) => r.url)).size} addresses`);
 }
 function readRows(): Row[] {
-  const f = path.join(CACHE, "rows.json");
-  if (!fs.existsSync(f)) throw new Error(`${f} is missing: run "rows <export dir>" first`);
+  const f = path.join(CACHE, fileOf("rows", "json"));
+  if (!fs.existsSync(f)) throw new Error(`${f} is missing: run "rows <export dir>${SCOPE === "web" ? " --scope web" : ""}" first`);
   return JSON.parse(fs.readFileSync(f, "utf8"));
 }
 
@@ -119,15 +136,28 @@ async function cmdFetch() {
   const rows = readRows();
   const only = opt("only");
   const urls = [...new Set(rows.map((r) => r.url))].filter((u) => !only || hostOf(u) === only);
-  const todo = urls.filter((u) => has("refetch") || !cache.has("pages", key(u)) || (doiOf(u) !== null && (!cache.has("crossref", key(u)) || !cache.has("pubmed", key(u)))));
+  // --skip-crossref leaves the Crossref record of a DOI for a later run: Crossref's public pool allows one request
+  // at a time, and another job of the same machine may hold it.
+  const skipCrossref = has("skip-crossref");
+  const todo = urls.filter((u) => has("refetch") || !cache.has("pages", key(u)) || (doiOf(u) !== null && ((!skipCrossref && !cache.has("crossref", key(u))) || !cache.has("pubmed", key(u)))));
   console.log(`${urls.length} addresses, ${todo.length} to fetch`);
   let done = 0;
   const queue = [...todo];
   const worker = async () => {
     for (let u = queue.shift(); u; u = queue.shift()) {
-      const m = await fetchPage(cache, u);
+      // An address that the fetch helper refuses to ask for (a host of Zenodo: owner's rule) is recorded as not asked, and the run goes on.
+      let m: PageMeta;
+      try {
+        m = has("refetch") || !cache.has("pages", key(u)) ? await fetchPage(cache, u) : (cache.json<PageMeta>("pages", key(u)) as PageMeta);
+      } catch (err) {
+        m = { url: u, chain: [], finalUrl: u, status: null, error: `not requested: ${err instanceof Error ? err.message : String(err)}`, contentType: "", bytes: 0, fetchedAt: new Date().toISOString(), meta: {} };
+        cache.save("pages", key(u), m, null, null);
+      }
       const doi = doiOf(u);
-      if (doi) { await fetchCrossref(doi, key(u)); await fetchPubmed(doi, key(u)); }
+      if (doi) {
+        if (!skipCrossref && (has("refetch") || !cache.has("crossref", key(u)))) await fetchCrossref(doi, key(u));
+        if (has("refetch") || !cache.has("pubmed", key(u))) await fetchPubmed(doi, key(u));
+      }
       done++;
       console.log(`${done}/${todo.length} ${m.status ?? m.error} ${u}${m.finalUrl !== u ? ` → ${hostOf(m.finalUrl)}` : ""}`);
     }
@@ -157,6 +187,8 @@ function textRead(row: Row, readFrom: string): string | null {
 function cmdDigest() {
   const rows = readRows().filter((r) => r.row >= Number(opt("from", "1")) && r.row <= Number(opt("to", "100000")));
   const long = has("long");
+  // --text <n>: also print the first n characters of a Crossref abstract and of every other address that was read
+  const textN = Number(opt("text", "0"));
   for (const r of rows) {
     const k = key(r.url);
     const p = readJson("pages", k) as PageMeta | null;
@@ -173,7 +205,8 @@ function cmdDigest() {
     const cr = readJson("crossref", k);
     if (cr) {
       const rec = cr.record;
-      console.log(rec ? `crossref: "${String(rec.title?.[0] ?? "").slice(0, 200)}" · ${String(rec["container-title"]?.[0] ?? "")} · ${(rec.author ?? []).slice(0, 3).map((a: { family?: string; name?: string }) => a.family ?? a.name).join(", ")} · print ${dateParts(rec["published-print"])} online ${dateParts(rec["published-online"])} issued ${dateParts(rec.issued)} · type ${rec.type} · abstract ${rec.abstract ? `${textOf(String(rec.abstract)).length} chars` : "none"}` : `crossref: ${cr.status ?? cr.error} (no record)`);
+      console.log(rec ? `crossref: "${String(rec.title?.[0] ?? "").slice(0, 200)}" · ${String(rec["container-title"]?.[0] ?? "")} · ${(rec.author ?? []).slice(0, 3).map((a: { family?: string; name?: string }) => a.family ?? a.name).join(", ")} · print ${dateParts(rec["published-print"])} online ${dateParts(rec["published-online"])} issued ${dateParts(rec.issued)} registered ${dateParts(rec.created)} · type ${rec.type} · abstract ${rec.abstract ? `${textOf(String(rec.abstract)).length} chars` : "none"}` : `crossref: ${cr.status ?? cr.error} (no record)`);
+      if (textN && rec?.abstract) console.log(`  abstract: ${textOf(String(rec.abstract)).replace(/\s+/g, " ").slice(0, textN)}`);
     }
     const pm = readJson("pubmed", k);
     if (pm) {
@@ -184,6 +217,7 @@ function cmdDigest() {
     for (const f of cache.list("alt", `${k}.`)) {
       const a = cache.json<PageMeta>("alt", f)!;
       console.log(`alt:${f.slice(k.length + 1)}: ${a.status ?? a.error} ${a.finalUrl.slice(0, 150)} · ${a.bytes} bytes${a.meta?.title ? ` · title=${a.meta.title.slice(0, 150)}` : ""}`);
+      if (textN) { const t = readText("alt", f); if (t) console.log(`  text: ${t.replace(/\s+/g, " ").slice(0, textN)}`); }
     }
     if (has("text")) { const t = readText("pages", k); if (t) console.log(`  text: ${t.slice(0, Number(opt("text", "1500")) || 1500)}`); }
   }
@@ -205,7 +239,7 @@ function cmdGrep() {
 }
 
 // ── verify ───────────────────────────────────────────────────────────────────────
-function readVerdicts(file = path.join(OUT_DIR, "verdicts.jsonl")): Verdict[] {
+function readVerdicts(file = path.join(OUT_DIR, fileOf("verdicts", "jsonl"))): Verdict[] {
   if (!fs.existsSync(file)) return [];
   return fs.readFileSync(file, "utf8").split("\n").filter((l) => l.trim() && !l.startsWith("//")).map((l, i) => { try { return JSON.parse(l) as Verdict; } catch { throw new Error(`${file}: line ${i + 1} is not JSON`); } });
 }
@@ -231,7 +265,7 @@ async function cmdVerify(dir: string) {
   const one = async (sql: string) => Number((await c.runAndReadAll(sql)).getRows()[0][0]);
   await c.run(`CREATE TABLE recount AS
     WITH kept AS (SELECT h.*, lag(h.toAxis) OVER w AS p_to, lag(h.occurredAt) OVER w AS p_at, row_number() OVER w AS rn
-                  FROM status_history h WHERE NOT h.placeholderDate AND h.id NOT IN (SELECT id FROM failed)
+                  FROM status_history h WHERE NOT h.placeholderDate AND h.id NOT IN (SELECT id FROM failed)${SCOPE === "web" ? " AND NOT h.unverifiedEnrichment" : ""}
                   WINDOW w AS (PARTITION BY h.claimId ORDER BY h.seq ASC NULLS LAST, h.occurredAt, h.createdAt))
     SELECT k.id, k.claimId, k.trajectoryChange AS was,
            CASE WHEN k.rn = 1 OR k.toAxis IS NOT DISTINCT FROM k.p_to OR NOT (k.occurredAt > k.p_at) THEN NULL
@@ -269,7 +303,7 @@ async function cmdVerify(dir: string) {
     return { ...Object.fromEntries(ROW_COLS.map((k) => [k, r[k]])), httpStatus: p?.status ?? p?.error ?? "", finalHost: p ? hostOf(p.finalUrl) : "", outcome: v?.outcome ?? "", readFrom: v?.readFrom ?? "", fullText: v?.fullText ?? "", dateOnPage: v?.dateOnPage ?? "", dateAgreement: v?.date ?? "", dateFoundIn: foundIn(r, v), quote: v?.quote ?? "", note: v?.note ?? "" };
   });
   const cols = [...ROW_COLS, "httpStatus", "finalHost", "outcome", "readFrom", "fullText", "dateOnPage", "dateAgreement", "dateFoundIn", "quote", "note"];
-  fs.writeFileSync(path.join(OUT_DIR, "results.csv"), [cols.join(","), ...results.map((r) => cols.map((k) => csvCell((r as Record<string, unknown>)[k])).join(","))].join("\n") + "\n");
+  fs.writeFileSync(path.join(OUT_DIR, fileOf("results", "csv")), [cols.join(","), ...results.map((r) => cols.map((k) => csvCell((r as Record<string, unknown>)[k])).join(","))].join("\n") + "\n");
   const fetched = rows.map(page).filter(Boolean) as PageMeta[];
   const days = fetched.map((p) => p.fetchedAt.slice(0, 10)).sort();
   const supported = rows.filter((r) => byRow.get(r.row)?.outcome === "supported");
@@ -281,7 +315,7 @@ async function cmdVerify(dir: string) {
   const prevOf = new Map<string, Row | null>();
   { const last = new Map<string, Row>(); for (const r of rows) { prevOf.set(r.historyId, last.get(r.claimId) ?? null); last.set(r.claimId, r); } }
   const summary = {
-    export: path.basename(dir), state: STATE, complete: !problems.length, fetchedFrom: days[0] ?? "", fetchedTo: days[days.length - 1] ?? "", userAgent: UA,
+    export: path.basename(dir), ...(SCOPE === "web" ? { scope: "every row with a source of its own on an enriched claim that the check of the state \"no web tools\" did not cover" } : { state: STATE }), complete: !problems.length, fetchedFrom: days[0] ?? "", fetchedTo: days[days.length - 1] ?? "", userAgent: UA,
     rows: rows.length, claims: claimsAll.size, addresses: new Set(rows.map((r) => r.url)).size, countedChanges: rows.filter((r) => r.counted === "t1").length, claimsWithCountedChange: claimsCounted.size,
     outcomes: Object.fromEntries(count((_, v) => v.outcome)), outcomesOfCountedChanges: Object.fromEntries(count((r, v) => (r.counted === "t1" ? v.outcome : "(not a counted change)") as string).filter(([k]) => k !== "(not a counted change)")),
     supportedByReadFrom: Object.fromEntries(count((_, v) => (v.outcome === "supported" ? (v.readFrom ?? "").replace(/^alt:.*/, "another address of the same record") : "(not supported)") as string).filter(([k]) => k !== "(not supported)")),
@@ -298,7 +332,7 @@ async function cmdVerify(dir: string) {
     supportedRowsAfterAFailedRow: supported.filter((r) => { const p = prevOf.get(r.historyId); return p && failedSet.has(p.historyId); }).map((r) => r.row),
     recount: { t1Before, t1After, t2Before, t2After, changesBefore, changesAfter, countedChangesOnFailedRows: lostWithFailed, otherChangesNoLongerCounted: lostOther, rowsNewlyCounted: gained },
   };
-  fs.writeFileSync(path.join(OUT_DIR, "summary.json"), JSON.stringify(summary, null, 2) + "\n");
+  fs.writeFileSync(path.join(OUT_DIR, fileOf("summary", "json")), JSON.stringify(summary, null, 2) + "\n");
   console.log(JSON.stringify(summary, null, 2));
 }
 

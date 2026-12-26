@@ -1,4 +1,4 @@
-# Check of the enrichment rows drafted without web access
+# Check of the enrichment rows drafted without web access, and (section 9) of the other enrichment rows
 
 <!-- DRAFT: agent. The protocol (sections 1 to 3) was written on 2026-12-24 before any page was fetched; sections 4 to 8 after the last verdict. -->
 
@@ -260,3 +260,87 @@ Decided for Build 4; nothing here is run yet.
 Nothing was changed; the check reads the release files only. `LATER.md` §6 lists what a correction would
 touch: the 35 FDA addresses that no longer exist (51 rows), the six identifiers that lead to another article,
 the dates that are off by days (rows 3, 232, 281), and the retraction dated to the article's month (row 15).
+
+## 9. The second scope (2026-12-25): the rows of the other scripts
+
+The owner asked for the same check, with the same four tests, on every row that the other 413 scripts wrote
+with a source of its own (Build 7a, `docs/paper/decisions.md` §1i and §2i).
+
+**Scope.** Every history row that names a source of its own (`rowKind = row_sourced`) on an enriched claim of
+the release of 2026-12-25 (`release-2026-12-25b`) that the first scope did not cover: 316 rows on 268 claims,
+all of `openalex_v1`, with 303 distinct addresses. 314 of the rows are counted changes in that release. 314
+rows are on a claim named by a script of the state "web tools and a URL check"; one is on a claim named by a
+script of the state "web tools" (row 409); one is on a claim that no script names and that is enriched by the
+tag of its source alone (row 605). The list is `rows-web.csv`
+(`scripts/paper/enrichment-check.ts rows <release> --scope web`).
+
+**Method.** As in sections 2 and 3: the same four steps in the same order, the same fourteen rules of section
+5, the same client, the same reader (the AI assistant that prepared the paper), and the same check by code
+that every quoted span stands in the text that was fetched (`verify --scope web`). The verdicts are in
+`verdicts-web.jsonl`, the results in `results-web.csv` and `summary-web.json`. Pages were fetched on
+2026-12-24 and 2026-12-25. Two things were added:
+
+15. **A date that PubMed gives for its own record** (added during the second scope). A PubMed record carries
+    the days on which an article was accepted, entered PubMed or was released in PubMed Central; none of them
+    is a date of publication. Where a row gives a day that the PubMed record has only as one of those, the
+    Crossref record of the article's DOI is looked up, and the row passes on the date if that record gives the
+    day as the date of online publication (rows 352, 353, 366) or as the day the DOI was registered (row 405,
+    by rule 13), or the month as that of the issue (row 446). Each of the five notes says which.
+- **No request goes to Zenodo.** Two rows (543, 585) cite a DOI of Zenodo. The owner's rule that nothing of
+  the paper calls Zenodo without his yes holds for the check too: the code does not request these addresses,
+  and the rows have the outcome `unreachable` with that reason in the column `httpStatus`.
+
+**Results.**
+
+| outcome | rows | of them counted changes |
+|---|---|---|
+| `supported` | 216 | 214 |
+| `event_not_on_page` | 83 | 83 |
+| `refused_unread` | 8 | 8 |
+| `date_differs` | 5 | 5 |
+| `dead` | 2 | 2 |
+| `unreachable` (the two Zenodo rows, not requested) | 2 | 2 |
+| **all** | **316** | **314** |
+
+216 rows pass and 100 fail. All 100 failing rows are counted changes in the release of 2026-12-25; 188 claims
+keep a checked change and 79 lose every one they had.
+
+- **Most failures are documents that could not be read, not documents that say otherwise.** In 79 of the 83
+  `event_not_on_page` rows only a record of the document was read (a title, or a title and an abstract:
+  `fullText = unread`), because the publisher's page gave the client no text. By host of the address, among
+  all 100 failing rows: Elsevier 19, Springer 19, PubMed (an abstract that is silent) 15, IEEE 9, APA PsycNet 8. In the
+  other four the text was read and does not state the event: row 345 (the Crossref record of a reprint, which
+  does not say that the article was chosen for the journal's SIGEST section), row 462 (a university's page for
+  an article, whose title says that an index was recommended and does not name it; the article's file is
+  refused), row 518 (a notice in the Federal Register that announces a draft guidance and names no rating scale) and
+  row 590 (WHO's page for a report, whose overview does not mention the guidelines the row names).
+- **`refused_unread`** (8): four pages of ipcc.ch, one of unfccc.int, one of the Royal Society, one book page
+  of the NCBI, and one of the Internet Archive that answered "too many requests" at each of three attempts
+  (row 437).
+- **`date_differs`** (5): rows 319 (the record states the event and dates it otherwise or not at all), 332 (the row 2014-11-25,
+  the page 2014-11-27), 394 (2021-06-23, the record 2021-06-28), 398 (2018-03-25, the page 2018-03-14) and 507
+  (2012-03-15, the page 2011).
+- **`dead`** (2): rows 303 (ascopost.com) and 305 (docs.fcc.gov).
+- Of the 216 passing rows, 81 were read from another address of the same record (the NLM's E-utilities for a
+  PubMed page that asks for cookies, in the main), 67 from the PubMed record of the DOI, 48 from the page and
+  20 from the Crossref record. 206 agree with the row's date at its precision and 10 at a coarser one. For
+  seven the date was found by reading and not by the code (`summary-web.json`, `supportedDateByReadingOnly`):
+  among them four of the five rows of rule 15, whose date stands in the Crossref record as numbers, not as
+  text.
+- Seven passing rows follow a failing row of the same claim (`supportedRowsAfterAFailedRow`); they are treated
+  as section 7 says.
+
+**Compared with the first scope.** Of the rows drafted without web tools 128 of 289 passed (44 %); of these
+216 of 316 (68 %). The dead addresses (53) and the documents that are another document than the one named (8), 61 rows
+in the first scope, are 2 here.
+
+**What the export does.** `scripts/paper/export.ts` reads `results.csv` and `results-web.csv` together and
+stops if a history row has a verdict in both. `status_history.sourceCheck` and `unverifiedEnrichment` are
+set for the 605 rows of both scopes as section 7 says; the 261 failing rows (161 and 100) are set aside before
+changes are counted. The export stops if a row with a source of its own on an enriched claim has no verdict,
+except a retraction row that a correction batch of 2026-12 wrote, which the retraction check judges
+(`docs/paper/retraction-check/`). No export was made in Build 7a.
+
+**What the owner can decide.** The 79 unread documents and the 8 refused pages can be read by a person; a row
+whose document supports it could then be passed by a verdict that names who read it. Rows 543 and 585 need
+his yes for two requests to Zenodo, or his own reading.

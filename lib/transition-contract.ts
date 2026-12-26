@@ -24,6 +24,10 @@
  *      fall back to (occurredAt, createdAt). @@unique([claimId, seq]) guards;
  *      renumbering NULLs the claim's seqs first, so shifts never collide.
  *
+ * Two functions mutate an existing row, each behind its own consent flag and
+ * each narrow: amendBaseline (the wave-2 prepend) and amendRetractionRow (the
+ * date and source of a REVERSED retraction row; owner, 2026-12-25).
+ *
  * DRY-RUN BY DEFAULT (house rule): emitTransition plans and validates but does
  * not write unless opts.execute is true. Violations are returned, not thrown —
  * the caller decides whether a skip is fatal.
@@ -540,7 +544,8 @@ export interface AmendBaselineSpec {
 }
 
 /**
- * The ONE sanctioned mutation of existing rows: re-pointing (and optionally
+ * One of the two sanctioned mutations of existing rows (the other is
+ * amendRetractionRow below): re-pointing (and optionally
  * re-dating) a claim's baseline so a prepended entry row forms a coherent
  * chain. Refuses to run without allowEntryAmend (the wave-2 consent flag).
  * Returns the number of rows amended (0 = guard mismatch, 1 = amended).
@@ -586,6 +591,190 @@ export async function amendBaseline(
     },
   });
   return { amended: 1, violations: [] };
+}
+
+
+// ── Consented re-dating of a retraction row (the one exception to Option A) ────
+
+/**
+ * The importers whose REVERSED rows record the retraction of a paper. Only a row
+ * of a claim of one of these may be amended by amendRetractionRow.
+ */
+export const RETRACTION_ROW_IMPORTERS: readonly string[] = [
+  "crossref_retractions_v1", "openalex_v1", "openalex_journals_v1",
+];
+
+export interface AmendRetractionRowSpec {
+  claimId: string;
+  /** The REVERSED row to amend. */
+  rowId: string;
+  /** What the row must hold now. A row that changed since the plan was made is refused. */
+  expectOccurredAt: Date;
+  expectSourceId: string | null;
+  /** The corrected date of the retraction, from a document, with its precision. */
+  redateTo: Date;
+  redatePrecision: DatePrecisionT;
+  /**
+   * The row's new source. Omit to keep the source it has. A spec makes that
+   * document the row's source (a retraction notice): the Source is found by its
+   * externalId, or created; an existing Source is never changed.
+   */
+  setSource?: Omit<TransitionSourceSpec, "publishedAt"> & { publishedAt: string | Date | null };
+  /**
+   * Undo only: the id of the Source the row had before an amendment (null: it had
+   * none). The row gets that source back. The Source must exist. Not with setSource.
+   */
+  restoreSourceId?: string | null;
+}
+
+export interface AmendRetractionRowResult {
+  /** 1 = amended (or would be, in a dry run); 0 = refused, or already as asked. */
+  amended: number;
+  /** true when the row already holds the corrected date and source: nothing to do. */
+  already: boolean;
+  violations: string[];
+  /** What the row held and what it holds after (or would hold); present when not refused. */
+  before?: { occurredAt: Date; datePrecision: string | null; sourceId: string | null };
+  after?: { occurredAt: Date; datePrecision: string; sourceId: string | null };
+}
+
+/**
+ * Re-date an existing REVERSED row that records a paper's retraction, and
+ * optionally re-point its source to the retraction notice. Owner's decision of
+ * 2026-12-25 (docs/paper/decisions.md §1i), his one exception to the rule that a
+ * correction never changes a history row: "the batch may change the date and
+ * source of an existing REVERSED retraction row, and of no other history row. It
+ * adds and deletes no rows."
+ *
+ * So this function changes occurredAt, datePrecision and sourceId of ONE row and
+ * nothing else: not its id (which may spell the former date), not fromAxis,
+ * toAxis, community, reason, seq or createdAt, and no other row. It inserts and
+ * deletes no history row. It refuses, returning violations and writing nothing:
+ *
+ *   - without allowRetractionAmend (the consent flag, as allowEntryAmend is for
+ *     amendBaseline);
+ *   - a row that is not on the claim named, or whose toAxis is not REVERSED;
+ *   - a claim that is deleted, or not of a retraction importer
+ *     (RETRACTION_ROW_IMPORTERS);
+ *   - a row whose date or source is not what the caller planned against;
+ *   - a date that would put the row before the row ahead of it in seq order, or
+ *     after the row behind it (seq, not dates, is the order authority; a re-date
+ *     may not make the two disagree);
+ *   - a date on which the claim already has another REVERSED row
+ *     (@@unique([claimId, toAxis, occurredAt])).
+ *
+ * Undoing an amendment is the same call with the former date as redateTo and the
+ * former source as restoreSourceId; every refusal above applies to it too.
+ *
+ * Dry-run by default. Call it inside a transaction together with the correction
+ * record the caller writes to Claim.metadata.corrections.
+ */
+export async function amendRetractionRow(
+  db: Db,
+  spec: AmendRetractionRowSpec,
+  opts: { execute?: boolean; allowRetractionAmend?: boolean } = {},
+): Promise<AmendRetractionRowResult> {
+  const violations: string[] = [];
+  const refuse = (v: string): AmendRetractionRowResult => ({ amended: 0, already: false, violations: [...violations, v] });
+  if (!opts.allowRetractionAmend)
+    return refuse("amendRetractionRow requires allowRetractionAmend — this mutates an existing row");
+  if (isNaN(spec.redateTo.getTime())) return refuse("redateTo is an invalid Date");
+  if (!["DAY", "MONTH", "QUARTER", "YEAR"].includes(spec.redatePrecision))
+    return refuse(`redatePrecision "${spec.redatePrecision}" is not a date precision`);
+  const restoring = spec.restoreSourceId !== undefined;
+  if (spec.setSource && restoring) return refuse("setSource and restoreSourceId cannot both be given");
+  if (spec.setSource) {
+    if (!spec.setSource.externalId.trim()) return refuse("setSource.externalId empty");
+    if (!/^https?:\/\//.test(spec.setSource.url.trim())) return refuse("setSource.url is not an address");
+    if (!spec.setSource.name.trim()) return refuse("setSource.name empty");
+  }
+
+  const claim = await db.claim.findUnique({
+    where: { id: spec.claimId },
+    select: {
+      id: true, deleted: true, ingestedBy: true,
+      statusHistory: {
+        orderBy: [{ seq: "asc" }, { occurredAt: "asc" }, { createdAt: "asc" }],
+        select: { id: true, toAxis: true, occurredAt: true, datePrecision: true, sourceId: true },
+      },
+    },
+  });
+  if (!claim) return refuse(`claim ${spec.claimId} not found`);
+  if (claim.deleted) return refuse(`claim ${spec.claimId} is deleted`);
+  if (!RETRACTION_ROW_IMPORTERS.includes(claim.ingestedBy))
+    return refuse(`claim ${spec.claimId} is of ${claim.ingestedBy}, not a retraction importer`);
+  const at = claim.statusHistory.findIndex((h) => h.id === spec.rowId);
+  if (at < 0) return refuse(`row ${spec.rowId} is not a row of claim ${spec.claimId}`);
+  const row = claim.statusHistory[at];
+  if (row.toAxis !== "REVERSED") return refuse(`row ${spec.rowId} is ${row.toAxis}, not REVERSED`);
+
+  // The source the row is to end with: the one it has, or the notice.
+  let targetSourceId: string | null | undefined = spec.setSource ? undefined : restoring ? spec.restoreSourceId : row.sourceId;
+  if (restoring && spec.restoreSourceId) {
+    const former = await db.source.findUnique({ where: { id: spec.restoreSourceId }, select: { id: true } });
+    if (!former) return refuse(`restoreSourceId ${spec.restoreSourceId} is not a Source`);
+  }
+  if (spec.setSource) {
+    const existing = await db.source.findUnique({ where: { externalId: spec.setSource.externalId }, select: { id: true } });
+    if (existing) targetSourceId = existing.id;
+  }
+
+  const sameDate = row.occurredAt.getTime() === spec.redateTo.getTime() && row.datePrecision === spec.redatePrecision;
+  if (sameDate && targetSourceId !== undefined && row.sourceId === targetSourceId) {
+    return { amended: 0, already: true, violations: [] };
+  }
+  if (row.occurredAt.getTime() !== spec.expectOccurredAt.getTime())
+    violations.push(`row ${spec.rowId} is dated ${isoDay(row.occurredAt)}, the plan expected ${isoDay(spec.expectOccurredAt)}`);
+  if (row.sourceId !== spec.expectSourceId)
+    violations.push(`row ${spec.rowId} has the source ${row.sourceId ?? "none"}, the plan expected ${spec.expectSourceId ?? "none"}`);
+  const ahead = at > 0 ? claim.statusHistory[at - 1] : null;
+  const behind = at < claim.statusHistory.length - 1 ? claim.statusHistory[at + 1] : null;
+  if (ahead && spec.redateTo.getTime() < ahead.occurredAt.getTime())
+    violations.push(`${isoDay(spec.redateTo)} precedes the row ahead of it (${ahead.id}, ${isoDay(ahead.occurredAt)})`);
+  if (behind && spec.redateTo.getTime() > behind.occurredAt.getTime())
+    violations.push(`${isoDay(spec.redateTo)} is later than the row behind it (${behind.id}, ${isoDay(behind.occurredAt)})`);
+  if (claim.statusHistory.some((h) => h.id !== row.id && h.toAxis === "REVERSED" && h.occurredAt.getTime() === spec.redateTo.getTime()))
+    violations.push(`claim ${spec.claimId} already has another REVERSED row on ${isoDay(spec.redateTo)}`);
+  let published: Date | null = null;
+  if (spec.setSource && spec.setSource.publishedAt !== null) {
+    const p = typeof spec.setSource.publishedAt === "string" ? parseFlexibleDate(spec.setSource.publishedAt)?.date : spec.setSource.publishedAt;
+    if (!p || isNaN(p.getTime())) violations.push(`setSource.publishedAt "${String(spec.setSource.publishedAt)}" unparsable`);
+    else published = p;
+  }
+  if (violations.length > 0) return { amended: 0, already: false, violations };
+
+  const before = { occurredAt: row.occurredAt, datePrecision: row.datePrecision, sourceId: row.sourceId };
+  if (!opts.execute) {
+    return {
+      amended: 1, already: false, violations: [], before,
+      after: { occurredAt: spec.redateTo, datePrecision: spec.redatePrecision, sourceId: targetSourceId === undefined ? null : targetSourceId },
+    };
+  }
+
+  if (spec.setSource && targetSourceId === undefined) {
+    const src = await db.source.upsert({
+      where: { externalId: spec.setSource.externalId },
+      create: {
+        externalId: spec.setSource.externalId,
+        name: spec.setSource.name,
+        url: spec.setSource.url,
+        publishedAt: published,
+        methodologyType: spec.setSource.methodologyType,
+        ...(spec.setSource.ingestedBy ? { ingestedBy: spec.setSource.ingestedBy } : {}),
+      },
+      update: {}, // never clobber an existing source record
+      select: { id: true },
+    });
+    targetSourceId = src.id;
+  }
+  await db.claimStatusHistory.update({
+    where: { id: row.id },
+    data: { occurredAt: spec.redateTo, datePrecision: spec.redatePrecision, sourceId: targetSourceId as string | null },
+  });
+  return {
+    amended: 1, already: false, violations: [], before,
+    after: { occurredAt: spec.redateTo, datePrecision: spec.redatePrecision, sourceId: targetSourceId as string | null },
+  };
 }
 
 
